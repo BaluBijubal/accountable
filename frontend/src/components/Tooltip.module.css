@@ -1,0 +1,16 @@
+.tip {
+  background: var(--ink);
+  color: #fff;
+  font: 500 12px/1.4 var(--sans);
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  z-index: 60;
+  animation: fade var(--move) var(--ease-out);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

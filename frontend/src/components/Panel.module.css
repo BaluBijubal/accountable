@@ -1,0 +1,26 @@
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  padding: 22px 24px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.title {
+  font: 600 16px/1.3 var(--sans);
+}
+
+.aside {
+  font-size: 13px;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

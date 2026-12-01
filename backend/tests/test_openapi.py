@@ -1,0 +1,9 @@
+"""The committed frontend/openapi.json matches the API, so the frontend's generated types can't fall behind it."""
+
+from accountable.openapi import OUTPUT, describe
+
+
+def test_the_committed_description_matches_the_api():
+    assert OUTPUT.exists(), "Run npm run types to write frontend/openapi.json"
+    committed = OUTPUT.read_text(encoding="utf-8")
+    assert committed == describe(), "The API has changed. Run npm run types, then commit frontend/openapi.json."

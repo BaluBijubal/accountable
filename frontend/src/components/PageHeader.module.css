@@ -1,0 +1,13 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+  min-height: 40px;
+}
+
+.title {
+  font: 600 28px/1.2 var(--sans);
+  letter-spacing: -0.015em;
+}

@@ -1,0 +1,145 @@
+.panel {
+  align-self: start;
+}
+
+.list {
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.entry:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.entry[data-pending] {
+  opacity: 0.7;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.icon[data-look='call'] {
+  background: var(--tint-negotiation);
+  color: var(--info-text);
+}
+
+.icon[data-look='email'] {
+  background: var(--tint-qualified);
+  color: var(--marigold-text);
+}
+
+.icon[data-look='note'] {
+  background: var(--tint-neutral);
+  color: var(--ink);
+}
+
+.icon[data-look='stage'] {
+  background: var(--tint-proposal);
+  color: var(--coral-text);
+}
+
+.icon[data-look='customer'] {
+  background: var(--tint-new);
+  color: var(--green-text);
+}
+
+.body {
+  min-width: 0;
+}
+
+.description {
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.when {
+  font: 400 12px var(--mono);
+  color: var(--ink-muted);
+}
+
+.where {
+  color: var(--info-text);
+  text-decoration: none;
+}
+
+.where:hover {
+  text-decoration: underline;
+}
+
+.followUp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 8px;
+  background: var(--page);
+  font: 500 12px var(--mono);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.followUp input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green-text);
+  cursor: pointer;
+}
+
+.followUp[data-overdue] {
+  color: var(--alert-text);
+  background: #fdeef2;
+}
+
+.followUp[data-done] {
+  color: var(--green-text);
+  background: var(--tint-new);
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--move) var(--ease-out);
+}
+
+.entry:hover .actions,
+.entry:focus-within .actions {
+  opacity: 1;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+.loading {
+  color: var(--ink-muted);
+  padding: 12px 0;
+}

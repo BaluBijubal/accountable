@@ -1,0 +1,67 @@
+/* Centred in the area right of the rail, not in the whole window. */
+.toaster {
+  left: calc(var(--rail-width) + (100vw - var(--rail-width)) / 2) !important;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 10px 14px 10px 10px;
+  border-radius: var(--radius-chip);
+  box-shadow: var(--shadow-pop);
+  font: 400 14px/1.4 var(--sans);
+  width: max-content;
+  max-width: min(720px, calc(100vw - var(--rail-width) - 48px));
+  margin: 0 auto;
+}
+
+.icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.message[data-tone='error'] .icon {
+  background: var(--alert-strong);
+  color: #fff;
+}
+
+.text b {
+  font-weight: 600;
+}
+
+.action {
+  flex: none;
+  font-weight: 600;
+  color: var(--info-text);
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.action:hover {
+  background: var(--tint-negotiation);
+}
+
+.close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-muted);
+}
+
+.close:hover {
+  background: var(--line);
+  color: var(--ink);
+}

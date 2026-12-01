@@ -1,0 +1,234 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-decoration: none;
+  margin-bottom: 10px;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font: 600 28px/1.2 var(--sans);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.headActions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr);
+  gap: var(--gap);
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+/* Details as label and value pairs */
+.details {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 10px 16px;
+}
+
+.details dt {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  padding-top: 1px;
+}
+
+.details dd {
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  white-space: pre-wrap;
+}
+
+.none {
+  color: var(--ink-muted);
+}
+
+.link {
+  color: var(--info-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Headline figures on a record */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+}
+
+.figure span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.figure b {
+  display: block;
+  font: 500 22px/1.25 var(--mono);
+  letter-spacing: -0.03em;
+  margin-top: 4px;
+}
+
+.figure small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.figure .late {
+  color: var(--alert-text);
+}
+
+/* Linked records: every one is shown, and the list scrolls if it's long (RP4) */
+.linked {
+  list-style: none;
+  max-height: 340px;
+  overflow: auto;
+  margin: 0 -8px;
+}
+
+.linked li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 8px;
+  border-top: 1px solid var(--line);
+}
+
+.linked li:first-child {
+  border-top: 0;
+}
+
+.linkedName {
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkedName:hover {
+  text-decoration: underline;
+}
+
+.linkedSub {
+  font-size: 13px;
+  color: var(--ink-muted);
+  grid-column: 1;
+}
+
+.linkedRight {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.money {
+  font: 500 13px var(--mono);
+}
+
+.dateLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 12px var(--mono);
+  color: var(--ink-muted);
+}
+
+.dateLine.late {
+  color: var(--alert-text);
+}
+
+.emptyLine {
+  color: var(--ink-muted);
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+/* The deal's row of six stages (RP3) */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: var(--gap);
+}
+
+.stage {
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  transition:
+    background var(--move) var(--ease-out),
+    color var(--move) var(--ease-out);
+}
+
+.stage i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.stage:hover:not([aria-current='step']) {
+  color: var(--ink);
+  background: #f7fafa;
+}
+
+.stage[aria-current='step'] {
+  color: var(--ink);
+}
+
+.stage[data-passed] {
+  color: var(--ink);
+}

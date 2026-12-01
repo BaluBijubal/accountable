@@ -1,0 +1,76 @@
+/* Every token from the spec's Visual design. Components read these, never raw hex values. */
+:root {
+  /* Surfaces and ink */
+  --page: #F0F4F5;
+  --panel: #FFFFFF;
+  --ink: #073B4C;
+  --ink-muted: #52717C;
+  /* Muted text on a grey tint, where --ink-muted falls below 4.5:1 */
+  --ink-muted-strong: #44616B;
+  --line: #E3EAEC;
+  --mist: #CDD8DB;
+
+  /* Brand colors */
+  --primary: #06D6A0;
+  --primary-hover: #05C493;
+  --secondary: #FFC145;
+  --tertiary: #F78C6B;
+  --info: #118AB2;
+  --alert: #EF476F;
+
+  /* Darker shades under small white text (concern 3) */
+  --info-strong: #1080A6;
+  --alert-strong: #D23E62;
+
+  /* Brand colors as text on white */
+  --green-text: #047E5E;
+  --marigold-text: #8C6A26;
+  --info-text: #0F789B;
+  --alert-text: #C63B5C;
+  --coral-text: #A34A2E;
+
+  --lost: #7D939B;
+
+  /* Stage colors and tints */
+  --stage-new: var(--primary);
+  --stage-qualified: var(--secondary);
+  --stage-proposal: var(--tertiary);
+  --stage-negotiation: var(--info);
+  --stage-won: var(--ink);
+  --stage-lost: var(--lost);
+  --tint-new: #D2F7ED;
+  --tint-qualified: #FFF0D0;
+  --tint-proposal: #FDE3DA;
+  --tint-negotiation: #D3E9F1;
+  --tint-won: #D0DCE0;
+  --tint-lost: #E3E9EB;
+  --tint-neutral: #E3EAEC;
+
+  /* Type */
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Shapes */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-chip: 999px;
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.08);
+  --shadow-lifted: 0 24px 36px -14px rgba(7, 59, 76, 0.5);
+  --shadow-pop: 0 16px 40px -12px rgba(7, 59, 76, 0.45);
+
+  /* Layout */
+  --rail-width: 216px;
+  --gap: 24px;
+
+  /* Motion */
+  --move: 180ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 1359px) {
+  :root {
+    --rail-width: 72px;
+  }
+}

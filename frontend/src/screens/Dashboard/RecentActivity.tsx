@@ -1,0 +1,32 @@
+/** Recent activity (DB6): the 10 latest entries up to now, automatic ones included, each linking to its record. */
+import type { RecentActivity as Entry } from '../../api/types';
+import { EmptyState } from '../../components/EmptyState';
+import { Panel } from '../../components/Panel';
+import { EntryIcon, WhereLogged } from '../../components/Timeline';
+import { dateTime } from '../../lib/format';
+import s from './Dashboard.module.css';
+
+export function RecentActivity({ entries }: { entries: Entry[] }) {
+  return (
+    <Panel title="Recent activity" aside="Newest first">
+      {entries.length === 0 ? (
+        <EmptyState compact title="No activity yet" body="Notes, calls, emails and stage changes show here as they happen." />
+      ) : (
+        <ol className={s.acts}>
+          {entries.map((entry) => (
+            <li key={entry.id} className={s.act}>
+              <EntryIcon entry={entry} />
+              <div className={s.actBody}>
+                <p className={s.actText}>{entry.description}</p>
+                <WhereLogged record={entry.record} />
+              </div>
+              <time className={s.actWhen} dateTime={entry.occurred_at}>
+                {dateTime(entry.occurred_at)}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
+  );
+}

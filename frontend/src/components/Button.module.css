@@ -1,0 +1,126 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  font: 600 14px/1 var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--move) var(--ease-out),
+    color var(--move) var(--ease-out);
+  flex: none;
+}
+
+.sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.primary {
+  background: var(--primary);
+  color: var(--ink);
+}
+
+.primary:hover {
+  background: var(--primary-hover);
+}
+
+.secondary {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.secondary:hover {
+  background: #f6f9fa;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--ink);
+}
+
+.ghost:hover {
+  background: var(--line);
+}
+
+.danger {
+  background: var(--alert-strong);
+  color: #fff;
+}
+
+.danger:hover {
+  background: #be3558;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.iconButton {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-muted);
+  flex: none;
+  transition:
+    background var(--move) var(--ease-out),
+    color var(--move) var(--ease-out);
+}
+
+.iconButton:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.iconButton {
+  position: relative;
+}
+
+/* The name as a Midnight tooltip above the button, on hover or keyboard focus, after a moment. */
+.iconButton[data-tip]:hover::after,
+.iconButton[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  font: 500 12px/1.4 var(--sans);
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 30;
+  animation: tip-in 120ms var(--ease-out) 300ms both;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.tone-danger:hover {
+  background: #fbe4ea;
+  color: var(--alert-text);
+}
+
+.tone-light {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.tone-light:hover {
+  background: var(--ink);
+  color: #fff;
+}

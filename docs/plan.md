@@ -288,7 +288,7 @@ Every endpoint in the spec's API table, plus the industries list (see [Calls thi
 ### Phase 5: Tables, record pages and timelines
 
 1. **The parts tables share:** `DataTable` (TanStack Table in manual mode), `Pager`, `SearchBox` and `useTableParams`.
-   - Search waits 300ms after the last key and goes back to page 1.
+   - Search waits 200ms after the last key and goes back to page 1. (Corrected from 300ms in Phase 8: with 300ms, searching took just over the half second PF1 allows.)
    - Rows are 44px high, and numbers are right-aligned in JetBrains Mono.
    - Edit and Delete are icon buttons with their names as tooltips.
 2. **The three tables:** Organizations, Contacts (with the status filter and its counts) and Deals. They follow TB1 to TB8: the Late chip, "No organization", the empty states and Clear search.
