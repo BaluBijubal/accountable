@@ -1,6 +1,6 @@
 # Spec: the Accountable MVP
 
-`docs/intent.md` says what we're building and why. This spec turns it into requirements (Part 1) and a design (Part 2). If the two disagree, the intent wins and this file gets corrected. The look will be chosen from three mockups in `docs/mockups/` and recorded under [Chosen design](#chosen-design).
+`docs/intent.md` says what we're building and why. This spec turns it into requirements (Part 1) and a design (Part 2). If the two disagree, the intent wins and this file gets corrected. The chosen look is `docs/mockups/4-chosen-design.html`, described under [Chosen design](#chosen-design).
 
 ## Concerns
 
@@ -10,7 +10,7 @@ The project owner accepted the recommendation on each of these.
 
 1. **Six stages, five brand colors: the open stages keep the brand's order.** The four open stages take the brand order: New is Sea Green, Qualified Marigold, Proposal Coral and Negotiation Cerulean. Won is Midnight, and Lost is a neutral grey (`#7D939B`). Raspberry is kept for things that need attention: late deals, overdue follow-ups and Delete.
 2. **The funnel uses each deal's furthest stage.** A lost deal only says Lost, not how far it got. The automatic stage-change entries can be edited and deleted, so they can't be relied on. So each deal stores the furthest stage it has reached, which is never shown or edited. Each funnel bar is the value of the deals created in the last 12 months that got at least that far, so the funnel narrows from New to Won.
-3. **Small white text sits on slightly darker Cerulean and Raspberry.** White text on the exact brand colors is 3.96:1 and 3.62:1, below the usual 4.5:1 for small text. So buttons and chips with small white text use `#1080A6` and `#D23E62`, which look almost the same. This is an agreed exception to the brand. Big fills (chart bars, the funnel, column dots) keep the exact brand colors. The darker text shades are under [Color tokens](#color-tokens).
+3. **Small white text sits on slightly darker Cerulean and Raspberry.** White text on the exact brand colors is 3.96:1 and 3.62:1, below the usual 4.5:1 for small text. So buttons and chips with small white text use `#1080A6` and `#D23E62`, which look almost the same. This is an agreed exception to the brand. Fills with no text on them (chart bars, column dots, probability bars) keep the exact brand colors. The funnel's Negotiation band carries white text, so it uses `#1080A6`. The darker text shades are under [Color tokens](#color-tokens).
 4. **The reset command asks first.** `npm run seed` replaces all real data with the sample data, and there's no backup or undo. So it says what will be lost ("This deletes 212 organizations, 640 contacts, ...") and asks you to type `yes`. `npm run seed -- --yes` skips the question.
 5. **A deal that lost its organization can be saved without one.** Fixing its value doesn't force a choice first. A new deal must still have an organization.
 6. **Timelines follow the links as they are now.** A deal's activities show in the timeline of whoever is its main contact now, and a contact's activities show in their current organization's timeline. If a deal's main contact changes, its history moves to the new contact.
@@ -82,7 +82,7 @@ The "Not in the MVP" list in `docs/intent.md` applies throughout.
 
 - **SH1.** Every screen has navigation to the five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is highlighted, and the app opens on the Dashboard.
 - **SH2.** Every section and record has its own address: `/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`. Refresh, Back and Forward all work.
-- **SH3.** Light mode only. It's designed for screens 1280px wide and up, and nothing overlaps down to 1024px. There's no phone layout.
+- **SH3.** Light mode only. It's designed for screens 1280px wide and up, and nothing overlaps down to 1024px. There's no phone layout. Below 1360px wide, the navigation rail shrinks to its icons, with the section names as tooltips, so the pipeline's six columns keep their width.
 - **SH4.** Opening a record that no longer exists shows "This deal no longer exists" (or "organization" or "contact") with a link back to its section. An unknown address shows "Page not found" with a link to the Dashboard.
 - **SH5.** If the backend can't be reached, a message says Accountable has stopped and to start it again with `npm run dev`. There's never a blank screen.
 - **SH6.** If a save fails, the screen goes back to how it was and says what went wrong. Nothing looks saved when it isn't.
@@ -199,7 +199,7 @@ These apply wherever the stage changes: on the board, in the deal form or on the
 ## Pipeline
 
 - **PL1.** There are six columns, in stage order. The open columns show every open deal. The Won and Lost columns show the deals whose close date is in the last 30 days, and say "Last 30 days".
-- **PL2.** A card shows the deal's name, organization ("No organization" if none), value, close date and probability, and a Late chip if it's late. Clicking a card opens the deal.
+- **PL2.** A card shows the deal's name, organization ("No organization" if none), value, close date and probability. The probability also shows as a thin bar in the stage's color. A late deal has a Late chip beside its value and its close date in Raspberry. A won or lost card shows "Won Dec 1" or "Lost Nov 28" in place of the date and probability. Clicking a card opens the deal.
 - **PL3.** A card can be dragged into any column, at any position, including another place in its own column. The other cards make room while it's dragged. It stays where it was dropped, including after a refresh.
 - **PL4.** Dropping a card in another column applies ST1 to ST4, and a message says what changed: "Moved to Won. Close date set to Dec 1, 2026. Maya Chen is now a customer."
 - **PL5.** The figures:
@@ -224,7 +224,7 @@ These apply wherever the stage changes: on the board, in the deal form or on the
 - **DB4.** A sales funnel. For each stage from New to Won, it shows the value and number of the deals created in the last 12 months that reached at least that stage. It also shows the share of value carried on from the stage before (concern 2).
 - **DB5.** Follow-ups are in two groups:
   - Overdue: oldest first, with its count in Raspberry.
-  - Upcoming: due in the next 7 days, soonest first.
+  - Next 7 days: the upcoming ones, soonest first.
 
   Each one shows a tick box, its description, a link to its contact or deal, and its due date. The panel scrolls if the list is long.
 - **DB6.** Recent activity lists the 10 latest entries up to now, automatic ones included. Each one links to its record.
@@ -429,17 +429,28 @@ All JSON, under `/api`. Errors come back as `{"detail": ...}`: 404 for a missing
 
 ## Screens
 
-The mockups set the layout. This section sets what each screen holds.
+The chosen design, `docs/mockups/4-chosen-design.html`, sets the layout and look of the shell, the dashboard and the pipeline. The other screens follow it. This section sets what each screen holds.
 
-- **Shell:** the Accountable name, navigation to the five sections and the page title. It's separated from the page by its background, not by a line.
-- **Dashboard:** the four headline figures first, then the two charts side by side, then the funnel and follow-ups, then recent activity. Every panel is white on the page background.
+- **Shell:**
+  - A Midnight navigation rail, 216px wide, runs down the left of every screen. It has the Accountable mark and name at the top, then the five sections, each with its icon.
+  - Section names are Sea Mist. The current one is a Sea Green pill with Midnight text.
+  - The rail is set apart from the page by its color, not by a line. Below 1360px wide it shrinks to its icons (SH3).
+  - The page title sits at the top left of the page.
+- **Dashboard,** with every panel white on the page background:
+  - The page title, with the date on the right in Instrument Serif italic.
+  - Four headline panels in a row. Open pipeline is the widest: its figure, the number of open deals, the band split by stage, and a two-by-two legend with each stage's value. Expected revenue, Won this month (with last month beside it) and Won in the last 12 months follow.
+  - The revenue-won bar chart, about two-thirds wide, beside the deals-won line chart.
+  - The sales funnel beside the follow-ups, at equal width and height. The follow-ups list scrolls inside its panel, under Overdue and Next 7 days, with the counts as chips in the panel's header.
+  - Recent activity across the full width, in two columns, each entry with a tinted icon for its type.
 - **Tables:** the title with a count ("Deals · 2,340"), then search, the status filter on Contacts and Add on one line. The table follows, with the pager under it. Rows are 44px high. Numbers are right-aligned in JetBrains Mono. Edit and Delete are icon buttons at the end of each row, with their names as tooltips.
 - **Record pages:** a header with the name, chips and actions, then the details and linked records on the left and the timeline on the right.
 - **Pipeline:**
-  - The board's figures are across the top.
-  - Below them are six columns of equal width. Each column heading has its stage's color dot, name, count and figures.
-  - Columns sit on a light tint of the page background, with white cards on them.
-  - A dragged card lifts with a stronger shadow, and the drop position shows as a gap.
+  - The page title, with the board's figures beside it (open deals, open pipeline and expected revenue) and Add deal on the right.
+  - Six columns of equal width, straight on the page background.
+  - Each column's heading is a rounded block in a light tint of its stage color. It shows the stage's dot, name and count, the total value, and either the expected revenue or "Last 30 days". A white + button in its corner adds a deal at that stage.
+  - The cards are white, as in PL2, and each column scrolls on its own.
+  - A dragged card tilts slightly and lifts with a stronger shadow. Its old place fades, and the drop position opens up as a gap.
+- **Messages:** a white pill with a Sea Green tick, centred at the bottom of the page and clear of the rail. It goes after a few seconds, or stays until you close it if it offers Undo.
 
 ## Visual design
 
@@ -452,7 +463,6 @@ The mockups set the layout. This section sets what each screen holds.
 | `--ink` | `#073B4C` | Midnight: main text (12.1:1 on white) |
 | `--ink-muted` | `#52717C` | secondary text and labels (5.2:1 on white, 4.7:1 on the page) |
 | `--line` | `#E3EAEC` | dividers inside panels, chart gridlines |
-| `--column` | `#E6EDEF` | pipeline column background |
 | `--primary` | `#06D6A0` | Sea Green: main buttons, with Midnight text (6.4:1) |
 | `--secondary` | `#FFC145` | Marigold, with Midnight text (7.5:1) |
 | `--tertiary` | `#F78C6B` | Coral, with Midnight text (5.1:1) |
@@ -468,14 +478,14 @@ The mockups set the layout. This section sets what each screen holds.
 
 ### Stage and status colors
 
-| Stage | Color |
-|---|---|
-| New | Sea Green |
-| Qualified | Marigold |
-| Proposal | Coral |
-| Negotiation | Cerulean |
-| Won | Midnight |
-| Lost | `--lost` grey |
+| Stage | Color | Tint, for column headings and chips |
+|---|---|---|
+| New | Sea Green | `#D2F7ED` |
+| Qualified | Marigold | `#FFF0D0` |
+| Proposal | Coral | `#FDE3DA` |
+| Negotiation | Cerulean | `#D3E9F1` |
+| Won | Midnight | `#D0DCE0` |
+| Lost | `--lost` grey | `#E3E9EB` |
 
 This follows concern 1. Statuses are Lead (Marigold), Qualified (Cerulean) and Customer (Sea Green).
 
@@ -492,7 +502,9 @@ This follows concern 1. Statuses are Lead (Marigold), Qualified (Cerulean) and C
 | Body and table text | Instrument Sans | 14px, 400, line height 1.5 |
 | Labels and column headings | Instrument Sans | 12px, 500, `--ink-muted` |
 | Headline figures | JetBrains Mono | 30px, 500 |
-| Money, counts, percentages and dates in tables, cards and charts | JetBrains Mono | 13px, tabular figures |
+| The pipeline's board figures | JetBrains Mono | 20px, 500 |
+| A card's value and a column's total | JetBrains Mono | 15px, 600 |
+| Other money, counts, percentages and dates in tables, cards and charts | JetBrains Mono | 12 to 13px, tabular figures |
 | A single accent line, such as the dashboard's date line | Instrument Serif | 20px, italic |
 
 ### Shapes and spacing
@@ -504,10 +516,16 @@ This follows concern 1. Statuses are Lead (Marigold), Qualified (Cerulean) and C
 
 ### Charts
 
-- The revenue bars are Sea Green with 6px rounded tops. The deals-won line is Cerulean, 2.5px, with a dot on each month.
-- Gridlines are horizontal only, in `--line`. Axis labels are 12px in `--ink-muted`.
+- **Revenue won:** Sea Green bars with 6px rounded tops. This month's bar is striped and marked "So far". Only the best month carries its value on top.
+- **Deals won:** a Cerulean line, 2px, with a dot on each month, ringed in white. The line to this month is dashed, and its dot is hollow, because the month isn't over. On the narrow chart, months are single letters.
+- Gridlines are horizontal only, in `--line`. Axis labels are 11 to 12px in `--ink-muted`.
 - Money on axes is shortened but always has its currency: $120K, $1.2M. Tooltips and labels show the exact amount: $121,450.
-- Funnel bars and the open pipeline band use the stage colors, with a 2px white gap between them, and each one is labelled with its stage, value and count.
+- Hovering over a month, a funnel band or a band segment shows its exact figures in a Midnight tooltip.
+- **Sales funnel:** a centred funnel of five bands, New to Won, with a small gap between them.
+  - Each band narrows from its own stage's value at the top to the next stage's at the bottom. Won is a straight-sided block at the foot.
+  - The value is written inside each band, in Midnight on Sea Green, Marigold and Coral, and in white on Negotiation (`#1080A6`) and Won (Midnight).
+  - The stage's dot, name and deal count sit on the left. The share of the stage before ("88%, of New") sits on the right.
+- The open pipeline band uses the stage colors with a 2px white gap between segments, and its legend names each one.
 
 ### Motion
 
@@ -518,21 +536,44 @@ Moves take 150 to 200ms and ease out: cards settle into place, dialogs fade and 
 - Plain business English, with short labels and no exclamation marks.
 - Buttons: Add deal, Log activity, Save, Cancel, Edit, Delete, Show more, Clear search.
 - Money is always shown with its currency, in whole dollars: $12,500. Percentages are written like 75%.
-- Dates: Dec 1, 2026. Times: Dec 1, 2026 at 3:20 PM. Follow-ups: Due today, Due in 3 days, 2 days overdue.
+- Dates: Dec 1, 2026. Times: Dec 1, 2026 at 3:20 PM. Follow-ups: Due today, Due tomorrow, Due in 3 days, 1 day overdue, 2 days overdue.
 - Stage and status names are capitalized on chips and column headings, and lowercase in sentences ("Maya Chen is now a customer").
 - Error messages say what happened and what to do: "Couldn't save the deal. Check that Accountable is still running, then try again."
 
 ## Mockups
 
-The next step makes three mockups of the dashboard and the pipeline, in `docs/mockups/`, each with a screenshot beside it. All three follow this spec and the brand, and use the sample data's kind of figures. They differ in layout and character:
+`docs/mockups/` holds four mockups of the dashboard and the pipeline, each with a Playwright screenshot beside it. They share one set of sample data, in `shared.js`, so their figures match.
 
-- where the navigation sits and how dark it is,
-- how dense the tables and cards are,
-- how the headline figures, charts and funnel are drawn.
+| Mockup | What it tried |
+|---|---|
+| `1-midnight-rail` | A Midnight rail on the left and a calm, even grid. The funnel is horizontal bars, and the board's columns sit on a grey tint. |
+| `2-flow` | A white top bar and figures straight on the page. The funnel is a full-width hero flowing left to right. The board has tinted column headings and roomier cards with a probability bar. |
+| `3-desk` | A Midnight top band, the day's follow-ups in a column on the left, solid brand-colored tiles, a classic centred funnel, and a dense board. |
+| `4-chosen-design` | The chosen design, below. |
 
 ## Chosen design
 
-To be recorded after choosing a mockup: which one, and why.
+The project owner chose `docs/mockups/4-chosen-design.html`, which combines three of the mockups:
+
+- **Mockup 1 as the base:** the Midnight rail, and the dashboard's layout and panels.
+- **Mockup 2's pipeline:** the board's figures beside the title, column headings in tinted blocks with a + button, columns straight on the page, and roomier cards with a probability bar. Its centred white message is used across the app.
+- **Mockup 3's sales funnel:** the centred funnel, in place of mockup 1's horizontal bars.
+
+What each part brings:
+
+- **The rail** keeps the five sections in view at all times, with room to grow when Accountable becomes a Business OS with more sections.
+- **The funnel** reads as a funnel at a glance, and shows how much value each stage carries on to the next.
+- **The pipeline's cards** show each deal's chance of closing without anyone reading a number. The tinted headings link each column to its stage color without taking it over.
+
+Changes made while combining them:
+
+- **Funnel color:** the funnel's Negotiation band uses the darker Cerulean (`#1080A6`), because it carries white text (concern 3).
+- **Late chip:** it sits beside the value, not the date, so the close date stays on one line in a narrow column.
+- **Buttons:** the pipeline's buttons use the app's 10px corners in place of mockup 2's pills, and its cards use the app's 12px corners.
+- **Legend:** the open pipeline legend is an even two-by-two grid with the values lined up.
+- **Narrow screens:** the rail shrinks to its icons below 1360px, so the six columns keep their width beside it (SH3).
+
+Where this file and the mockup differ, this file wins, and the mockup gets corrected.
 
 ## Commands and first run
 
