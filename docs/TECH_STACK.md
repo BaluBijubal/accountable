@@ -5,15 +5,21 @@ This project will use the following high level technical stack:
 
 The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new.
 
-Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
+The database file is `data/accountable.db`, which git ignores. Copying it is the backup. The MVP has no migrations: the tables are created when the database is new, and the move to Supabase brings migrations.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+Prefer popular, well-supported libraries to custom code, such as for the data tables (TanStack Table), the charts (Recharts) and the drag-and-drop pipeline (dnd-kit). Don't hand-roll what a mature library does well. The full list is under Libraries in `docs/spec.md`.
+
+The fonts come from the Fontsource npm packages, not from Google Fonts, so the app needs no internet connection. They hold the same fonts the brand names: Instrument Sans, Instrument Serif and JetBrains Mono.
+
+For now it runs locally. The backend listens on 127.0.0.1 only, since there's no sign-in yet. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+
+To run it you need Node.js and uv installed. Everything else installs the first time `npm run dev` runs, which is the only time it needs the internet.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
-- `npm run dev` starts the backend and the frontend together
+- `npm run dev` installs anything missing, starts the backend and the frontend together, and opens the dashboard in the browser
 - `npm test` runs all the tests and fails if any test fails
-- `npm run seed` resets the database to the sample data
+- `npm run seed` resets the database to the sample data. It first says what will be lost and asks you to type `yes`. `npm run seed -- --yes` skips the question, and `npm run seed -- --large` loads a few thousand of each record for speed checks.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
@@ -23,4 +29,6 @@ Testing will cover:
 2. Unit tests for the backend, using pytest
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
 
-The tests use a database of their own, so running them never changes your data.
+The tests use a database of their own, set through `ACCOUNTABLE_DB`, so running them never changes your data. The end-to-end tests start their own servers on ports 8001 and 5174, so they can run while `npm run dev` is running.
+
+Windows and Chrome are the tested platform and browser. Nothing in the code is platform-specific, but Mac, Linux, Safari and Firefox are untested until someone tries them.
