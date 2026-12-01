@@ -38,7 +38,7 @@ This says how many of each record it will delete, and asks you to type `yes`. It
 
 ### Back it up
 
-Everything lives in one file, `data/accountable.db`. To back it up, stop Accountable (Ctrl+C) and copy `data/accountable.db` somewhere safe. To restore, stop Accountable and copy it back. Git ignores the `data/` folder.
+Everything lives in one file, `data/accountable.db`. To back it up, stop Accountable (Ctrl+C) and copy `data/accountable.db` somewhere safe. To restore, stop Accountable and copy it back. Git ignores the whole `data/` folder, so a copy left there isn't committed either.
 
 ### Worth knowing
 
@@ -75,7 +75,7 @@ Everything lives in one file, `data/accountable.db`. To back it up, stop Account
 
   The production build had tasks over 50ms with every card drawn, so each column now draws only the cards in view, with `@tanstack/react-virtual`, and the drop position is worked out from the board's data. The card being dragged is always drawn. In development, right after a code change, one run reached 280ms while the dev server recompiled; later runs stayed under 90ms.
 
-- Build, Phase 6 (pipeline), the board: the figures beside the title, six columns with tinted headings, figures and a white + button, cards with the probability bar, Late chip and "Won Dec 1", the lifted card and the gap where it will land, Space, the arrow keys and Space to move a card, plain-English announcements for screen readers, and a message after each drop that says what changed. dnd-kit measures the lifted card to work out where the arrow keys go, so the tilt is on a card inside a plain box: a tilted box measures wider, and the arrow keys took the card below for one to the right. A drag started within about 200ms of the last drop, while the cards are still sliding into place, can land in the wrong place; `04-pipeline` lets each drop settle, as a person does. End-to-end: `04-pipeline` passes.
+- Build, Phase 6 (pipeline), the board: the figures beside the title, six columns with tinted headings, figures and a white + button, cards with the probability bar, Late chip and "Won Dec 1", the lifted card and the gap where it will land, Space, the arrow keys and Space to move a card, plain-English announcements for screen readers, and a message after each drop that says what changed. dnd-kit measures the lifted card to work out where the arrow keys go, so the tilt is on a card inside a plain box: a tilted box measures wider, and the arrow keys took the card below for one to the right. A drag started within about 200ms of the last drop, while the cards are still sliding into place, can land in the wrong place; `04-pipeline` lets each drop settle, as a person does. (Fixed after the review: see Review findings, 1.) End-to-end: `04-pipeline` passes.
 
 - Build, Phase 7 (dashboard): the four headline panels with the open pipeline's band split by stage and its two-by-two legend; revenue won as Recharts bars with 6px rounded tops, this month striped and marked "So far" and only the best month labelled; deals won as a Cerulean line, solid to last month and dashed to this month with a hollow dot; both charts share one Midnight tooltip and mark the same month on hover; the sales funnel as Recharts bands with the stage names on the left and the shares on the right; follow-ups under Overdue and Next 7 days, ticked done with Undo; and recent activity in two columns. Checked against mockup 4 by screenshot, and with an empty database (12 months at zero, "No follow-ups due", "No activity yet"). End-to-end: `01-start`, `05-timelines` and `06-dashboard` pass.
 
@@ -94,6 +94,37 @@ Everything lives in one file, `data/accountable.db`. To back it up, stop Account
   - **Messages.** They had less padding than the mockup's pill, and any message wider than 356px started at the centre line and ran off to the right, so the mockup's "Moved to Won." message sat 98px right of centre. Now centred.
   - **Left as they are, on purpose:** the muted text in the column headings stays at `--ink-muted-strong` for contrast (axe), and Recent activity's times stay in the spec's "Dec 1, 2026 at 3:20 PM" form, where the mockup has "Today, 10:42 AM".
   - Screenshots of the mockup, the app before and the app after are in `tmp/screenshots/`, which git ignores.
+
+## Review findings (against `docs/REVIEW.md`)
+
+The `mvp` branch was reviewed against `main` in three passes: bugs, security, and how well it matches the spec and plan. Nothing was Important by the policy's definition, and `npm test` passed every part (type check, Vitest 78, pytest 185, Playwright 43). These were found, and all seven are fixed:
+
+1. **Bug: a quick second drag could go wrong.** A drag started within about 200ms of the last drop, while the cards were still sliding into place, didn't move the card it was meant to (PL3). `04-pipeline` waited between drops, so no test caught it.
+   - **Fixed.** There were two causes, and each is fixed on its own; the new test fails if either fix is undone.
+   - First cause: after a drop, the lifted copy flies to the card's new place for 180ms, over the cards below, and it took any press meant for them. It's a copy, so nothing was picked up. It now lets the pointer through, and the page shows the grabbing hand while a card is dragged.
+   - Second cause: for a frame or two after a drop, the board showed the old order. The cache takes the move only once any fetch in flight is cancelled, and TanStack Query passes the change on in a later task. So the lifted copy could fly back to the card's old place before it jumped to the new one, and a card pressed straight away could be the wrong one. The board now keeps the dropped order until the cache has the move. A failed move still puts the card back.
+   - `04-pipeline` has a new test: three drops, each started the moment the one before is let go, then a refresh.
+2. **Bug: the dashboard's speed test had almost no margin.** With `--large`, the dashboard took 904ms to show against the 1,000ms limit in `08-speed` (PF1), so the test could fail on a slower or busier computer.
+   - **Fixed, mostly in the test.** The backend builds the whole dashboard in 7ms, so the time was in the browser, and most of it was the measurement itself.
+   - Playwright's assertions check again after 100, 250 and 500ms, so a screen ready at 400ms counted as about 850ms. Its role lookups also work out every element's accessible name, on the page's own thread, while the dashboard is drawing.
+   - `08-speed` now times each screen inside the page, from the click to the first frame with its data, using plain CSS checks. Paging is checked every 20ms, like search and sort already were.
+   - The app had one real waste: when the dashboard opened with data due a refresh, it drew every panel twice, and the follow-ups list alone took about 110ms each time with the large data. Each panel now draws again only when its own data changes, and the chart points are worked out once, not once per chart.
+   - Each screen now shows in about 30–95ms by the new measure. The dashboard is 70–76ms, against 904ms by the old one.
+   - Worth knowing: React's own timings under Playwright varied about fourfold from one run to the next without any change, and the cause wasn't pinned down. The new measure stayed under 100ms throughout.
+3. **Bug: an open form could lose what was typed.** The organization page built the organization it hands to Add contact and Add deal afresh on every redraw. The forms started again whenever what they're given changed, so a redraw while one was open would have cleared it. The same happened to any form whose record was fetched again with new data while it was open.
+   - **Fixed.** The four forms now fill themselves in only when their dialog opens (`forms/useFillOnOpen.ts`). New Vitest tests check that what was typed survives a redraw, and that a form fills in afresh each time it opens.
+4. **Security: the backend didn't check the `Host` header.** A web page in the same browser could have used DNS rebinding to reach the API on 127.0.0.1:8000, then read or deleted the data. Recent Chrome asks permission first; other browsers don't.
+   - **Fixed.** The backend answers only requests addressed to `127.0.0.1` or `localhost` (Starlette's `TrustedHostMiddleware` in `app.py`), and refuses others with 400. pytest checks both, and its test client now uses `127.0.0.1`, not `testserver`. `docs/spec.md`'s Security section says so.
+5. **Security: git didn't ignore everything in `data/`.** Only `*.db` and the `-wal` and `-shm` files were ignored, though this file said the folder was. A backup copied in as `data/accountable.db.bak` would have been committed, with every contact's name, email and phone.
+   - **Fixed.** `.gitignore` now ignores the whole `/data/` folder (checked with `git check-ignore`). `docs/plan.md` records the change.
+6. **Spec and plan: the documents fell behind the last change to `npm test`.** `docs/spec.md` and `docs/plan.md` still described it as Vitest, then pytest, then Playwright. The plan still listed `AGENTS.md` among the files left as they are, and this file still counted 42 Playwright tests, not 43.
+   - **Fixed.** The spec's Commands table, and the plan's file tables and Proof section, now describe `scripts/test.mjs` and its four parts, and the plan lists the changes to `AGENTS.md` and `.gitignore`. The current counts are below.
+7. **Spec: changing a deal's organization always cleared its main contact.** The spec says to clear it only if the contact isn't at the new organization, which matters when a main contact has moved to that organization since.
+   - **Fixed, on both sides.** The deal form still clears the main contact at once. It then checks where they are now, and brings them back if they've moved to the new organization, unless another contact has been chosen meanwhile.
+   - The backend follows the same rule: when the organization changes and the request sends back the same main contact, it keeps them only if they're at the new organization, and clears them otherwise rather than refusing the save. A newly chosen contact from another organization is still refused.
+   - Tests: two in pytest and two in Vitest.
+
+After these fixes, `npm test` passes every part: type check, Vitest 83, pytest 193 and Playwright 44.
 
 ## Next
 

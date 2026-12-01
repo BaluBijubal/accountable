@@ -4,7 +4,7 @@
  * moves there in the page's own state. On the drop, `after_id` is the card above, or empty at the
  * top; `applyMove()` updates the cached board at once, figures included, and then `move` is called.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   closestCorners,
@@ -78,7 +78,13 @@ export function Pipeline() {
     return { cards, saved };
   }, [pipeline.data]);
 
-  const items = drag?.items ?? saved;
+  // A drop keeps its order on screen until the cached board has the move. The cache changes a
+  // moment after the drop, once any fetch in flight is cancelled; in between, the board would show
+  // the old order for a frame or two, the lifted card would fly back to its old place, and a card
+  // pressed straight away would be the wrong one. A failed move changes the cache too, so the
+  // card then goes back where it was.
+  const [dropped, setDropped] = useState<{ items: Items; on: typeof pipeline.data } | null>(null);
+  const items = drag?.items ?? (dropped && dropped.on === pipeline.data ? dropped.items : saved);
 
   // A column's cards keep the same array while its order hasn't changed, so its memo holds.
   const cache = useRef(new WeakMap<number[], PipelineCard[]>());
@@ -98,6 +104,14 @@ export function Pipeline() {
 
   const onOpen = useCallback((id: number) => navigate(`/deals/${id}`), [navigate]);
   const onAdd = useCallback((stage: Stage) => setAdding(stage), []);
+
+  // The grabbing hand while a card is dragged, wherever the pointer is (the lifted copy doesn't take it).
+  const dragging = drag !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    document.body.classList.add('dragging-card');
+    return () => document.body.classList.remove('dragging-card');
+  }, [dragging]);
 
   const onDragStart = ({ active }: DragStartEvent) => {
     const id = Number(active.id);
@@ -139,6 +153,7 @@ export function Pipeline() {
     if (overId !== null && overId !== id && list.includes(overId)) list = arrayMove(list, list.indexOf(id), list.indexOf(overId));
     const index = list.indexOf(id);
     if (stage === current.from && index === current.fromIndex) return;
+    setDropped({ items: { ...current.items, [stage]: list }, on: pipeline.data });
     // The card above, skipping any that exist only on screen until the server replies.
     const above = list.slice(0, index).filter((x) => x > 0);
     move.mutate({ id, stage, afterId: above.length ? above[above.length - 1] : null, from: current.from });
@@ -230,7 +245,7 @@ export function Pipeline() {
               />
             ))}
           </div>
-          <DragOverlay dropAnimation={reducedMotion ? null : { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
+          <DragOverlay className={s.overlay} dropAnimation={reducedMotion ? null : { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
             {active && activeStage ? (
               // dnd-kit measures this plain box, not the tilted card inside it. A tilted box measures
               // wider, and the arrow keys would then take the card below for one to the right.

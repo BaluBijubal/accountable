@@ -11,25 +11,27 @@ There's no application code yet, so almost every file below is new.
 | File | Change |
 |---|---|
 | `docs/STATUS.md` | Updated at the end of each phase. By the end it explains how to install Node and uv, run the app, run the tests, reset the data and back it up. |
+| `AGENTS.md` | Added after the build, with `scripts/test.mjs`: a Testing section that says what `npm test` runs and to run it before calling any work finished. |
+| `.gitignore` | Changed after the review: it now ignores the whole `data/` folder, so a copy of the database left there, such as a backup, can't be committed. It already ignored `*.db` and the `-wal` and `-shm` files, as well as `node_modules/`, `.venv/` and Playwright's output. |
 
 ### Left as they are
 
 - `README.md`, the course's own guide.
-- `docs/intent.md`, `docs/TECH_STACK.md`, `docs/mockups/`, `AGENTS.md`, `course/`, `community_contributions/`, `.claude/` and `.mcp.json`.
+- `docs/intent.md`, `docs/TECH_STACK.md`, `docs/mockups/`, `course/`, `community_contributions/`, `.claude/` and `.mcp.json`.
 - `docs/spec.md`, unless the build finds a mistake in it. The owner is asked before it changes.
-- `.gitignore`. It already ignores `*.db` and the `-wal` and `-shm` files that go with it, as well as `node_modules/`, `.venv/` and Playwright's output.
 
 ### New at the root
 
 | File | What it holds |
 |---|---|
-| `package.json` | npm workspaces (`frontend`) and `engines.node` `>=24`. The scripts are `dev` (`node scripts/dev.mjs`), `pretest` (`node scripts/dev.mjs --install-only`), `test` (`npm run test --workspace frontend && uv run pytest && playwright test`), `seed` (`uv run python -m accountable.seed`) and `types` (`uv run python -m accountable.openapi && npm run types --workspace frontend`), which regenerates the frontend's API types. The dev dependencies are `@playwright/test` and `@axe-core/playwright`. |
+| `package.json` | npm workspaces (`frontend`) and `engines.node` `>=24`. The scripts are `dev` (`node scripts/dev.mjs`), `pretest` (`node scripts/dev.mjs --install-only`), `test` (`node scripts/test.mjs`; it was `npm run test --workspace frontend && uv run pytest && playwright test` until a failure in one part was found to hide the others), `seed` (`uv run python -m accountable.seed`) and `types` (`uv run python -m accountable.openapi && npm run types --workspace frontend`), which regenerates the frontend's API types. The dev dependencies are `@playwright/test` and `@axe-core/playwright`. |
 | `package-lock.json` | Generated. |
 | `.python-version` | `3.12`, so uv installs and uses Python 3.12. |
 | `pyproject.toml` | The `accountable` package, built with hatchling from `backend/accountable` and installed editable by `uv sync`. It needs fastapi, uvicorn, sqlalchemy (2.x, Core only) and pydantic (2.x), plus a dev group with pytest and httpx. pytest's `testpaths` is `backend/tests`. |
 | `uv.lock` | Generated. |
 | `playwright.config.ts` | Tests in `e2e/`, the installed Chrome (`channel: "chrome"`), one worker and a 1520×1000 viewport. It starts two servers: the backend on 8001 and Vite on 5174, both using a fresh database in the system temp folder. |
 | `scripts/dev.mjs` | `npm run dev`. See Phase 1. |
+| `scripts/test.mjs` | `npm test`, added after the build. It runs the frontend's type check, Vitest, pytest and Playwright in turn, runs each even if an earlier one fails, prints a summary of which passed, and exits with 1 if any failed. |
 
 ### New in `backend/accountable/`
 
@@ -457,7 +459,7 @@ The tech stack says Supabase will provide sign-in and the database (Postgres), a
 
 ## Proof
 
-`npm test` runs everything: Vitest, then pytest, then Playwright. Each part can also run on its own: `npm test --workspace frontend`, `uv run pytest` and `npx playwright test`.
+`npm test` runs everything: the frontend's type check, then Vitest, then pytest, then Playwright. Each part runs even if an earlier one fails, and a summary at the end says which passed. Each part can also run on its own: `npm test --workspace frontend` (type check and Vitest), `uv run pytest` and `npx playwright test`.
 
 ### Backend unit tests (pytest, `backend/tests/`)
 

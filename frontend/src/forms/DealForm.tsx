@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '../api/client';
 import { useAddDeal, useEditDeal } from '../api/deals';
-import type { Deal, Ref, Stage } from '../api/types';
+import { keys } from '../api/keys';
+import type { ContactDetail, Deal, Ref, Stage } from '../api/types';
 import { FormDialog } from '../components/FormDialog';
 import { ContactPicker, OrganizationPicker } from '../components/Picker';
 import { count, todayISO } from '../lib/format';
 import { dealSchema, type DealFormOutput, type DealFormValues } from '../lib/schemas';
 import { STAGE, STAGES, isClosed } from '../lib/stages';
 import { described, Field, formStyles as s } from './Field';
+import { useFillOnOpen } from './useFillOnOpen';
 
 type Props = {
   open: boolean;
@@ -59,16 +63,42 @@ export function DealForm({ open, onOpenChange, deal, stage = 'new', organization
     resolver: zodResolver(dealSchema({ requireOrganization })),
     defaultValues: startValues(deal, stage, organization),
   });
-  const { register, handleSubmit, reset, control, setValue, formState, watch } = form;
+  const { register, handleSubmit, reset, control, setValue, getValues, formState, watch } = form;
   const errors = formState.errors;
   const organizationId = watch('organization_id');
+  const qc = useQueryClient();
 
-  useEffect(() => {
-    if (!open) return;
+  useFillOnOpen(open, () => {
     setOrg(deal ? deal.organization : organization);
     setContact(deal ? deal.contact : null);
     reset(startValues(deal, stage, organization));
-  }, [open, deal, stage, organization, reset]);
+  });
+
+  /**
+   * The main contact is one of the organization's contacts, so choosing another organization
+   * clears it at once. A main contact can have moved to the new organization since they were
+   * chosen, though: then they come back, as long as no other contact has been picked meanwhile.
+   */
+  const changeOrganization = (next: Ref | null) => {
+    const kept = contact;
+    setOrg(next);
+    if (next?.id === org?.id || !kept) return;
+    setContact(null);
+    setValue('contact_id', null, { shouldDirty: true });
+    if (!next) return;
+    qc.fetchQuery({ queryKey: keys.contact(kept.id), queryFn: () => api.get<ContactDetail>(`/contacts/${kept.id}`) }).then(
+      (found) => {
+        const unchanged = getValues('organization_id') === next.id && getValues('contact_id') === null;
+        if (found.organization_id === next.id && unchanged) {
+          setContact(kept);
+          setValue('contact_id', kept.id, { shouldDirty: true });
+        }
+      },
+      () => {
+        /* The contact has gone, so it stays cleared. */
+      },
+    );
+  };
 
   const changeStage = (next: Stage) => {
     setValue('stage', next, { shouldDirty: true });
@@ -103,13 +133,8 @@ export function DealForm({ open, onOpenChange, deal, stage = 'new', organization
                 invalid={!!errors.organization_id}
                 describedBy={errors.organization_id ? 'deal-organization-error' : undefined}
                 onChange={(ref) => {
-                  if (ref?.id !== org?.id) {
-                    // The main contact is one of the organization's contacts.
-                    setContact(null);
-                    setValue('contact_id', null, { shouldDirty: true });
-                  }
-                  setOrg(ref);
                   field.onChange(ref?.id ?? null);
+                  changeOrganization(ref);
                 }}
               />
             )}

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAddOrganization, useEditOrganization, useIndustries } from '../api/organizations';
@@ -6,6 +5,7 @@ import type { Organization } from '../api/types';
 import { FormDialog } from '../components/FormDialog';
 import { organizationSchema, type OrganizationFormValues } from '../lib/schemas';
 import { described, Field, formStyles as s } from './Field';
+import { useFillOnOpen } from './useFillOnOpen';
 
 type Props = {
   open: boolean;
@@ -28,8 +28,7 @@ export function OrganizationForm({ open, onOpenChange, organization }: Props) {
   const { register, handleSubmit, reset, formState } = form;
   const errors = formState.errors;
 
-  useEffect(() => {
-    if (!open) return;
+  useFillOnOpen(open, () =>
     reset(
       organization
         ? {
@@ -39,8 +38,8 @@ export function OrganizationForm({ open, onOpenChange, organization }: Props) {
             notes: organization.notes ?? '',
           }
         : blank,
-    );
-  }, [open, organization, reset]);
+    ),
+  );
 
   const submit = handleSubmit((values) => {
     if (organization) edit.mutate({ id: organization.id, body: values });

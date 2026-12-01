@@ -39,7 +39,8 @@ async function drag(page: Page, from: Locator, to: Locator, half: 'top' | 'botto
 
 /**
  * Drag, then let the move save and the cards finish sliding into place (180ms) before the next
- * drag, as a person would. A drag started mid-slide measures the cards where they were.
+ * drag, so each check sees the saved order. (A drag straight after a drop works too: see
+ * "a card can be picked up straight after the last drop".)
  */
 async function dragAndSettle(page: Page, from: Locator, to: Locator, half: 'top' | 'bottom') {
   const saved = page.waitForResponse((r) => r.url().includes('/move'));
@@ -124,6 +125,30 @@ test('cards dropped at the top, in the middle and at the bottom of their column 
   // The last card to the top
   await dragAndSettle(page, card(page, c), card(page, b), 'top');
   await expect.poll(() => namesIn(page, 'Lost')).toEqual([c, b, a]);
+
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect.poll(() => namesIn(page, 'Lost')).toEqual([c, b, a]);
+});
+
+test('a card can be picked up straight after the last drop, and lands where it was dropped', async ({ page }) => {
+  // After a drop, the lifted copy flies to the card's new place for 180ms, over the cards below.
+  // A card pressed in that time is the one picked up; the copy used to take the press, so
+  // nothing moved.
+  await page.goto('/pipeline');
+  await expect(cardsIn(page, 'Lost').first()).toBeVisible();
+  const [a, b, c] = await namesIn(page, 'Lost');
+  const moves: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/move')) moves.push(r.url());
+  });
+
+  // Three drops, each started the moment the one before is let go.
+  await drag(page, card(page, a), card(page, c), 'bottom');
+  await drag(page, card(page, a), card(page, c), 'top');
+  await drag(page, card(page, c), card(page, b), 'top');
+  await expect.poll(() => namesIn(page, 'Lost')).toEqual([c, b, a]);
+  expect(moves).toHaveLength(3);
 
   await page.waitForLoadState('networkidle');
   await page.reload();

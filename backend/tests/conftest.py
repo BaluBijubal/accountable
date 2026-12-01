@@ -43,7 +43,7 @@ def engine(db_file: Path) -> Iterator[Engine]:
 
 @pytest.fixture
 def client(engine: Engine, db_file: Path) -> Iterator[TestClient]:
-    with TestClient(create_app(db_file)) as client:
+    with TestClient(create_app(db_file), base_url="http://127.0.0.1") as client:
         yield client
 
 

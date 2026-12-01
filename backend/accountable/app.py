@@ -2,6 +2,9 @@
 
 On startup it creates the tables and, if the database file is new, fills it with the sample data.
 
+It answers only requests addressed to this computer (127.0.0.1 or localhost), so a web page
+can't reach it by pointing a domain of its own at 127.0.0.1 (DNS rebinding).
+
 Errors come back in two shapes:
 - a missing record is 404, {"detail": "Deal not found"};
 - a failed check or a broken rule is 422, {"detail": [{"field": "value", "message": "Enter a value"}]}.
@@ -14,6 +17,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import config, seed
 from .db import create_tables, make_engine
@@ -22,6 +26,9 @@ from .rules import NotFound, RuleError
 from .schemas import Missing, ValidationErrors, message_for
 
 ERRORS = {404: {"model": Missing}, 422: {"model": ValidationErrors}}
+
+# The host names a request may be addressed to. The port doesn't count.
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 
 def field_errors(error: RequestValidationError) -> list[dict[str, str]]:
@@ -66,6 +73,8 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def failed_check(_: Request, error: RequestValidationError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": field_errors(error)})
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
     app.include_router(health.router, prefix="/api")
     for router in (organizations, contacts, deals, activities, pipeline, dashboard):

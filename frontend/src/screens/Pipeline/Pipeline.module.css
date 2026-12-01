@@ -246,9 +246,22 @@
 
 /* The dragged card tilts slightly and lifts with a stronger shadow. */
 .lifted {
-  cursor: grabbing;
   transform: rotate(2deg);
   box-shadow: var(--shadow-lifted);
+}
+
+/*
+ * The lifted copy never takes the pointer. After a drop it flies to the card's new place for
+ * 180ms, over the cards below; a card pressed in that time is picked up, not the copy. While a
+ * card is being dragged, the page shows the grabbing hand instead.
+ */
+.overlay {
+  pointer-events: none;
+}
+
+:global(body.dragging-card),
+:global(body.dragging-card *) {
+  cursor: grabbing !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

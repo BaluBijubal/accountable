@@ -128,6 +128,29 @@ def test_changing_the_organization_with_a_contact_there_keeps_both(client, make_
     assert (body["organization_id"], body["contact_id"]) == (halden, owen)
 
 
+def test_changing_the_organization_clears_the_same_contact_sent_back(client, make_org, make_contact, make_deal):
+    """The form sends every field, so the old main contact comes back with the new organization."""
+    bright, halden = make_org("Brightwater"), make_org("Halden")
+    maya = make_contact("Maya", organization_id=bright)
+    deal = make_deal(organization_id=bright, contact_id=maya)
+    reply = client.patch(f"/api/deals/{deal}", json={"organization_id": halden, "contact_id": maya})
+    assert reply.status_code == 200
+    assert (reply.json()["organization_id"], reply.json()["contact_id"]) == (halden, None)
+
+
+def test_changing_the_organization_to_where_the_main_contact_moved_keeps_them(client, make_org, make_contact, make_deal):
+    bright, halden = make_org("Brightwater"), make_org("Halden")
+    maya = make_contact("Maya", organization_id=bright)
+    # Maya is the main contact on two deals at Brightwater, then moves to Halden.
+    deals = [make_deal(name=f"Deal {n}", organization_id=bright, contact_id=maya) for n in (1, 2)]
+    client.patch(f"/api/contacts/{maya}", json={"organization_id": halden})
+    # Moving each deal to Halden keeps her, whether or not the request sends her back.
+    for deal, body in zip(deals, ({"organization_id": halden}, {"organization_id": halden, "contact_id": maya})):
+        reply = client.patch(f"/api/deals/{deal}", json=body)
+        assert reply.status_code == 200
+        assert (reply.json()["organization_id"], reply.json()["contact_id"]) == (halden, maya)
+
+
 def test_a_main_contact_who_moves_organization_stays_on_the_deal(client, make_org, make_contact, make_deal):
     bright, halden = make_org("Brightwater"), make_org("Halden")
     maya = make_contact("Maya", organization_id=bright)

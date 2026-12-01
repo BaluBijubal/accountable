@@ -42,6 +42,49 @@ async function timed(action: () => Promise<unknown>, done: () => Promise<unknown
   return Date.now() - start;
 }
 
+/**
+ * Where each screen's data shows, as the page itself can check it cheaply: a CSS selector, or the
+ * panel under a heading. (Playwright's role lookups work out every element's accessible name, on
+ * the page's own thread, so they'd slow down the very thing being timed.)
+ */
+const SHOWN: Record<string, { selector?: string; panel?: string }> = {
+  Organizations: { selector: 'table[aria-label="Organizations"] tbody tr' },
+  Contacts: { selector: 'table[aria-label="Contacts"] tbody tr' },
+  Deals: { selector: 'table[aria-label="Deals"] tbody tr' },
+  Pipeline: { selector: '[data-stage=negotiation] [data-deal-id]' },
+  Dashboard: { panel: 'Recent activity' },
+};
+
+/**
+ * Milliseconds from clicking a section in the rail to the first frame with its data on the page,
+ * timed by the page's own clock. Playwright's assertions check again after 100, 250 and 500ms,
+ * so timed with them, a screen ready at 400ms counts as about 850ms.
+ */
+async function timeToShow(page: Page, name: string): Promise<number> {
+  await page.evaluate(() => {
+    const w = window as unknown as { clickedAt?: number };
+    delete w.clickedAt;
+    document.addEventListener('click', () => (w.clickedAt = performance.now()), { capture: true, once: true });
+  });
+  await rail(page).getByRole('link', { name }).click();
+  const shown = await page.waitForFunction(
+    ({ selector, panel }) => {
+      const clickedAt = (window as unknown as { clickedAt?: number }).clickedAt;
+      if (clickedAt === undefined) return false;
+      const found = selector
+        ? document.querySelector(selector)
+        : [...document.querySelectorAll('main h2')]
+            .find((h) => h.textContent === panel)
+            ?.closest('section')
+            ?.querySelector('li');
+      return found ? Math.max(1, performance.now() - clickedAt) : false;
+    },
+    SHOWN[name],
+    { polling: 'raf', timeout: 10_000 },
+  );
+  return Math.round((await shown.jsonValue()) as number);
+}
+
 test('each screen shows its data within a second of clicking the rail', async ({ page }) => {
   await warmUp(page);
   for (const [name, shown] of SCREENS) {
@@ -50,10 +93,8 @@ test('each screen shows its data within a second of clicking the rail', async ({
     await rail(page).getByRole('link', { name: other }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(other);
     await page.evaluate(() => (document.querySelector('main') as HTMLElement).scrollTo(0, 0));
-    const ms = await timed(
-      () => rail(page).getByRole('link', { name }).click(),
-      () => expect(shown(page)).toBeVisible(),
-    );
+    const ms = await timeToShow(page, name);
+    await expect(shown(page)).toBeVisible();
     console.log(`${name}: ${ms}ms`);
     expect(ms, `${name} took ${ms}ms`).toBeLessThan(1000);
   }
@@ -78,13 +119,15 @@ test('search, sort and paging take under half a second', async ({ page }) => {
   );
   // Page
   const pager = page.getByRole('navigation', { name: 'Pages' });
+  // Checked every 20ms, like the search and sort, rather than on Playwright's widening schedule.
   const paging = await timed(
     () => pager.getByRole('button', { name: 'Next' }).click(),
-    () => expect(pager).toContainText('26–50 of', { timeout: 2000 }),
+    () => expect.poll(() => pager.innerText(), { intervals: [20], timeout: 2000 }).toContain('26–50 of'),
   );
+  const lastPage = pager.getByRole('button', { name: /^Page \d+$/ }).last();
   const jump = await timed(
-    () => pager.getByRole('button', { name: /^Page \d+$/ }).last().click(),
-    () => expect(pager.getByRole('button', { name: /^Page \d+$/ }).last()).toHaveAttribute('aria-current', 'page'),
+    () => lastPage.click(),
+    () => expect.poll(() => lastPage.getAttribute('aria-current'), { intervals: [20], timeout: 2000 }).toBe('page'),
   );
   console.log({ search, sort, paging, jump });
   expect(before).not.toBe('');

@@ -282,12 +282,13 @@ def update_deal(conn: Connection, deal_id: int, changes_in: dict[str, Any]) -> C
 
     org_changed = "organization_id" in values and values["organization_id"] != current["organization_id"]
     organization_id = values.get("organization_id", current["organization_id"])
-    if "contact_id" in values:
-        contact_changed = values["contact_id"] != current["contact_id"]
-        if contact_changed or org_changed:
-            check_main_contact(conn, values["contact_id"], organization_id)
+    contact_changed = "contact_id" in values and values["contact_id"] != current["contact_id"]
+    if contact_changed:
+        # A newly chosen main contact must be at the deal's organization.
+        check_main_contact(conn, values["contact_id"], organization_id)
     elif org_changed and current["contact_id"] is not None:
-        # Changing the organization clears the main contact if they aren't at the new one.
+        # Changing the organization clears the main contact if they aren't at the new one, whether
+        # or not the request sends the same contact back. One who has moved there stays.
         at = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == current["contact_id"])).scalar()
         if organization_id is None or at != organization_id:
             values["contact_id"] = None

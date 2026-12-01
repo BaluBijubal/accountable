@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAddContact, useEditContact } from '../api/contacts';
@@ -8,6 +8,7 @@ import { OrganizationPicker } from '../components/Picker';
 import { contactSchema, type ContactFormValues } from '../lib/schemas';
 import { STATUS, STATUSES } from '../lib/stages';
 import { described, Field, formStyles as s } from './Field';
+import { useFillOnOpen } from './useFillOnOpen';
 
 type Props = {
   open: boolean;
@@ -29,8 +30,7 @@ export function ContactForm({ open, onOpenChange, contact, organization }: Props
   const { register, handleSubmit, reset, control, formState } = form;
   const errors = formState.errors;
 
-  useEffect(() => {
-    if (!open) return;
+  useFillOnOpen(open, () => {
     const startOrg = contact ? contact.organization : (organization ?? null);
     setOrg(startOrg);
     reset({
@@ -41,7 +41,7 @@ export function ContactForm({ open, onOpenChange, contact, organization }: Props
       organization_id: startOrg?.id ?? null,
       status: contact?.status ?? 'lead',
     });
-  }, [open, contact, organization, reset]);
+  });
 
   const submit = handleSubmit((values) => {
     if (contact) edit.mutate({ id: contact.id, body: values, organization: org });

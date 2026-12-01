@@ -44,6 +44,9 @@ coverage.xml
 coverage/
 
 # Local databases
+# Accountable's data folder, whatever is in it: the database and any copy of it, such as a
+# backup named accountable.db.bak, hold people's names, emails and phone numbers.
+/data/
 *.db
 *.sqlite
 *.sqlite3

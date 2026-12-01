@@ -9,6 +9,7 @@ import { nowInput, toDateTimeInput } from '../lib/format';
 import { activitySchema, type ActivityFormOutput, type ActivityFormValues } from '../lib/schemas';
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_NAME } from '../lib/stages';
 import { described, Field, formStyles as s } from './Field';
+import { useFillOnOpen } from './useFillOnOpen';
 
 const ICON: Record<ActivityType, typeof FileText> = { note: FileText, call: Phone, email: Mail };
 
@@ -33,16 +34,15 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
   const errors = formState.errors;
   const followUp = watch('follow_up_date');
 
-  useEffect(() => {
-    if (!open) return;
+  useFillOnOpen(open, () =>
     reset({
       type: activity?.type ?? 'note',
       description: activity?.description ?? '',
       occurred_at: activity ? toDateTimeInput(activity.occurred_at) : nowInput(),
       follow_up_date: activity?.follow_up_date ?? '',
       done: activity?.done ?? false,
-    });
-  }, [open, activity, reset]);
+    }),
+  );
 
   // Clearing the follow-up date clears Done.
   useEffect(() => {

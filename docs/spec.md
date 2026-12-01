@@ -580,14 +580,14 @@ Where this file and the mockup differ, this file wins, and the mockup gets corre
 | Command | What it does |
 |---|---|
 | `npm run dev` | `scripts/dev.mjs`: runs `npm install` if `node_modules` is missing and `uv sync`, then starts uvicorn and Vite together. It opens the browser at the dashboard once both answer, and stops both on Ctrl+C. |
-| `npm test` | Vitest, then pytest, then Playwright. Fails if any test fails. |
+| `npm test` | `scripts/test.mjs`: the frontend's type check, then Vitest, then pytest, then Playwright. Each part runs even if an earlier one fails, a summary says which passed, and it fails if any test fails. |
 | `npm run seed` | Resets the database to the sample data after asking. Takes `-- --yes` and `-- --large`. |
 
 `docs/STATUS.md` explains how to install Node and uv, how to run the app, and that copying `data/accountable.db` is the backup.
 
 ## Security
 
-- The backend listens on 127.0.0.1 only, so nothing else on the network can reach the data.
+- The backend listens on 127.0.0.1 only, so nothing else on the network can reach the data. It also answers only requests addressed to `127.0.0.1` or `localhost`, so a web page open in the same browser can't reach it by pointing a domain of its own at 127.0.0.1 (DNS rebinding).
 - SQLAlchemy Core binds every value, and there's no raw SQL. Pydantic checks every request.
 - React escapes all text. Website links open only if they start with `http://` or `https://`, with `rel="noopener noreferrer"`.
 - There are no secrets in the MVP. `.env` stays git-ignored for later.
