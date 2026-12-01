@@ -31,7 +31,7 @@ import { DealForm } from '../../forms/DealForm';
 import { count, money } from '../../lib/format';
 import { STAGE, STAGES } from '../../lib/stages';
 import { useMediaQuery } from '../../lib/useMediaQuery';
-import { Column } from './Column';
+import { Column, type Ghost } from './Column';
 import { CardShell } from './DealCard';
 import s from './Pipeline.module.css';
 
@@ -168,6 +168,11 @@ export function Pipeline() {
   const board = pipeline.data?.board;
   const active = drag ? cards.get(drag.id) : undefined;
   const activeStage = drag ? stageOf(drag.items, drag.id) : null;
+  // Over another column, the card leaves a faded copy in its old place.
+  const away = !!drag && !!activeStage && activeStage !== drag.from;
+  // A new copy only when the card leaves or comes back, so the column's memo holds while it moves.
+  const fromIndex = drag?.fromIndex ?? -1;
+  const ghost = useMemo<Ghost | null>(() => (away && active ? { card: active, index: fromIndex } : null), [away, active, fromIndex]);
 
   return (
     <div className={s.page}>
@@ -221,6 +226,7 @@ export function Pipeline() {
                 onOpen={onOpen}
                 reducedMotion={reducedMotion}
                 activeId={drag && items[stage].includes(drag.id) ? drag.id : null}
+                ghost={drag && stage === drag.from ? ghost : null}
               />
             ))}
           </div>

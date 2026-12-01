@@ -80,6 +80,34 @@ test('dragging a card to another column changes its stage and probability', asyn
   await expect(rows(page, 'Deals').first()).toContainText('75%');
 });
 
+test('a card over another column leaves a faded copy in its old place, and Escape puts it back', async ({ page }) => {
+  const { deal } = await newDeal('new');
+  await page.goto('/pipeline');
+  const mine = card(page, deal.name);
+  const was = (await mine.boundingBox())!;
+  await mine.focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(150);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(250);
+
+  // The card is over Qualified; New keeps a faded copy where it was, which isn't a card you can use.
+  await expect(column(page, 'Qualified').locator('[data-deal-id]').filter({ hasText: deal.name })).toHaveCount(1);
+  await expect(cardsIn(page, 'New').filter({ hasText: deal.name })).toHaveCount(0);
+  const copy = column(page, 'New').locator('[aria-hidden=true]').filter({ hasText: deal.name });
+  await expect(copy).toHaveCSS('opacity', '0.35');
+  const at = (await copy.boundingBox())!;
+  expect(Math.abs(at.y - was.y)).toBeLessThan(2);
+  expect(Math.abs(at.x - was.x)).toBeLessThan(2);
+
+  await page.keyboard.press('Escape');
+  await expect(copy).toHaveCount(0);
+  await expect(cardsIn(page, 'New').filter({ hasText: deal.name })).toHaveCount(1);
+  const api = await apiClient();
+  expect((await api.get(`/deals/${deal.id}`)).stage).toBe('new');
+  await api.dispose();
+});
+
 test('cards dropped at the top, in the middle and at the bottom of their column stay there', async ({ page }) => {
   await page.goto('/pipeline');
   await expect(cardsIn(page, 'Lost').first()).toBeVisible();

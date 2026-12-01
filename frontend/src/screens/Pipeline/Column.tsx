@@ -6,6 +6,9 @@
  * Only the cards in view (and a few either side) are drawn, so a column of hundreds of cards
  * stays quick to drag over. The card being dragged is always drawn. See docs/STATUS.md for the
  * measurement that called for this.
+ *
+ * While a card from this column is over another one, a faded copy keeps its old place here (the
+ * spec's "its old place fades"). The copy isn't one of the sortable cards, so it takes no drops.
  */
 import { memo, useCallback, useRef } from 'react';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
@@ -17,7 +20,7 @@ import { IconButton } from '../../components/Button';
 import { columnFigures } from '../../lib/deals';
 import { count, money } from '../../lib/format';
 import { STAGE, isOpen } from '../../lib/stages';
-import { SortableCard } from './DealCard';
+import { CardShell, SortableCard } from './DealCard';
 import s from './Pipeline.module.css';
 
 type Props = {
@@ -30,9 +33,13 @@ type Props = {
   reducedMotion: boolean;
   /** The card being dragged, if it's in this column. */
   activeId: number | null;
+  /** A card dragged out of this column, and where it was, while it's over another column. */
+  ghost: Ghost | null;
 };
 
-export const Column = memo(function Column({ stage, cards, figures: saved, onAdd, onOpen, reducedMotion, activeId }: Props) {
+export type Ghost = { card: PipelineCard; index: number };
+
+export const Column = memo(function Column({ stage, cards, figures: saved, onAdd, onOpen, reducedMotion, activeId, ghost }: Props) {
   const info = STAGE[stage];
   const figures = saved ?? columnFigures(stage, cards);
   // The column itself takes drops, so an empty column can be dropped into.
@@ -45,14 +52,19 @@ export const Column = memo(function Column({ stage, cards, figures: saved, onAdd
     },
     [setNodeRef],
   );
-  const activeIndex = activeId === null ? -1 : cards.findIndex((c) => c.id === activeId);
+  // The rows drawn: the cards, with the faded copy back in its old place while there is one.
+  const rows: (PipelineCard | Ghost)[] = ghost ? [...cards.slice(0, ghost.index), ghost, ...cards.slice(ghost.index)] : cards;
+  const activeIndex = activeId === null ? -1 : rows.findIndex((r) => 'id' in r && r.id === activeId);
   const virtualizer = useVirtualizer({
-    count: cards.length,
+    count: rows.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => 128,
     gap: 10,
     overscan: 6,
-    getItemKey: (index) => cards[index].id,
+    getItemKey: (index) => {
+      const row = rows[index];
+      return 'id' in row ? row.id : `ghost-${row.card.id}`;
+    },
     rangeExtractor: (range: Range) => {
       const indexes = defaultRangeExtractor(range);
       if (activeIndex >= 0 && !indexes.includes(activeIndex)) indexes.push(activeIndex);
@@ -89,7 +101,7 @@ export const Column = memo(function Column({ stage, cards, figures: saved, onAdd
         <div ref={setScroller} className={s.cards} data-stage={stage}>
           <div className={s.track} style={{ height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((item) => {
-              const card = cards[item.index];
+              const row = rows[item.index];
               return (
                 <div
                   key={item.key}
@@ -98,7 +110,11 @@ export const Column = memo(function Column({ stage, cards, figures: saved, onAdd
                   className={s.slot}
                   style={{ transform: `translateY(${item.start}px)` }}
                 >
-                  <SortableCard card={card} stage={stage} onOpen={onOpen} reducedMotion={reducedMotion} />
+                  {'id' in row ? (
+                    <SortableCard card={row} stage={stage} onOpen={onOpen} reducedMotion={reducedMotion} />
+                  ) : (
+                    <CardShell card={row.card} stage={stage} state="ghost" />
+                  )}
                 </div>
               );
             })}

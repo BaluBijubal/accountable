@@ -55,8 +55,8 @@ export function RevenueChart({ data }: { data: MonthPoint[] }) {
             </pattern>
           </defs>
           <CartesianGrid vertical={false} stroke="#E3EAEC" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={MONTH_TICK} dy={6} interval={0} />
-          <YAxis tickFormatter={(v: number) => moneyShort(v)} tickLine={false} axisLine={false} width={56} tick={AXIS_TICK} ticks={ticks} domain={[0, ticks[ticks.length - 1]]} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={MONTH_TICK} dy={4} interval={0} />
+          <YAxis tickFormatter={(v: number) => moneyShort(v)} tickLine={false} axisLine={false} width={52} tickMargin={4} tick={AXIS_TICK} ticks={ticks} domain={[0, ticks[ticks.length - 1]]} />
           <Tooltip content={ChartTooltip} cursor={{ fill: 'rgba(7, 59, 76, 0.05)' }} isAnimationActive={false} />
           <Bar dataKey="revenue" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={false}>
             {data.map((m) => (

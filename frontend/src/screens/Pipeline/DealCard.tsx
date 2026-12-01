@@ -50,19 +50,22 @@ type ShellProps = HTMLAttributes<HTMLDivElement> & {
   card: PipelineCard;
   stage: Stage;
   innerRef?: Ref<HTMLDivElement>;
-  state?: 'placeholder' | 'lifted';
+  /** placeholder: where the dragged card will land. lifted: the dragged copy. ghost: its faded old place. */
+  state?: 'placeholder' | 'lifted' | 'ghost';
 };
 
 /** The card's box. Plain, so the dragged copy and the cards in the columns look the same. */
 export function CardShell({ card, stage, innerRef, state, className, ...props }: ShellProps) {
+  // Only the card in its column is the deal; the copies are for the eye.
+  const copy = state === 'lifted' || state === 'ghost';
   return (
     <div
       ref={innerRef}
-      className={[s.card, card.is_late ? s.isLate : '', state === 'placeholder' ? s.placeholder : '', state === 'lifted' ? s.lifted : '', className]
+      className={[s.card, card.is_late ? s.isLate : '', state === 'placeholder' ? s.placeholder : '', state === 'lifted' ? s.lifted : '', state === 'ghost' ? s.ghost : '', className]
         .filter(Boolean)
         .join(' ')}
-      data-deal-id={state === 'lifted' ? undefined : card.id}
-      aria-hidden={state === 'lifted' ? true : undefined}
+      data-deal-id={copy ? undefined : card.id}
+      aria-hidden={copy ? true : undefined}
       {...props}
     >
       <CardFace card={card} stage={stage} />

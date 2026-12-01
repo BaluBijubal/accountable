@@ -74,5 +74,5 @@ export function sayError(text: Text) {
 }
 
 export function Messages() {
-  return <Toaster position="bottom-center" offset={28} className={s.toaster} toastOptions={{ unstyled: true }} gap={10} />;
+  return <Toaster position="bottom-center" offset={28} className={s.toaster} toastOptions={{ unstyled: true, className: s.slot }} gap={10} />;
 }

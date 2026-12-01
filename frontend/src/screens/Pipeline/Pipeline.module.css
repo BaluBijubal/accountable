@@ -64,7 +64,8 @@
 .columnHead {
   border-radius: 14px;
   padding: 12px 12px 12px 14px;
-  margin-bottom: 12px;
+  /* With the 2px above the cards, they start 12px below the heading. */
+  margin-bottom: 10px;
   position: relative;
   flex: none;
 }
@@ -74,7 +75,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 8px;
-  font: 600 15px/1.3 var(--sans);
+  font: 600 15px/1.5 var(--sans);
   padding-right: 32px;
 }
 
@@ -234,6 +235,13 @@
 
 .placeholder > * {
   visibility: hidden;
+}
+
+/* A card dragged to another column leaves a faded copy in its old place until it's dropped. */
+.ghost {
+  opacity: 0.35;
+  box-shadow: none;
+  pointer-events: none;
 }
 
 /* The dragged card tilts slightly and lifts with a stronger shadow. */

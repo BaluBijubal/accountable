@@ -40,6 +40,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // A test left as .only would quietly skip the rest: fail instead.
+    allowOnly: false,
     css: { modules: { classNameStrategy: 'non-scoped' } },
   },
 });
