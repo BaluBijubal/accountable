@@ -4,6 +4,7 @@
  * at that stage; late deals stand out; Won and Lost show only the last 30 days.
  */
 import type { Locator, Page } from '@playwright/test';
+import type { Contact, Deal, Organization, Pipeline } from '../frontend/src/api/types';
 import { expect, test } from './fixtures';
 import { apiClient, delayApi, reseed, rows, uniqueName } from './helpers';
 
@@ -14,7 +15,8 @@ test.beforeAll(() => {
 const column = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const cardsIn = (page: Page, name: string) => column(page, name).locator('[data-deal-id]');
 const card = (page: Page, name: string) => page.locator('[data-stage] [data-deal-id]').filter({ hasText: name });
-const figure = (page: Page, label: string) => page.locator('dl').filter({ hasText: 'Open deals' }).locator('div').filter({ hasText: label }).locator('dd');
+const figure = (page: Page, label: string) =>
+  page.locator('dl').filter({ hasText: 'Open deals' }).locator('div').filter({ hasText: label }).locator('dd');
 
 async function namesIn(page: Page, stage: string): Promise<string[]> {
   return (await cardsIn(page, stage).locator(':scope > div:first-child').allInnerTexts()).map((t) => t.trim());
@@ -52,9 +54,9 @@ async function dragAndSettle(page: Page, from: Locator, to: Locator, half: 'top'
 /** A deal of our own at the top of a column, with a main contact. */
 async function newDeal(stage: string, extra: Record<string, unknown> = {}) {
   const api = await apiClient();
-  const org = await api.post('/organizations', { name: uniqueName('Board Org') });
-  const contact = await api.post('/contacts', { name: uniqueName('Board Person'), organization_id: org.id });
-  const deal = await api.post('/deals', {
+  const org = await api.post<Organization>('/organizations', { name: uniqueName('Board Org') });
+  const contact = await api.post<Contact>('/contacts', { name: uniqueName('Board Person'), organization_id: org.id });
+  const deal = await api.post<Deal>('/deals', {
     name: uniqueName('Board deal'),
     organization_id: org.id,
     contact_id: contact.id,
@@ -105,7 +107,7 @@ test('a card over another column leaves a faded copy in its old place, and Escap
   await expect(copy).toHaveCount(0);
   await expect(cardsIn(page, 'New').filter({ hasText: deal.name })).toHaveCount(1);
   const api = await apiClient();
-  expect((await api.get(`/deals/${deal.id}`)).stage).toBe('new');
+  expect((await api.get<Deal>(`/deals/${deal.id}`)).stage).toBe('new');
   await api.dispose();
 });
 
@@ -168,17 +170,21 @@ test("the board's and the columns' figures change at once, before the server rep
   const started = Date.now();
   await drag(page, card(page, deal.name), cardsIn(page, 'Won').first(), 'top');
   const toNumber = (text: string) => Number(text.replace(/[^\d]/g, ''));
-  await expect.poll(async () => toNumber(await figure(page, 'Open deals').innerText()), { timeout: 1500 }).toBe(toNumber(before.count) - 1);
+  await expect
+    .poll(async () => toNumber(await figure(page, 'Open deals').innerText()), { timeout: 1500 })
+    .toBe(toNumber(before.count) - 1);
   expect(toNumber(await figure(page, 'Open pipeline').innerText())).toBe(toNumber(before.value) - 100_000);
   expect(toNumber(await column(page, 'Won').locator('header b').innerText())).toBe(toNumber(before.won) + 100_000);
   await expect(card(page, deal.name)).toContainText('Won Dec');
   expect(Date.now() - started).toBeLessThan(2500); // all of it before the reply
-  await expect(page.getByText(/Moved to Won\. Close date set to .*\. .* is now a customer\./)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/Moved to Won\. Close date set to .*\. .* is now a customer\./)).toBeVisible({
+    timeout: 10_000,
+  });
 });
 
 test("a deal added with a column's + starts at that stage, at the top", async ({ page }) => {
   const api = await apiClient();
-  const org = await api.post('/organizations', { name: uniqueName('Plus Org') });
+  const org = await api.post<Organization>('/organizations', { name: uniqueName('Plus Org') });
   await api.dispose();
   const name = uniqueName('Added in Qualified');
   await page.goto('/pipeline');
@@ -199,10 +205,12 @@ test("a deal added with a column's + starts at that stage, at the top", async ({
   await expect(cardsIn(page, 'Qualified').first()).toContainText('25%');
 });
 
-test('late cards show the Late chip, and a deal won 40 days ago is in the table but not on the board', async ({ page }) => {
+test('late cards show the Late chip, and a deal won 40 days ago is in the table but not on the board', async ({
+  page,
+}) => {
   const api = await apiClient();
-  const board = await api.get('/pipeline');
-  const late = board.columns.flatMap((c: any) => c.cards).filter((c: any) => c.is_late);
+  const board = await api.get<Pipeline>('/pipeline');
+  const late = board.columns.flatMap((c) => c.cards).filter((c) => c.is_late);
   expect(late.length).toBeGreaterThan(0);
   const day = new Date();
   day.setDate(day.getDate() - 40);
@@ -231,7 +239,7 @@ test('Space, the arrow keys and Space move a card to another column', async ({ p
   await expect(page.getByText('Moved to Qualified. Probability set to 25%.')).toBeVisible();
   await expect(column(page, 'Qualified').locator('[data-deal-id]').filter({ hasText: deal.name })).toHaveCount(1);
   const api = await apiClient();
-  expect((await api.get(`/deals/${deal.id}`)).stage).toBe('qualified');
+  expect((await api.get<Deal>(`/deals/${deal.id}`)).stage).toBe('qualified');
   await api.dispose();
 });
 

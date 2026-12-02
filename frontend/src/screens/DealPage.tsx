@@ -31,8 +31,15 @@ export function DealPage() {
   const { ask, dialog } = useConfirmDelete();
   const [open, setOpen] = useState<'edit' | 'log' | null>(null);
 
-  if (!Number.isInteger(id) || (deal.error instanceof ApiError && deal.error.notFound)) return <RecordMissing kind="deal" />;
-  if (deal.isError) return <EmptyState title="Couldn't load the deal" body="Check that Accountable is still running, then refresh the page." />;
+  if (!Number.isInteger(id) || (deal.error instanceof ApiError && deal.error.notFound))
+    return <RecordMissing kind="deal" />;
+  if (deal.isError)
+    return (
+      <EmptyState
+        title="Couldn't load the deal"
+        body="Check that Accountable is still running, then refresh the page."
+      />
+    );
   if (!deal.data) return null;
   const d = deal.data;
   const self = { kind: 'deal' as const, id: d.id, name: d.name };

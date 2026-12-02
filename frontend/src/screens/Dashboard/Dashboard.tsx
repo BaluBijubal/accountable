@@ -57,7 +57,10 @@ export function Dashboard() {
         <p className={s.dateline}>{fullDate(today())}</p>
       </PageHeader>
       {dashboard.isError && !data ? (
-        <EmptyState title="Couldn't load the dashboard" body="Check that Accountable is still running, then refresh the page." />
+        <EmptyState
+          title="Couldn't load the dashboard"
+          body="Check that Accountable is still running, then refresh the page."
+        />
       ) : !data ? null : (
         <div className={s.dashboard}>
           <HeadlinePanels data={data} />

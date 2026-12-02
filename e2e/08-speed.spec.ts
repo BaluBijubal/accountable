@@ -131,7 +131,8 @@ test('search, sort and paging take under half a second', async ({ page }) => {
   );
   console.log({ search, sort, paging, jump });
   expect(before).not.toBe('');
-  for (const [what, ms] of Object.entries({ search, sort, paging, jump })) expect(ms, `${what} took ${ms}ms`).toBeLessThan(500);
+  for (const [what, ms] of Object.entries({ search, sort, paging, jump }))
+    expect(ms, `${what} took ${ms}ms`).toBeLessThan(500);
 });
 
 test('with the server slowed by 2 seconds, a drag, an edit and an add show at once', async ({ page }) => {
@@ -152,7 +153,9 @@ test('with the server slowed by 2 seconds, a drag, an edit and an add show at on
   await page.waitForTimeout(100);
   const dropped = Date.now();
   await page.mouse.up();
-  await expect(page.locator('[data-stage=negotiation] [data-deal-id]').filter({ hasText: name })).toHaveCount(1, { timeout: 1000 });
+  await expect(page.locator('[data-stage=negotiation] [data-deal-id]').filter({ hasText: name })).toHaveCount(1, {
+    timeout: 1000,
+  });
   expect(Date.now() - dropped).toBeLessThan(1000);
 
   // An edit
@@ -183,7 +186,9 @@ test('no task takes over 200ms while dragging with 1,000 cards on the board', as
   await page.goto('/pipeline');
   const cards = page.locator('[data-stage=proposal] [data-deal-id]');
   await expect(cards.first()).toBeVisible();
-  await expect(page.locator('dl').filter({ hasText: 'Open deals' }).locator('dd').first()).toHaveText(/^1,0\d\d$|^9\d\d$/);
+  await expect(page.locator('dl').filter({ hasText: 'Open deals' }).locator('dd').first()).toHaveText(
+    /^1,0\d\d$|^9\d\d$/,
+  );
 
   async function dragAcross(drop: boolean) {
     const card = cards.nth(2);
@@ -209,7 +214,8 @@ test('no task takes over 200ms while dragging with 1,000 cards on the board', as
   await page.evaluate(() => {
     (window as unknown as { tasks: number[] }).tasks = [];
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) (window as unknown as { tasks: number[] }).tasks.push(Math.round(entry.duration));
+      for (const entry of list.getEntries())
+        (window as unknown as { tasks: number[] }).tasks.push(Math.round(entry.duration));
     }).observe({ type: 'longtask' });
   });
   await dragAcross(true);

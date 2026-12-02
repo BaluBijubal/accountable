@@ -51,7 +51,10 @@ export function TableScreen(props: Props) {
         </Button>
       </div>
       {error ? (
-        <EmptyState title={`Couldn't load the ${noun}`} body="Check that Accountable is still running, then refresh the page." />
+        <EmptyState
+          title={`Couldn't load the ${noun}`}
+          body="Check that Accountable is still running, then refresh the page."
+        />
       ) : empty && q ? (
         <EmptyState title={`No ${noun} match "${q}"`} body="Try a shorter search, or check the spelling.">
           <Button onClick={() => props.onSearch('')}>Clear search</Button>
@@ -65,7 +68,9 @@ export function TableScreen(props: Props) {
       ) : (
         <>
           <div className={s.panel}>{props.children}</div>
-          {total !== undefined && <Pager page={props.page} total={total} pageSize={props.pageSize} onPage={props.onPage} />}
+          {total !== undefined && (
+            <Pager page={props.page} total={total} pageSize={props.pageSize} onPage={props.onPage} />
+          )}
         </>
       )}
     </>

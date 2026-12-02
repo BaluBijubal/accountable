@@ -42,6 +42,17 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     // A test left as .only would quietly skip the rest: fail instead.
     allowOnly: false,
+    // Each test starts with the real globals, such as fetch, whatever the one before stubbed.
+    unstubGlobals: true,
     css: { modules: { classNameStrategy: 'non-scoped' } },
+    // Measured when run with --coverage, as npm test does.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      // main.tsx only mounts the app, and schema.d.ts holds generated types with no code.
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/api/schema.d.ts'],
+      reporter: ['text-summary', 'text'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 });

@@ -29,8 +29,15 @@ export function OrganizationPage() {
   const { ask, dialog } = useConfirmDelete();
   const [open, setOpen] = useState<'edit' | 'contact' | 'deal' | null>(null);
 
-  if (!Number.isInteger(id) || (org.error instanceof ApiError && org.error.notFound)) return <RecordMissing kind="organization" />;
-  if (org.isError) return <EmptyState title="Couldn't load the organization" body="Check that Accountable is still running, then refresh the page." />;
+  if (!Number.isInteger(id) || (org.error instanceof ApiError && org.error.notFound))
+    return <RecordMissing kind="organization" />;
+  if (org.isError)
+    return (
+      <EmptyState
+        title="Couldn't load the organization"
+        body="Check that Accountable is still running, then refresh the page."
+      />
+    );
   if (!org.data) return null;
   const o = org.data;
   const self = { id: o.id, name: o.name };
@@ -67,7 +74,9 @@ export function OrganizationPage() {
                 // Leave the page first, so nothing on it asks for the deleted record (DE3).
                 onDelete: () => {
                   setLeaving(true);
-                  void Promise.resolve(navigate('/organizations')).then(() => remove.mutate({ id: o.id, name: o.name }));
+                  void Promise.resolve(navigate('/organizations')).then(() =>
+                    remove.mutate({ id: o.id, name: o.name }),
+                  );
                 },
               })
             }
@@ -139,7 +148,14 @@ export function OrganizationPage() {
   );
 }
 
-type DealLine = { id: number; name: string; stage: Parameters<typeof StageChip>[0]['stage']; value: number; close_date: string | null; is_late: boolean };
+type DealLine = {
+  id: number;
+  name: string;
+  stage: Parameters<typeof StageChip>[0]['stage'];
+  value: number;
+  close_date: string | null;
+  is_late: boolean;
+};
 
 /** Linked deals: name, stage, value, close date and Late (RP1, RP2). */
 export function DealList({ deals }: { deals: DealLine[] }) {

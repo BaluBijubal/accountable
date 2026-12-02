@@ -28,7 +28,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-export function ButtonLink({ variant = 'secondary', icon, children, className, ...props }: LinkProps & { variant?: Variant; icon?: ReactNode }) {
+export function ButtonLink({
+  variant = 'secondary',
+  icon,
+  children,
+  className,
+  ...props
+}: LinkProps & { variant?: Variant; icon?: ReactNode }) {
   return (
     <Link className={[s.button, s[variant], className].filter(Boolean).join(' ')} {...props}>
       {icon}

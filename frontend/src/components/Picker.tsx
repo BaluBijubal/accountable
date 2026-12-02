@@ -36,14 +36,6 @@ type Props = BaseProps & {
 };
 
 export function Picker({
-  id,
-  value,
-  onChange,
-  placeholder,
-  disabled,
-  invalid,
-  describedBy,
-  clearLabel,
   noun,
   options,
   loading,
@@ -51,11 +43,12 @@ export function Picker({
   onQueryChange,
   onOpenChange,
   onAdd,
+  onChange,
+  clearLabel,
+  ...field
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const typed = query.trim();
-  const exact = options?.some((o) => o.name.toLowerCase() === typed.toLowerCase());
+  const popupId = `${field.id}-choices`;
 
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -68,74 +61,136 @@ export function Picker({
     changeOpen(false);
   };
 
-  const add = async () => {
-    if (!onAdd || !typed) return;
-    setAdding(true);
-    try {
-      choose(await onAdd(typed));
-    } catch {
-      sayError(`Couldn't add the ${noun}. Check that Accountable is still running, then try again.`);
-    } finally {
-      setAdding(false);
-    }
-  };
+  const adder = useAdder(noun, choose, onAdd);
 
   return (
     <Popover.Root open={open} onOpenChange={changeOpen}>
-      <Popover.Trigger asChild disabled={disabled}>
-        <button
-          id={id}
-          type="button"
-          className={s.trigger}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          data-empty={!value || undefined}
-        >
-          <span className={s.value}>{value ? value.name : placeholder}</span>
-          <ChevronsUpDown size={16} aria-hidden="true" />
-        </button>
-      </Popover.Trigger>
+      <PickerTrigger {...field} open={open} popupId={popupId} />
       <Popover.Portal>
-        <Popover.Content className={s.popover} align="start" sideOffset={6}>
+        {/* The popover puts focus in its first field, the search box, as it opens. */}
+        <Popover.Content id={popupId} className={s.popover} align="start" sideOffset={6}>
           <Command shouldFilter={false} label={`Choose ${noun}`} className={s.command}>
             <Command.Input
               className={s.search}
               value={query}
               onValueChange={onQueryChange}
               placeholder={`Search ${noun}s`}
-              autoFocus
             />
-            <Command.List className={s.list}>
-              {!loading && options?.length === 0 && !typed && <div className={s.empty}>No {noun}s yet</div>}
-              {!loading && options?.length === 0 && typed && !onAdd && <div className={s.empty}>No {noun}s match</div>}
-              {value && clearLabel && (
-                <Command.Item className={s.item} value="__clear" onSelect={() => choose(null)}>
-                  <span className={s.muted}>{clearLabel}</span>
-                </Command.Item>
-              )}
-              {options?.map((option) => (
-                <Command.Item
-                  key={option.id}
-                  className={s.item}
-                  value={String(option.id)}
-                  onSelect={() => choose({ id: option.id, name: option.name })}
-                >
-                  <span>{option.name}</span>
-                  {value?.id === option.id && <Check size={16} aria-hidden="true" />}
-                </Command.Item>
-              ))}
-              {onAdd && typed && !exact && (
-                <Command.Item className={`${s.item} ${s.add}`} value="__add" onSelect={add} disabled={adding}>
-                  <Plus size={16} aria-hidden="true" />
-                  <span>Add "{typed}"</span>
-                </Command.Item>
-              )}
-            </Command.List>
+            <Choices
+              noun={noun}
+              value={field.value}
+              clearLabel={clearLabel}
+              options={options}
+              loading={loading}
+              typed={query.trim()}
+              onChoose={choose}
+              adder={adder}
+            />
           </Command>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   );
+}
+
+type TriggerProps = Omit<BaseProps, 'onChange' | 'clearLabel'> & { open: boolean; popupId: string };
+
+/**
+ * The field itself, showing the choice. It's a combobox that opens a dialog, rather than a plain
+ * button, so it can be marked invalid like the other fields, and the choice reads as its value.
+ */
+function PickerTrigger({ id, value, placeholder, disabled, invalid, describedBy, open, popupId }: TriggerProps) {
+  return (
+    <Popover.Trigger asChild disabled={disabled}>
+      <button
+        id={id}
+        type="button"
+        role="combobox"
+        className={s.trigger}
+        aria-expanded={open}
+        aria-controls={open ? popupId : undefined}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        data-empty={!value || undefined}
+      >
+        <span className={s.value}>{value ? value.name : placeholder}</span>
+        <ChevronsUpDown size={16} aria-hidden="true" />
+      </button>
+    </Popover.Trigger>
+  );
+}
+
+type Adder = { busy: boolean; add: (name: string) => void } | null;
+
+/** Add "Name": creates a record with just the typed name, then chooses it. None without `onAdd`. */
+function useAdder(noun: string, choose: (ref: Ref) => void, onAdd?: (name: string) => Promise<Ref>): Adder {
+  const [busy, setBusy] = useState(false);
+  if (!onAdd) return null;
+  const add = async (name: string) => {
+    setBusy(true);
+    try {
+      choose(await onAdd(name));
+    } catch {
+      sayError(`Couldn't add the ${noun}. Check that Accountable is still running, then try again.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, add };
+}
+
+type ChoicesProps = Pick<BaseProps, 'value' | 'clearLabel'> &
+  Pick<Props, 'noun' | 'options' | 'loading'> & {
+    typed: string;
+    onChoose: (ref: Ref | null) => void;
+    adder: Adder;
+  };
+
+/** The list: "No main contact" to clear the choice, the options found, and Add "Name". */
+function Choices({ value, clearLabel, noun, options, loading, typed, onChoose, adder }: ChoicesProps) {
+  const empty = !loading && options?.length === 0 ? emptyText(noun, typed, adder !== null) : null;
+  return (
+    <Command.List className={s.list}>
+      {empty && <div className={s.empty}>{empty}</div>}
+      {value && clearLabel && (
+        <Command.Item className={s.item} value="__clear" onSelect={() => onChoose(null)}>
+          <span className={s.muted}>{clearLabel}</span>
+        </Command.Item>
+      )}
+      {options?.map((option) => (
+        <Command.Item
+          key={option.id}
+          className={s.item}
+          value={String(option.id)}
+          onSelect={() => onChoose({ id: option.id, name: option.name })}
+        >
+          <span>{option.name}</span>
+          {value?.id === option.id && <Check size={16} aria-hidden="true" />}
+        </Command.Item>
+      ))}
+      {adder && typed && !hasName(options, typed) && (
+        <Command.Item
+          className={`${s.item} ${s.add}`}
+          value="__add"
+          onSelect={() => adder.add(typed)}
+          disabled={adder.busy}
+        >
+          <Plus size={16} aria-hidden="true" />
+          <span>Add "{typed}"</span>
+        </Command.Item>
+      )}
+    </Command.List>
+  );
+}
+
+/** What a list with no options says. With a search it offers Add "Name" instead, if it can. */
+function emptyText(noun: string, typed: string, canAdd: boolean): string | null {
+  if (!typed) return `No ${noun}s yet`;
+  return canAdd ? null : `No ${noun}s match`;
+}
+
+function hasName(options: Option[] | undefined, name: string): boolean {
+  return options?.some((o) => o.name.toLowerCase() === name.toLowerCase()) ?? false;
 }
 
 export function OrganizationPicker(props: BaseProps) {

@@ -59,8 +59,8 @@ def industries(conn: Conn) -> list[str]:
 def create_organization(body: OrganizationCreate, conn: Conn) -> dict[str, Any]:
     now = clock.now()
     new_id = conn.execute(
-        insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+        insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now).returning(organizations.c.id)
+    ).scalar_one()
     return read_organization(conn, new_id)
 
 
@@ -117,7 +117,7 @@ def delete_organization(organization_id: int, conn: Conn) -> Response:
 @router.get("/{organization_id}/delete-impact", response_model=OrganizationImpact)
 def organization_delete_impact(organization_id: int, conn: Conn) -> dict[str, int]:
     must_exist(conn, organizations, organization_id, "Organization")
-    count = lambda table: conn.execute(  # noqa: E731
+    count = lambda table: conn.execute(
         select(func.count()).select_from(table).where(table.c.organization_id == organization_id)
     ).scalar_one()
     return {"contacts": count(contacts), "deals": count(deals)}

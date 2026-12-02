@@ -38,7 +38,11 @@ export function RevenueChart({ data }: { data: MonthPoint[] }) {
   };
 
   return (
-    <div ref={ref} role="img" aria-label={`Revenue won each month, last 12 months. ${data.map((m) => `${m.long}: ${money(m.revenue)}`).join('. ')}.`}>
+    <div
+      ref={ref}
+      role="img"
+      aria-label={`Revenue won each month, last 12 months. ${data.map((m) => `${m.long}: ${money(m.revenue)}`).join('. ')}.`}
+    >
       {width > 0 && (
         <BarChart
           width={width}
@@ -49,14 +53,29 @@ export function RevenueChart({ data }: { data: MonthPoint[] }) {
           accessibilityLayer={false}
         >
           <defs>
-            <pattern id="revenue-so-far" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <pattern
+              id="revenue-so-far"
+              width="6"
+              height="6"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
               <rect width="6" height="6" fill="#B4F2E1" />
               <rect width="3" height="6" fill={GREEN} />
             </pattern>
           </defs>
           <CartesianGrid vertical={false} stroke="#E3EAEC" />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tick={MONTH_TICK} dy={4} interval={0} />
-          <YAxis tickFormatter={(v: number) => moneyShort(v)} tickLine={false} axisLine={false} width={52} tickMargin={4} tick={AXIS_TICK} ticks={ticks} domain={[0, ticks[ticks.length - 1]]} />
+          <YAxis
+            tickFormatter={(v: number) => moneyShort(v)}
+            tickLine={false}
+            axisLine={false}
+            width={52}
+            tickMargin={4}
+            tick={AXIS_TICK}
+            ticks={ticks}
+            domain={[0, ticks[ticks.length - 1]]}
+          />
           <Tooltip content={ChartTooltip} cursor={{ fill: 'rgba(7, 59, 76, 0.05)' }} isAnimationActive={false} />
           <Bar dataKey="revenue" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={false}>
             {data.map((m) => (

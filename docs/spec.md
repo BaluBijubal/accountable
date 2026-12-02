@@ -353,11 +353,15 @@ Browser ── React app (Vite, localhost:5173)
 ### Repo layout
 
 ```
-package.json            npm workspaces (frontend); scripts: dev, test, seed, types
+package.json            npm workspaces (frontend); scripts: dev, test, check, check:quick, format, seed, types
 scripts/dev.mjs         npm run dev: installs what's missing, starts both servers, opens the browser
-scripts/test.mjs        npm test: runs the four parts of the tests and sums them up
-pyproject.toml, uv.lock, .python-version (3.12)
+scripts/parts.mjs       the parts of npm test and npm run check, run in turn and summed up
+scripts/test.mjs        npm test: the four parts of the tests
+scripts/check.mjs       npm run check: formatting, lint rules, types, secrets and the tests
+scripts/gitleaks.mjs    downloads the pinned gitleaks once, then scans the history and the files
+pyproject.toml, uv.lock, .python-version (3.12); also ruff, ty and coverage settings
 playwright.config.ts    the end-to-end tests' servers and browser
+eslint.config.mjs, .prettierrc.json, .prettierignore, .gitleaks.toml   the checks' settings
 backend/accountable/    the FastAPI app:
   app.py                  create_app(), the routers under /api, errors, the host check, seeding a new database
   config.py               the database path (ACCOUNTABLE_DB, or data/accountable.db)
@@ -602,6 +606,7 @@ This follows concern 1. Statuses are Lead (Marigold), Qualified (Cerulean) and C
 
 - Stage and status chips are a light tint of their color (about 20%), with Midnight text and a solid dot. The name always carries the meaning, and the color only helps.
 - Late and Overdue chips are solid `--alert-strong` with white text, so they stand out.
+- A follow-up in a timeline sits on a tint, `--tint-new` once done and a light Raspberry (`#FDEEF2`) when overdue, with Midnight text. The brand's text shades, such as `--green-text`, fall below 4.5:1 on their own tints (QA3).
 - A stage color is never a border on one edge of a card.
 
 ### Type
@@ -693,11 +698,30 @@ Where this file and the mockup differ, this file wins, and the mockup gets corre
 | Command | What it does |
 |---|---|
 | `npm run dev` | `scripts/dev.mjs`: runs `npm install` if `node_modules` is missing and `uv sync`, then starts uvicorn and Vite together. It opens the browser at the dashboard once both answer, and stops both on Ctrl+C. It uses only what comes with Node, since it runs before `npm install`. |
-| `npm test` | Installs whatever is missing, then `scripts/test.mjs` runs the frontend's type check, Vitest, pytest and Playwright. Each part runs even if an earlier one fails, a summary says which passed, and it fails if any test fails or a test is left as `.only`. |
+| `npm test` | Installs whatever is missing, then `scripts/test.mjs` runs the frontend's type check, Vitest, pytest and Playwright. Each part runs even if an earlier one fails, a summary says which passed, and it fails if any test fails, a test is left as `.only`, or the unit tests cover less than 80% of the code. |
+| `npm run check` | Installs whatever is missing, then `scripts/check.mjs` runs Prettier, ESLint, ruff format, ruff check, ty, gitleaks and every part of `npm test`. Each runs even if an earlier one fails, a summary says which passed, and it fails if any of them fails. See [Checks](#checks). |
+| `npm run check:quick` | The same, without the end-to-end tests. |
+| `npm run format` | Fixes the formatting: Prettier on the frontend, the end-to-end tests and the scripts, and ruff format on the backend. |
 | `npm run seed` | Resets the database to the sample data after asking. Takes `-- --yes` and `-- --large`. |
 | `npm run types` | Writes the API's description to `frontend/openapi.json` and regenerates `frontend/src/api/schema.d.ts` from it. Run it after any change to the API: `test_openapi.py` fails until you do. |
 
 `docs/STATUS.md` explains how to install Node and uv, how to run the app, and that copying `data/accountable.db` is the backup.
+
+## Checks
+
+`npm run check` runs every check below, then the tests, and fails if any of them fails. `npm run check:quick` leaves out the end-to-end tests.
+
+| Check | What it holds the code to |
+|---|---|
+| Prettier | The formatting of the frontend, the end-to-end tests and the scripts: single quotes, 120 characters a line. `.prettierignore` leaves out the two generated API files. |
+| ESLint | The recommended rules of `@eslint/js`, `typescript-eslint`, React Hooks and `jsx-a11y` (accessibility). A warning fails too. |
+| ruff format, ruff check | The backend's formatting (120 characters a line) and ruff's default rules. |
+| Complexity | At most 15 per function: ESLint's `complexity` and ruff's C901. |
+| tsc, ty | The frontend's and the backend's types. A ty warning fails too. |
+| gitleaks | No secrets in any commit or in the files on disk, by gitleaks' own rules. Only the git-ignored `.env` may hold one. gitleaks' defaults skip installed Python packages by their Mac and Linux path, so `.gitleaks.toml` skips them by their Windows path too. |
+| Tests | Every part of `npm test`, with at least 80% unit test coverage (see [Testing](#testing)). |
+
+`npm run format` fixes what Prettier and ruff format find. The rest needs fixing by hand: a check is never quieted with a disable comment, an ignored file or a weaker rule.
 
 ## Security
 
@@ -722,7 +746,12 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   - the host check;
   - that the API's types are up to date (`test_openapi.py`);
   - that the sample data keeps its promises (SD2 to SD5), that a reset works with another connection open, and that the database survives a restart.
-- **Frontend unit tests (Vitest),** run in `America/Los_Angeles` to catch dates off by a day: formatting of money, dates and follow-ups; expected revenue and its rounding; the instant updates for a move; the pager's figures; the delete dialog's wording; form checks; and forms keeping what's typed.
+- **Frontend unit tests (Vitest),** run in `America/Los_Angeles` to catch dates off by a day. They sit beside the code and draw each piece the way a user sees it, with the backend replaced by `src/test/fakeApi.ts`:
+  - formatting of money, dates and follow-ups; expected revenue and its rounding; the pager's figures; the delete dialog's wording;
+  - the API client's errors, each query and change, and the instant updates and their undoing when a save fails;
+  - the shared components, the four forms (checks, what's sent, keeping what's typed) and the pickers;
+  - every table, record page and dashboard panel, including empty states and errors;
+  - the board: cards and figures, keyboard drops, the move sent, the message after it, the rollback, and drawing only the cards in view.
 - **End-to-end tests (Playwright).** Every test fails on a console error or warning, or on a request that leaves the computer. The tests reset their data with the seed command. A second backend on port 8002, on the same database file, proves that a new process sees every saved change. The files are numbered after the MVP's nine success criteria, which is why their comments say "Criterion 1" and so on:
   1. `01-start`: the app opens on the dashboard with sample data on every screen.
   2. `02-tables`: add, search, sort, page, edit and delete on each table. Every change survives a refresh and a restart. A new deal needs a name, an organization and a value. The delete dialog's wording is right and linked records stay unlinked. Seeding again brings back the sample data.
@@ -733,5 +762,7 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   7. `07-screens`: a screenshot of every screen at 1520px and 1280px, saved to `test-results/screens/` and compared by eye with the chosen mockup. No text spills out of its box at 1024px.
   8. `08-speed`: with `--large` data, each screen shows within a second, timed inside the page from the click to the first frame with its data. A drag, an edit and an add show before the server replies.
   9. `09-console`: no console errors or warnings on any screen, form or dialog, and axe finds no serious or critical problems.
+
+- **Coverage:** the unit tests must cover at least 80% of the code. Vitest measures lines, statements, functions and branches in `frontend/src`, leaving out the tests and their helpers in `src/test/`, `main.tsx` (it only mounts the app) and the generated `schema.d.ts`. pytest measures statements and branches in `backend/accountable`.
 
 Passing tests isn't enough on its own: before a change is called done, someone uses it in Chrome the way a salesperson would, with the console open, and checks each screen by eye.

@@ -20,7 +20,9 @@ export const test = base.extend<{ consoleWatch: Watch; allowConsole: (pattern: R
       // Name the request behind a "Failed to load resource" message, so a failure says what failed.
       page.on('response', (response) => {
         if (response.status() >= 400) {
-          watch.problems.push(`(${response.status()} for ${response.request().method()} ${new URL(response.url()).pathname})`);
+          watch.problems.push(
+            `(${response.status()} for ${response.request().method()} ${new URL(response.url()).pathname})`,
+          );
         }
       });
       await page.route('**/*', (route) => {

@@ -13,7 +13,12 @@ test.beforeAll(() => {
 const timeline = (page: Page) => page.getByRole('region', { name: 'Timeline' });
 const entries = (page: Page) => timeline(page).getByRole('listitem');
 
-async function logActivity(page: Page, description: string, type: 'Note' | 'Call' | 'Email' = 'Call', followUp?: string) {
+async function logActivity(
+  page: Page,
+  description: string,
+  type: 'Note' | 'Call' | 'Email' = 'Call',
+  followUp?: string,
+) {
   await page.getByRole('button', { name: 'Log activity' }).click();
   const form = page.getByRole('dialog', { name: 'Log activity' });
   await form.getByRole('radio', { name: type }).check();
@@ -27,7 +32,13 @@ async function aDealWithContactAndOrg() {
   const api = await apiClient();
   const org = await api.post('/organizations', { name: uniqueName('Timeline Org') });
   const contact = await api.post('/contacts', { name: uniqueName('Timeline Person'), organization_id: org.id });
-  const deal = await api.post('/deals', { name: uniqueName('Timeline deal'), organization_id: org.id, contact_id: contact.id, value: 20000, stage: 'proposal' });
+  const deal = await api.post('/deals', {
+    name: uniqueName('Timeline deal'),
+    organization_id: org.id,
+    contact_id: contact.id,
+    value: 20000,
+    stage: 'proposal',
+  });
   await api.dispose();
   return { org, contact, deal };
 }
@@ -43,7 +54,9 @@ test('an activity logged on a contact shows at the top of their timeline', async
   await expect(entries(page).first()).not.toContainText(`with ${contact.name}`); // logged here, so it doesn't say where
 });
 
-test("an activity logged on a deal shows in the deal's, the main contact's and the organization's timelines", async ({ page }) => {
+test("an activity logged on a deal shows in the deal's, the main contact's and the organization's timelines", async ({
+  page,
+}) => {
   const { org, contact, deal } = await aDealWithContactAndOrg();
   await page.goto(`/deals/${deal.id}`);
   const text = uniqueName('Sent the revised quote');
@@ -109,7 +122,9 @@ test('dragging a deal adds a stage-change entry, and winning one adds a became-c
   await expect(entries(page).filter({ hasText: 'Moved from Proposal to Won' })).toContainText(`on ${deal.name}`);
 });
 
-test('a follow-up due in 3 days shows under Next 7 days; ticking removes it, and Undo brings it back', async ({ page }) => {
+test('a follow-up due in 3 days shows under Next 7 days; ticking removes it, and Undo brings it back', async ({
+  page,
+}) => {
   const { contact } = await aDealWithContactAndOrg();
   const due = new Date();
   due.setDate(due.getDate() + 3);
@@ -132,7 +147,9 @@ test('a follow-up due in 3 days shows under Next 7 days; ticking removes it, and
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(followUps.getByRole('listitem').filter({ hasText: text })).toHaveCount(1);
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Follow-ups' }).getByRole('listitem').filter({ hasText: text })).toHaveCount(1);
+  await expect(
+    page.getByRole('region', { name: 'Follow-ups' }).getByRole('listitem').filter({ hasText: text }),
+  ).toHaveCount(1);
 });
 
 test('a timeline shows 50 entries, then Show more', async ({ page }) => {
@@ -140,7 +157,11 @@ test('a timeline shows 50 entries, then Show more', async ({ page }) => {
   const api = await apiClient();
   for (let i = 0; i < 55; i++) {
     const minute = String(i).padStart(2, '0');
-    await api.post('/activities', { deal_id: deal.id, description: `Entry ${minute}`, occurred_at: `2026-06-01T09:${minute}:00` });
+    await api.post('/activities', {
+      deal_id: deal.id,
+      description: `Entry ${minute}`,
+      occurred_at: `2026-06-01T09:${minute}:00`,
+    });
   }
   await api.dispose();
   await page.goto(`/deals/${deal.id}`);

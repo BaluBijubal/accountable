@@ -20,8 +20,20 @@ import { EmptyState } from './EmptyState';
 import { Panel } from './Panel';
 import s from './Timeline.module.css';
 
-export const ENTRY_ICON = { note: FileText, call: Phone, email: Mail, stage: ArrowRightLeft, customer: UserCheck } as const;
-export const ENTRY_NAME = { note: 'Note', call: 'Call', email: 'Email', stage: 'Stage change', customer: 'Became a customer' } as const;
+export const ENTRY_ICON = {
+  note: FileText,
+  call: Phone,
+  email: Mail,
+  stage: ArrowRightLeft,
+  customer: UserCheck,
+} as const;
+export const ENTRY_NAME = {
+  note: 'Note',
+  call: 'Call',
+  email: 'Email',
+  stage: 'Stage change',
+  customer: 'Became a customer',
+} as const;
 
 export function EntryIcon({ entry }: { entry: Pick<Activity, 'type' | 'kind'> }) {
   const look = entryLook(entry.type, entry.kind);
@@ -74,7 +86,9 @@ const Entry = memo(function Entry({ entry, showWhere, onEdit, onDelete, onTick }
               checked={entry.done}
               disabled={pending}
               onChange={(e) => onTick(entry, e.target.checked)}
-              aria-label={entry.done ? `Follow-up done: ${entry.description}` : `Mark follow-up done: ${entry.description}`}
+              aria-label={
+                entry.done ? `Follow-up done: ${entry.description}` : `Mark follow-up done: ${entry.description}`
+              }
             />
             <span>{followUpLabel(entry.follow_up_date, entry.done)}</span>
           </label>
@@ -118,7 +132,15 @@ export function Timeline({ kind, id, self, enabled = true }: Props) {
       {timeline.isPending ? (
         <p className={s.loading}>Loading the timeline</p>
       ) : entries.length === 0 ? (
-        <EmptyState compact title="No activity yet" body={kind === 'organizations' ? 'Activities logged on its contacts and deals show here.' : 'Log a note, call or email to start the timeline.'} />
+        <EmptyState
+          compact
+          title="No activity yet"
+          body={
+            kind === 'organizations'
+              ? 'Activities logged on its contacts and deals show here.'
+              : 'Log a note, call or email to start the timeline.'
+          }
+        />
       ) : (
         <ol className={s.list}>
           {entries.map((entry) => (
@@ -141,7 +163,12 @@ export function Timeline({ kind, id, self, enabled = true }: Props) {
         </div>
       )}
       {editing && (
-        <ActivityForm open onOpenChange={(open) => !open && setEditing(null)} record={editing.record} activity={editing} />
+        <ActivityForm
+          open
+          onOpenChange={(open) => !open && setEditing(null)}
+          record={editing.record}
+          activity={editing}
+        />
       )}
       {dialog}
     </Panel>

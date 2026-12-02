@@ -1,7 +1,6 @@
 import pytest
-from fastapi.testclient import TestClient
-
 from accountable.app import create_app
+from fastapi.testclient import TestClient
 
 
 def test_health_answers():

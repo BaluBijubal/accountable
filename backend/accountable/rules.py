@@ -93,7 +93,9 @@ def make_customer(conn: Connection, contact_id: int | None, deal_name: str) -> d
     """
     if contact_id is None:
         return None
-    contact = conn.execute(select(contacts.c.id, contacts.c.name, contacts.c.status).where(contacts.c.id == contact_id)).first()
+    contact = conn.execute(
+        select(contacts.c.id, contacts.c.name, contacts.c.status).where(contacts.c.id == contact_id)
+    ).first()
     if contact is None or contact.status == "customer":
         return None
     conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer", updated_at=clock.now()))
@@ -159,7 +161,7 @@ def new_deal_values(values: dict[str, Any]) -> dict[str, Any]:
     The furthest stage starts at the deal's stage, or at New for a deal added straight into Lost.
     """
     stage = values.get("stage") or "new"
-    filled = dict(values, stage=stage)
+    filled: dict[str, Any] = dict(values, stage=stage)
     if filled.get("probability") is None:
         filled["probability"] = PROBABILITY[stage]
     filled["furthest_stage"] = stage if stage in PROGRESS else "new"
@@ -203,9 +205,7 @@ def position_top(conn: Connection, stage: str, exclude_id: int | None = None) ->
 
 def renumber(conn: Connection, stage: str) -> None:
     """Number a column's deals 1, 2, 3 in their current order."""
-    rows = conn.execute(
-        select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
-    ).all()
+    rows = conn.execute(select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)).all()
     for number, row in enumerate(rows, start=1):
         conn.execute(update(deals).where(deals.c.id == row.id).values(position=float(number)))
 
@@ -225,7 +225,9 @@ def position_after(conn: Connection, stage: str, after_id: int | None, moving_id
         above = conn.execute(select(deals.c.stage, deals.c.position).where(deals.c.id == after_id)).first()
         if above is None or above.stage != stage:
             raise RuleError("after_id", "Drop the card below a deal in the same column")
-        below_query = select(func.min(deals.c.position)).where(deals.c.stage == stage, deals.c.position > above.position)
+        below_query = select(func.min(deals.c.position)).where(
+            deals.c.stage == stage, deals.c.position > above.position
+        )
         if moving_id is not None:
             below_query = below_query.where(deals.c.id != moving_id)
         below = conn.execute(below_query).scalar()
@@ -267,7 +269,7 @@ def create_deal(conn: Connection, values: dict[str, Any]) -> tuple[int, Changes]
     filled["position"] = position_top(conn, filled["stage"])
     filled["created_at"] = now
     filled["updated_at"] = now
-    deal_id = conn.execute(insert(deals).values(**filled)).inserted_primary_key[0]
+    deal_id = conn.execute(insert(deals).values(**filled).returning(deals.c.id)).scalar_one()
     changes = new_deal_effects(conn, dict(filled, id=deal_id))
     return deal_id, changes
 

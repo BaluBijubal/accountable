@@ -24,7 +24,15 @@ The first time, this installs everything (a minute or two). Then it starts the b
 npm test
 ```
 
-This runs every test in four parts: the frontend's type check, Vitest (the frontend's unit tests), pytest (the backend) and Playwright (the whole app in Chrome). Each part runs even if an earlier one fails, a summary at the end says which passed, and `npm test` fails if any test fails. A test left as `.only` counts as a failure, so it can't quietly skip the others. The tests use their own database and ports (8001 and 5174), so they never touch your data and can run while `npm run dev` is running. Each part also runs on its own: `npm test --workspace frontend` (type check and Vitest), `uv run pytest` and `npx playwright test`. Screenshots of every screen land in `test-results/screens/`.
+This runs every test in four parts: the frontend's type check, Vitest (the frontend's unit tests), pytest (the backend) and Playwright (the whole app in Chrome). Each part runs even if an earlier one fails, a summary at the end says which passed, and `npm test` fails if any test fails or the unit tests cover less than 80% of the code. A test left as `.only` counts as a failure, so it can't quietly skip the others. The tests use their own database and ports (8001 and 5174), so they never touch your data and can run while `npm run dev` is running. Each part also runs on its own: `npm test --workspace frontend` (type check and Vitest), `uv run pytest` (add `--cov` for coverage) and `npx playwright test`. Screenshots of every screen land in `test-results/screens/`.
+
+### Check it
+
+```
+npm run check
+```
+
+This runs every check, then every test: Prettier and ESLint on the frontend, ruff format, ruff check and ty on the backend, gitleaks for secrets, then `npm test`. It fails if any of them fails, and the summary at the end says which passed. `npm run check:quick` does the same without the end-to-end tests, and `npm run format` fixes the formatting. The first run downloads gitleaks, so it needs the internet once.
 
 After a change to the API, run `npm run types` to regenerate `frontend/openapi.json` and the frontend's types; `test_openapi.py` fails until you do.
 
@@ -134,6 +142,13 @@ After these fixes, `npm test` passes every part: type check, Vitest 83, pytest 1
   - `AGENTS.md` says to read `docs/spec.md` first, that each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`, that only the current change's folder is read, and that a change updates the spec on its own branch.
   - `docs/REVIEW.md` flags any code that `docs/spec.md` doesn't describe, and points the plan check at the change's own `plan.md`.
 - **Coding standards added,** on the `harness` branch. No code changed. `docs/STANDARDS.md` holds the coding standards. `AGENTS.md` points to it, and `docs/REVIEW.md` has a pass that checks each change against it.
+- **`npm run check` added,** on the `harness` branch. It runs Prettier and ESLint (the recommended JavaScript, TypeScript, React Hooks and accessibility rules) on the frontend, the end-to-end tests and the scripts; ruff format, ruff check and ty on the backend; gitleaks over every commit and the files on disk, allowing only the git-ignored `.env`; then `npm test`, which now fails if the unit tests cover less than 80% of the code. Every function has a complexity of at most 15 (ESLint's `complexity`, ruff's C901). `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. `AGENTS.md` says to run `npm run check` before calling work finished. What the checks found was fixed without weakening a rule:
+  - Formatting: Prettier reformatted 57 files and ruff format 15.
+  - Backend: 29 ty findings and 21 ruff findings. Update models leave out a field with Pydantic's `MISSING` in place of a `None` that broke their types, inserts read their new id with `RETURNING`, and the sample data and the API's description are unchanged.
+  - Frontend: `Picker`, `DealForm` and the board were split into smaller pieces under the complexity limit. The board no longer reads refs while drawing. The picker's field is now a combobox, so it can be marked invalid, and the forms use `useWatch` in place of `watch()`. The end-to-end tests lost their `any` types.
+  - Unit test coverage of the frontend went from 37% to over 97% on every measure (541 Vitest tests, against 83), with the backend replaced by `src/test/fakeApi.ts`. The backend's pytest coverage is 98%.
+  - Bugs the new tests and checks found, now fixed: editing an activity whose follow-up was done unticked Done and saved it undone (AC4); the funnel's screen reader description said every share was "of New"; and a timeline follow-up's Done and overdue labels were below 4.5:1 contrast (QA3), now Midnight text on their tints.
+  - Found, not fixed, for a later change: a record address with a non-numeric id, such as `/deals/abc`, still asks the API for `/api/deals/NaN`; adding an organization from the picker that the server refuses shows two messages, one wrongly blaming the connection; this month isn't marked "So far" on the revenue chart until something is won in it; and the open pipeline band's tooltips can't be reached with the keyboard.
 
 ## Next
 

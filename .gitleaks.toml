@@ -1,0 +1,15 @@
+# gitleaks' own rules, as they come, for npm run check (scripts/gitleaks.mjs).
+title = "Accountable"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env, where local secrets belong"
+paths = ['''(?:^|/)\.env$''']
+
+[[allowlists]]
+# gitleaks' defaults skip installed Python packages by their Mac and Linux path,
+# .venv/lib/python3.12/site-packages. This is the same folder on Windows.
+description = "Installed Python packages on Windows"
+paths = ['''(?i)(?:^|/)\.venv/Lib/site-packages(?:/.*)?$''']

@@ -35,7 +35,16 @@ type Props<T extends { id: number }> = {
   pending?: (row: T) => boolean;
 };
 
-export function DataTable<T extends { id: number }>({ columns, rows, sort, dir, onSort, actions, label, pending }: Props<T>) {
+export function DataTable<T extends { id: number }>({
+  columns,
+  rows,
+  sort,
+  dir,
+  onSort,
+  actions,
+  label,
+  pending,
+}: Props<T>) {
   const defs = useMemo(
     () =>
       columns.map((c) => ({
@@ -70,10 +79,19 @@ export function DataTable<T extends { id: number }>({ columns, rows, sort, dir, 
                   scope="col"
                 >
                   {meta.sortable ? (
-                    <button type="button" className={s.sort} data-sorted={sorted || undefined} onClick={() => onSort(header.column.id)}>
+                    <button
+                      type="button"
+                      className={s.sort}
+                      data-sorted={sorted || undefined}
+                      onClick={() => onSort(header.column.id)}
+                    >
                       <table.FlexRender header={header} />
                       {sorted ? (
-                        dir === 'asc' ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />
+                        dir === 'asc' ? (
+                          <ArrowUp size={14} aria-hidden="true" />
+                        ) : (
+                          <ArrowDown size={14} aria-hidden="true" />
+                        )
                       ) : (
                         <ChevronsUpDown size={14} aria-hidden="true" className={s.sortIdle} />
                       )}

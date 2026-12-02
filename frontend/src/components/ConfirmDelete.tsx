@@ -27,7 +27,9 @@ export function ConfirmDelete({ open, onClose }: Props) {
           <AlertDialog.Title className={s.title}>{open?.text.question}</AlertDialog.Title>
           <AlertDialog.Description asChild>
             <div className={s.confirmText} style={{ marginTop: 12 }}>
-              {open?.text.consequences.map((line) => <p key={line}>{line}</p>)}
+              {open?.text.consequences.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
               <p>{open?.text.final}</p>
             </div>
           </AlertDialog.Description>

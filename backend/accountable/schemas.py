@@ -2,14 +2,14 @@
 for failed checks. The frontend's types are generated from these, so they have clear names.
 
 Update models leave every field optional: only the fields a request sends are changed.
-Required fields can't be set to null on an update.
+Required fields can't be set to null on an update: one that's left out is `MISSING`, not None.
 """
 
 import re
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import MISSING, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from .db import NAME_MAX, TEXT_MAX, VALUE_MAX
 
@@ -146,7 +146,7 @@ class OrganizationCreate(Strict):
 
 
 class OrganizationUpdate(Strict):
-    name: Name = None  # type: ignore[assignment]
+    name: Name | MISSING = MISSING
     website: Short = None
     industry: Short = None
     notes: LongText = None
@@ -222,12 +222,12 @@ class ContactCreate(Strict):
 
 
 class ContactUpdate(Strict):
-    name: Name = None  # type: ignore[assignment]
+    name: Name | MISSING = MISSING
     email: Email = None
     phone: Short = None
     job_title: Short = None
     organization_id: int | None = None
-    status: StatusName = None  # type: ignore[assignment]
+    status: StatusName | MISSING = MISSING
 
 
 class Contact(BaseModel):
@@ -281,12 +281,12 @@ class DealCreate(Strict):
 
 
 class DealUpdate(Strict):
-    name: Name = None  # type: ignore[assignment]
+    name: Name | MISSING = MISSING
     organization_id: int | None = None
     contact_id: int | None = None
-    stage: StageName = None  # type: ignore[assignment]
-    value: Value = None  # type: ignore[assignment]
-    probability: Probability = None  # type: ignore[assignment]
+    stage: StageName | MISSING = MISSING
+    value: Value | MISSING = MISSING
+    probability: Probability | MISSING = MISSING
     close_date: date | None = None
 
 
@@ -354,11 +354,11 @@ class ActivityCreate(Strict):
 
 
 class ActivityUpdate(Strict):
-    type: ActivityType = None  # type: ignore[assignment]
-    description: Description = None  # type: ignore[assignment]
-    occurred_at: datetime = None  # type: ignore[assignment]
+    type: ActivityType | MISSING = MISSING
+    description: Description | MISSING = MISSING
+    occurred_at: datetime | MISSING = MISSING
     follow_up_date: date | None = None
-    done: bool = None  # type: ignore[assignment]
+    done: bool | MISSING = MISSING
 
 
 class Activity(BaseModel):

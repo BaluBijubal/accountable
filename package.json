@@ -13,11 +13,23 @@
     "dev": "node scripts/dev.mjs",
     "pretest": "node scripts/dev.mjs --install-only",
     "test": "node scripts/test.mjs",
+    "precheck": "node scripts/dev.mjs --install-only",
+    "check": "node scripts/check.mjs",
+    "precheck:quick": "node scripts/dev.mjs --install-only",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write . && uv run ruff format",
     "seed": "uv run python -m accountable.seed",
     "types": "uv run python -m accountable.openapi && npm run types --workspace frontend"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.1"
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0"
   }
 }

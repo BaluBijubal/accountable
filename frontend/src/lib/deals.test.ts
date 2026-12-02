@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Pipeline, PipelineCard, PipelineColumn, Stage } from '../api/types';
-import { addCard, applyMove, boardFigures, columnFigures, expectedRevenue, isLate } from './deals';
+import { addCard, applyMove, boardFigures, columnFigures, expectedRevenue, isLate, replaceCard } from './deals';
 import { STAGES } from './stages';
 
 const TODAY = '2026-12-01';
@@ -76,7 +76,11 @@ describe('moving between columns', () => {
   it('marks a late card when it moves into an open column', () => {
     const later = board({ won: [card(9, 1_000, 100, '2026-11-02')] });
     const reopened = applyMove(later, 9, 'proposal', null, TODAY);
-    expect(col(reopened, 'proposal').cards[0]).toMatchObject({ probability: 50, close_date: '2026-11-02', is_late: true });
+    expect(col(reopened, 'proposal').cards[0]).toMatchObject({
+      probability: 50,
+      close_date: '2026-11-02',
+      is_late: true,
+    });
   });
 });
 
@@ -118,5 +122,50 @@ describe('adding a card', () => {
     const after = addCard(start, card(-1, 5_000, 10), 'new');
     expect(ids(after, 'new')).toEqual([-1, 1]);
     expect(after.board).toEqual({ count: 2, value: 15_000, expected: 1_500 });
+  });
+});
+
+describe('a drop that changes nothing', () => {
+  const start = board({ proposal: [card(1), card(2)] });
+
+  it('leaves the board as it was for a card that is not on it', () => {
+    expect(applyMove(start, 99, 'won', null, TODAY)).toBe(start);
+  });
+
+  it('puts the card at the top when the card it was dropped below has gone', () => {
+    expect(ids(applyMove(start, 2, 'proposal', 99, TODAY), 'proposal')).toEqual([2, 1]);
+  });
+});
+
+describe('replacing a card', () => {
+  const start = board({
+    proposal: [card(1, 1_000), card(2, 2_000), card(3, 3_000)],
+    negotiation: [card(4, 4_000, 75)],
+  });
+
+  it('changes a card in place when the deal stays in its column', () => {
+    const after = replaceCard(start, 2, card(2, 5_000), 'proposal');
+    expect(ids(after, 'proposal')).toEqual([1, 2, 3]);
+    expect(col(after, 'proposal')).toMatchObject({ count: 3, value: 9_000 });
+    expect(col(after, 'negotiation')).toEqual(col(start, 'negotiation'));
+  });
+
+  it('keeps the card in its column when no stage is given', () => {
+    const after = replaceCard(start, 3, card(3, 6_000));
+    expect(ids(after, 'proposal')).toEqual([1, 2, 3]);
+    expect(col(after, 'proposal').value).toBe(9_000);
+  });
+
+  it('moves the card to the top of the column for its new stage', () => {
+    const after = replaceCard(start, 1, card(1, 1_000, 75), 'negotiation');
+    expect(ids(after, 'proposal')).toEqual([2, 3]);
+    expect(ids(after, 'negotiation')).toEqual([1, 4]);
+    expect(after.board).toMatchObject({ count: 4, value: 10_000 });
+  });
+
+  it('takes the card off the board when there is no card to show', () => {
+    const after = replaceCard(start, 4, null);
+    expect(ids(after, 'negotiation')).toEqual([]);
+    expect(after.board).toEqual({ count: 3, value: 6_000, expected: 3_000 });
   });
 });

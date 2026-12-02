@@ -44,7 +44,9 @@ export function moveMessage(changes: StageChanges): { title: string; detail?: st
   return { title: `Moved to ${STAGE[to].name}.`, detail: parts.join(' ') || undefined };
 }
 
-function toCard(deal: Pick<Deal, 'id' | 'name' | 'organization' | 'value' | 'probability' | 'close_date' | 'stage'>): PipelineCard {
+function toCard(
+  deal: Pick<Deal, 'id' | 'name' | 'organization' | 'value' | 'probability' | 'close_date' | 'stage'>,
+): PipelineCard {
   return {
     id: deal.id,
     name: deal.name,
@@ -102,9 +104,11 @@ export function useAddDeal() {
         updated_at: now,
       };
       prependToPages(qc, ['deals', 'list'], deal);
-      if (onBoard(stage, close)) qc.setQueryData<Pipeline>(keys.pipeline, (p) => (p ? addCard(p, toCard(deal), stage) : p));
+      if (onBoard(stage, close))
+        qc.setQueryData<Pipeline>(keys.pipeline, (p) => (p ? addCard(p, toCard(deal), stage) : p));
     },
-    onSuccess: (deal) => say({ title: 'Deal added.', detail: deal.name }, { link: { to: `/deals/${deal.id}`, label: 'Open' } }),
+    onSuccess: (deal) =>
+      say({ title: 'Deal added.', detail: deal.name }, { link: { to: `/deals/${deal.id}`, label: 'Open' } }),
   });
 }
 
@@ -151,7 +155,14 @@ export function useMoveDeal() {
         qc.setQueryData<Deal>(keys.deal(id), (d) => {
           if (!d) return d;
           const close = isClosed(stage) ? today : d.close_date;
-          return { ...d, stage, probability, close_date: close, expected: expectedRevenue(d.value, probability), is_late: isLate(stage, close, today) };
+          return {
+            ...d,
+            stage,
+            probability,
+            close_date: close,
+            expected: expectedRevenue(d.value, probability),
+            is_late: isLate(stage, close, today),
+          };
         });
         patchInPages<Deal>(qc, ['deals', 'list'], id, { stage, probability });
       }

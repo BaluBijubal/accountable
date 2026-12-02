@@ -16,7 +16,13 @@ export function BackendDown() {
   const down = useBackendStatus(backendAnswers, onBack);
   if (!down) return null;
   return (
-    <div className={s.cover} role="alertdialog" aria-modal="true" aria-labelledby="backend-down-title" aria-describedby="backend-down-body">
+    <div
+      className={s.cover}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="backend-down-title"
+      aria-describedby="backend-down-body"
+    >
       <div className={s.card}>
         <div className={s.icons}>
           <Mark size={36} />

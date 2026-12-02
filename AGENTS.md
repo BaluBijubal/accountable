@@ -21,15 +21,33 @@ Only read the current change's folder: the one named after the branch you're on 
 
 When a change adds to or alters what Accountable does, update `docs/spec.md` on the same branch, so it still describes the whole product when the change merges.
 
+## Checks
+
+Run `npm run check` before you call any piece of work finished, and fix what fails. It installs whatever is missing, then runs every check:
+
+1. Prettier on the frontend, the end-to-end tests and the scripts (`.prettierrc.json`, `.prettierignore`)
+2. ESLint with the recommended JavaScript, TypeScript, React Hooks and accessibility rules (`eslint.config.mjs`). A warning fails too.
+3. ruff format and ruff check on the backend, with ruff's default rules (`pyproject.toml`)
+4. ty, the backend's type check. A warning fails too.
+5. gitleaks, for secrets in every commit and in the files on disk. Only the git-ignored `.env` may hold one (`.gitleaks.toml`).
+6. Every test, as `npm test` runs them (below), with at least 80% unit test coverage
+
+No function may have a cyclomatic complexity over 15 (ESLint's `complexity` rule and ruff's C901). Each check runs even if an earlier one fails, and `npm run check` exits with 1 if any of them fails. The summary at the end says which passed.
+
+- `npm run format` fixes the formatting (Prettier and ruff format).
+- `npm run check:quick` runs every check except the end-to-end tests, for a quicker loop while you work. Finish with the full `npm run check`.
+
+Fix what a check finds. Don't weaken a rule, skip a file or add a disable comment to get past it. If a rule doesn't suit this project, ask first.
+
 ## Testing
 
-Run `npm test` before you call any piece of work finished, and fix what fails. It installs whatever is missing, then runs every test, in four parts:
+`npm test` installs whatever is missing, then runs every test, in four parts:
 
 1. The frontend's type check (`tsc --noEmit`)
-2. The frontend's unit tests: Vitest (`frontend/src/**/*.test.ts(x)`)
-3. The backend's tests: pytest (`backend/tests/`)
+2. The frontend's unit tests: Vitest (`frontend/src/**/*.test.ts(x)`), with at least 80% coverage of lines, statements, functions and branches
+3. The backend's tests: pytest (`backend/tests/`), with at least 80% coverage of statements and branches
 4. End to end: Playwright in Chrome (`e2e/`), against its own servers on ports 8001 and 5174 and its own database
 
-Each part runs even if an earlier one fails, and `npm test` exits with 1 if any of them fails. The summary at the end says which parts passed. Don't leave a `.only` in a test: both runners treat it as a failure. To run one part on its own: `npm test --workspace frontend` (type check and Vitest), `uv run pytest` or `npx playwright test`.
+Each part runs even if an earlier one fails, and `npm test` exits with 1 if any of them fails. The summary at the end says which parts passed. Don't leave a `.only` in a test: both runners treat it as a failure. To run one part on its own: `npm test --workspace frontend` (type check and Vitest, with coverage), `uv run pytest` (add `--cov` for coverage) or `npx playwright test`.
 
 Update `docs/STATUS.md` when you finish a piece of work

@@ -45,16 +45,69 @@ export function DealsWonChart({ data }: { data: MonthPoint[] }) {
     );
 
   return (
-    <div ref={ref} role="img" aria-label={`Deals won each month, last 12 months. ${data.map((m) => `${m.long}: ${m.deals}`).join('. ')}.`}>
+    <div
+      ref={ref}
+      role="img"
+      aria-label={`Deals won each month, last 12 months. ${data.map((m) => `${m.long}: ${m.deals}`).join('. ')}.`}
+    >
       {width > 0 && (
-        <ComposedChart width={width} height={HEIGHT} data={data} syncId="months" margin={{ top: 26, right: RIGHT, bottom: 0, left: 0 }} accessibilityLayer={false}>
+        <ComposedChart
+          width={width}
+          height={HEIGHT}
+          data={data}
+          syncId="months"
+          margin={{ top: 26, right: RIGHT, bottom: 0, left: 0 }}
+          accessibilityLayer={false}
+        >
           <CartesianGrid vertical={false} stroke="#E3EAEC" />
-          <XAxis dataKey="letter" tickLine={false} axisLine={false} tick={MONTH_TICK} dy={4} interval={0} padding={{ left: halfSlot, right: halfSlot }} />
-          <YAxis domain={[0, ticks[ticks.length - 1]]} ticks={ticks} tickLine={false} axisLine={false} width={Y_AXIS} tickMargin={4} tick={AXIS_TICK} />
+          <XAxis
+            dataKey="letter"
+            tickLine={false}
+            axisLine={false}
+            tick={MONTH_TICK}
+            dy={4}
+            interval={0}
+            padding={{ left: halfSlot, right: halfSlot }}
+          />
+          <YAxis
+            domain={[0, ticks[ticks.length - 1]]}
+            ticks={ticks}
+            tickLine={false}
+            axisLine={false}
+            width={Y_AXIS}
+            tickMargin={4}
+            tick={AXIS_TICK}
+          />
           <Tooltip content={ChartTooltip} cursor={{ stroke: '#C9D5D9' }} isAnimationActive={false} />
-          <Area dataKey="solid" type="linear" stroke="none" fill={CERULEAN} fillOpacity={0.08} isAnimationActive={false} connectNulls={false} activeDot={false} />
-          <Line dataKey="dashed" type="linear" stroke={CERULEAN} strokeWidth={2} strokeDasharray="4 4" dot={hollowDot} activeDot={false} isAnimationActive={false} />
-          <Line dataKey="solid" type="linear" stroke={CERULEAN} strokeWidth={2} dot={solidDot} activeDot={{ r: 5, fill: CERULEAN, stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
+          <Area
+            dataKey="solid"
+            type="linear"
+            stroke="none"
+            fill={CERULEAN}
+            fillOpacity={0.08}
+            isAnimationActive={false}
+            connectNulls={false}
+            activeDot={false}
+          />
+          <Line
+            dataKey="dashed"
+            type="linear"
+            stroke={CERULEAN}
+            strokeWidth={2}
+            strokeDasharray="4 4"
+            dot={hollowDot}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="solid"
+            type="linear"
+            stroke={CERULEAN}
+            strokeWidth={2}
+            dot={solidDot}
+            activeDot={{ r: 5, fill: CERULEAN, stroke: '#fff', strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
         </ComposedChart>
       )}
     </div>

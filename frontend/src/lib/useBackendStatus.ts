@@ -29,7 +29,11 @@ function subscribe(listener: () => void) {
 
 /** True while the backend can't be reached. Checks every 3 seconds and calls `onBack` when it answers. */
 export function useBackendStatus(check: () => Promise<boolean>, onBack: () => void, every = 3000): boolean {
-  const isDown = useSyncExternalStore(subscribe, () => down, () => false);
+  const isDown = useSyncExternalStore(
+    subscribe,
+    () => down,
+    () => false,
+  );
   useEffect(() => {
     if (!isDown) return;
     let stopped = false;

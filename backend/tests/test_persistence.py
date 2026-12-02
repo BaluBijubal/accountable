@@ -1,10 +1,9 @@
 """Every change is kept for good (RN3), and a new database starts with the sample data (RN2, DB8)."""
 
-from fastapi.testclient import TestClient
-from sqlalchemy import func, select
-
 from accountable.app import create_app
 from accountable.db import create_tables, make_engine, organizations, transaction
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
 
 def count_orgs(path) -> int:

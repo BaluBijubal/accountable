@@ -18,7 +18,8 @@ async function search(page: Page, label: string, text: string) {
 /** Click each heading and check the table shows the server's order for it, both ways. */
 async function checkSorting(page: Page, table: string, columns: [string, string][], path: string, defaultSort: string) {
   const api = await apiClient();
-  const header = (heading: string) => page.getByRole('table', { name: table }).getByRole('button', { name: heading, exact: true });
+  const header = (heading: string) =>
+    page.getByRole('table', { name: table }).getByRole('button', { name: heading, exact: true });
   for (const [heading, key] of columns) {
     const seen = new Set<string>();
     for (let click = 0; click < 2; click++) {
@@ -42,7 +43,10 @@ async function checkSorting(page: Page, table: string, columns: [string, string]
 async function pick(page: Page, trigger: ReturnType<Page['getByLabel']>, text: string) {
   await trigger.click();
   // The picker's search box is in a popover at the end of the page, after the table's own.
-  await page.getByPlaceholder(/^Search /).last().fill(text);
+  await page
+    .getByPlaceholder(/^Search /)
+    .last()
+    .fill(text);
   const list = page.getByRole('listbox', { name: 'Suggestions' });
   await expect(list.getByRole('option').first()).toBeVisible();
   const name = (await list.getByRole('option').first().innerText()).trim();
@@ -52,7 +56,10 @@ async function pick(page: Page, trigger: ReturnType<Page['getByLabel']>, text: s
 
 /** The dialog's words, as a person reads them. */
 async function dialogText(page: Page) {
-  return (await page.getByRole('alertdialog').innerText()).replace(/\s+/g, ' ').replace(/ Cancel Delete$/, '').trim();
+  return (await page.getByRole('alertdialog').innerText())
+    .replace(/\s+/g, ' ')
+    .replace(/ Cancel Delete$/, '')
+    .trim();
 }
 
 test('organizations: add, search, sort, page, edit and delete', async ({ page }) => {
@@ -123,7 +130,9 @@ test('organizations: add, search, sort, page, edit and delete', async ({ page })
   const second = await secondBackend();
   try {
     const api = await apiClient(second.url);
-    const found = await api.get<{ items: { name: string; industry: string }[] }>(`/organizations?q=${encodeURIComponent(name)}`);
+    const found = await api.get<{ items: { name: string; industry: string }[] }>(
+      `/organizations?q=${encodeURIComponent(name)}`,
+    );
     expect(found.items).toEqual([expect.objectContaining({ name, industry: 'Logistics' })]);
     await api.dispose();
   } finally {
@@ -279,24 +288,31 @@ test('deleting says what happens to linked records, and keeps them unlinked', as
   const orgName = uniqueName('Delete Me Co');
   const org = await api.post('/organizations', { name: orgName });
   const person = await api.post('/contacts', { name: uniqueName('Linked Person'), organization_id: org.id });
-  const deal = await api.post('/deals', { name: uniqueName('Linked deal'), organization_id: org.id, contact_id: person.id, value: 5000 });
+  const deal = await api.post('/deals', {
+    name: uniqueName('Linked deal'),
+    organization_id: org.id,
+    contact_id: person.id,
+    value: 5000,
+  });
   await api.post('/activities', { description: 'Called them', contact_id: person.id });
   await api.post('/activities', { description: 'Sent a quote', contact_id: person.id });
 
   await page.goto(`/organizations?q=${encodeURIComponent(orgName)}`);
   await rows(page, 'Organizations').first().getByRole('button', { name: 'Delete' }).click();
-  await expect.poll(() => dialogText(page)).toBe(
-    `Delete ${orgName}? Its 1 contact and 1 deal will be kept, with no organization. This can't be undone.`,
-  );
+  await expect
+    .poll(() => dialogText(page))
+    .toBe(`Delete ${orgName}? Its 1 contact and 1 deal will be kept, with no organization. This can't be undone.`);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText(`No organizations match`)).toBeVisible();
 
   await page.goto(`/contacts/${person.id}`);
   await expect(page.getByText('No organization')).toBeVisible();
   await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect.poll(() => dialogText(page)).toBe(
-    `Delete ${person.name}? The 1 deal with ${person.name} as main contact will be kept, with no main contact. The 2 activities logged on ${person.name} will be deleted. This can't be undone.`,
-  );
+  await expect
+    .poll(() => dialogText(page))
+    .toBe(
+      `Delete ${person.name}? The 1 deal with ${person.name} as main contact will be kept, with no main contact. The 2 activities logged on ${person.name} will be deleted. This can't be undone.`,
+    );
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(/\/contacts$/); // deleting from a page goes back to its table (DE3)
 
@@ -314,7 +330,9 @@ test('search and sort survive a refresh and Back', async ({ page }) => {
   await expect(page).toHaveURL(/q=subscription/);
   await expect(page).toHaveURL(/sort=value&dir=desc/);
   // The old rows stay on screen while the search loads: wait for the searched ones.
-  await expect.poll(async () => (await firstColumn(page, 'Deals')).every((name) => /subscription/i.test(name))).toBe(true);
+  await expect
+    .poll(async () => (await firstColumn(page, 'Deals')).every((name) => /subscription/i.test(name)))
+    .toBe(true);
   const shown = await firstColumn(page, 'Deals');
 
   await page.reload();

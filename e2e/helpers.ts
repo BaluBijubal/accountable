@@ -39,9 +39,9 @@ export async function apiClient(base = API) {
     return (reply.status() === 204 ? undefined : await reply.json()) as T;
   };
   return {
-    get: <T = any>(path: string) => call<T>('GET', path),
-    post: <T = any>(path: string, data: unknown = {}) => call<T>('POST', path, data),
-    patch: <T = any>(path: string, data: unknown) => call<T>('PATCH', path, data),
+    get: <T = unknown>(path: string) => call<T>('GET', path),
+    post: <T = unknown>(path: string, data: unknown = {}) => call<T>('POST', path, data),
+    patch: <T = unknown>(path: string, data: unknown) => call<T>('PATCH', path, data),
     delete: (path: string) => call<void>('DELETE', path),
     dispose: () => ctx.dispose(),
   };
@@ -50,10 +50,13 @@ export async function apiClient(base = API) {
 /** Hold every change on its way to the server for `ms`, to check the screen changes before the reply (PF2). */
 export async function delayApi(page: Page, ms: number, methods = ['POST', 'PATCH', 'DELETE']) {
   // Only the API's own addresses: the app's source files live under /src/api/ too.
-  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
-    if (methods.includes(route.request().method())) await new Promise((r) => setTimeout(r, ms));
-    await route.fallback();
-  });
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      if (methods.includes(route.request().method())) await new Promise((r) => setTimeout(r, ms));
+      await route.fallback();
+    },
+  );
 }
 
 /**

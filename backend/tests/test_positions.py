@@ -1,9 +1,9 @@
 """Where a dropped card lands, renumbering, and hidden won and lost deals."""
 
 from datetime import date
+from itertools import pairwise
 
 import pytest
-
 from accountable import rules
 from accountable.db import transaction
 
@@ -91,7 +91,7 @@ def test_sixty_drops_into_the_same_gap_renumber_and_keep_the_order(engine, make_
     # Each drop went straight below the top card, so the newest is second.
     assert read.column("new") == [top, *reversed(dropped), bottom]
     positions = [read.deal(d)["position"] for d in read.column("new")]
-    assert all(b - a >= rules.MIN_GAP for a, b in zip(positions, positions[1:]))
+    assert all(b - a >= rules.MIN_GAP for a, b in pairwise(positions))
 
 
 def test_a_stage_change_in_the_form_and_a_new_deal_go_to_the_top(engine, column, read, make_deal):

@@ -16,7 +16,10 @@ function setup(path: string) {
     return null;
   }
   const router = createMemoryRouter([{ path: '*', element: createElement(Probe) }], { initialEntries: [path] });
-  renderHook(() => null, { wrapper: ({ children }: { children: ReactNode }) => createElement('div', null, createElement(RouterProvider, { router }), children) });
+  renderHook(() => null, {
+    wrapper: ({ children }: { children: ReactNode }) =>
+      createElement('div', null, createElement(RouterProvider, { router }), children),
+  });
   return { get: () => api!, where: () => location, router };
 }
 

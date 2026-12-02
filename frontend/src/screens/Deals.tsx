@@ -50,8 +50,18 @@ export function Deals() {
             </Link>
           ),
       },
-      { id: 'organization', header: 'Organization', width: '17%', cell: (d) => <RecordLink to="/organizations" record={d.organization} none="No organization" /> },
-      { id: 'contact', header: 'Main contact', width: '14%', cell: (d) => <RecordLink to="/contacts" record={d.contact} none="No contact" /> },
+      {
+        id: 'organization',
+        header: 'Organization',
+        width: '17%',
+        cell: (d) => <RecordLink to="/organizations" record={d.organization} none="No organization" />,
+      },
+      {
+        id: 'contact',
+        header: 'Main contact',
+        width: '14%',
+        cell: (d) => <RecordLink to="/contacts" record={d.contact} none="No contact" />,
+      },
       { id: 'stage', header: 'Stage', width: '12%', cell: (d) => <StageChip stage={d.stage} /> },
       { id: 'value', header: 'Value', numeric: true, width: '10%', cell: (d) => money(d.value) },
       { id: 'probability', header: 'Probability', numeric: true, width: '9%', cell: (d) => percent(d.probability) },

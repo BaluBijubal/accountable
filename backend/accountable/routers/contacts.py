@@ -54,8 +54,8 @@ def create_contact(body: ContactCreate, conn: Conn) -> dict[str, Any]:
     check_organization(conn, body.organization_id)
     now = clock.now()
     new_id = conn.execute(
-        insert(contacts).values(**body.model_dump(), created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+        insert(contacts).values(**body.model_dump(), created_at=now, updated_at=now).returning(contacts.c.id)
+    ).scalar_one()
     return read_contact(conn, new_id)
 
 
@@ -98,7 +98,9 @@ def contact_delete_impact(contact_id: int, conn: Conn) -> dict[str, int]:
     must_exist(conn, contacts, contact_id, "Contact")
 
     def count(table) -> int:
-        return conn.execute(select(func.count()).select_from(table).where(table.c.contact_id == contact_id)).scalar_one()
+        return conn.execute(
+            select(func.count()).select_from(table).where(table.c.contact_id == contact_id)
+        ).scalar_one()
 
     return {"deals": count(deals), "activities": count(activities)}
 

@@ -17,7 +17,16 @@ type Props = {
 };
 
 /** Add and Edit open the same form in a dialog (FM1). Cancel or Escape closes it (FM9). */
-export function FormDialog({ open, onOpenChange, title, dirty, onSubmit, submitLabel = 'Save', width, children }: Props) {
+export function FormDialog({
+  open,
+  onOpenChange,
+  title,
+  dirty,
+  onSubmit,
+  submitLabel = 'Save',
+  width,
+  children,
+}: Props) {
   const [asking, setAsking] = useState(false);
 
   const close = (next: boolean) => {

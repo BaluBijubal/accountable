@@ -29,8 +29,15 @@ export function ContactPage() {
   const { ask, dialog } = useConfirmDelete();
   const [open, setOpen] = useState<'edit' | 'log' | null>(null);
 
-  if (!Number.isInteger(id) || (contact.error instanceof ApiError && contact.error.notFound)) return <RecordMissing kind="contact" />;
-  if (contact.isError) return <EmptyState title="Couldn't load the contact" body="Check that Accountable is still running, then refresh the page." />;
+  if (!Number.isInteger(id) || (contact.error instanceof ApiError && contact.error.notFound))
+    return <RecordMissing kind="contact" />;
+  if (contact.isError)
+    return (
+      <EmptyState
+        title="Couldn't load the contact"
+        body="Check that Accountable is still running, then refresh the page."
+      />
+    );
   if (!contact.data) return null;
   const c = contact.data;
   const self = { kind: 'contact' as const, id: c.id, name: c.name };

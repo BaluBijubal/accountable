@@ -36,7 +36,9 @@ def test_a_name_cant_be_cleared_on_an_edit(client, make_org, make_contact, make_
 
 
 def test_names_and_notes_have_limits(client):
-    assert errors(client.post("/api/organizations", json={"name": "x" * 201})) == {"name": "Use 200 characters or fewer"}
+    assert errors(client.post("/api/organizations", json={"name": "x" * 201})) == {
+        "name": "Use 200 characters or fewer"
+    }
     assert client.post("/api/organizations", json={"name": "x" * 200}).status_code == 201
     assert errors(client.post("/api/organizations", json={"name": "x", "notes": "y" * 10_001})) == {
         "notes": "Use 10,000 characters or fewer"
@@ -44,7 +46,9 @@ def test_names_and_notes_have_limits(client):
 
 
 def test_blank_optional_fields_are_saved_empty(client):
-    body = client.post("/api/organizations", json={"name": "  Acme  ", "website": " ", "industry": "", "notes": ""}).json()
+    body = client.post(
+        "/api/organizations", json={"name": "  Acme  ", "website": " ", "industry": "", "notes": ""}
+    ).json()
     assert (body["name"], body["website"], body["industry"], body["notes"]) == ("Acme", None, None, None)
 
 
@@ -65,12 +69,16 @@ def test_values_are_whole_dollars_from_0_to_the_cap(client, org, value):
 
 @pytest.mark.parametrize("value", [0, 12_500, 1_000_000_000])
 def test_values_in_range_are_saved(client, org, value):
-    assert client.post("/api/deals", json={"name": "D", "organization_id": org, "value": value}).json()["value"] == value
+    assert (
+        client.post("/api/deals", json={"name": "D", "organization_id": org, "value": value}).json()["value"] == value
+    )
 
 
 @pytest.mark.parametrize("probability, ok", [(-1, False), (0, True), (100, True), (101, False), (12.5, False)])
 def test_a_probability_from_0_to_100(client, org, probability, ok):
-    reply = client.post("/api/deals", json={"name": "D", "organization_id": org, "value": 1, "probability": probability})
+    reply = client.post(
+        "/api/deals", json={"name": "D", "organization_id": org, "value": 1, "probability": probability}
+    )
     if ok:
         assert reply.json()["probability"] == probability
     else:
@@ -78,15 +86,17 @@ def test_a_probability_from_0_to_100(client, org, probability, ok):
 
 
 def test_a_stage_must_be_one_of_the_six(client, org):
-    assert errors(client.post("/api/deals", json={"name": "D", "organization_id": org, "value": 1, "stage": "closed"})) == {
-        "stage": "Choose a stage"
-    }
+    assert errors(
+        client.post("/api/deals", json={"name": "D", "organization_id": org, "value": 1, "stage": "closed"})
+    ) == {"stage": "Choose a stage"}
 
 
 # ------------------------------------------------------------------ email
 
 
-@pytest.mark.parametrize("email, ok", [("maya@bw.com", True), ("maya", False), ("maya@bw", False), ("a b@c.com", False), ("", True)])
+@pytest.mark.parametrize(
+    "email, ok", [("maya@bw.com", True), ("maya", False), ("maya@bw", False), ("a b@c.com", False), ("", True)]
+)
 def test_an_email_has_to_look_like_one(client, email, ok):
     reply = client.post("/api/contacts", json={"name": "Maya", "email": email})
     if ok:
@@ -107,7 +117,9 @@ def test_a_main_contact_from_another_organization_is_refused(client, make_org, m
     owen = make_contact("Owen", organization_id=halden)
     loner = make_contact("Loner")
     for contact in (owen, loner):
-        reply = client.post("/api/deals", json={"name": "D", "organization_id": bright, "value": 1, "contact_id": contact})
+        reply = client.post(
+            "/api/deals", json={"name": "D", "organization_id": bright, "value": 1, "contact_id": contact}
+        )
         assert errors(reply) == {"contact_id": "Choose a contact at this organization"}
 
 
@@ -138,7 +150,9 @@ def test_changing_the_organization_clears_the_same_contact_sent_back(client, mak
     assert (reply.json()["organization_id"], reply.json()["contact_id"]) == (halden, None)
 
 
-def test_changing_the_organization_to_where_the_main_contact_moved_keeps_them(client, make_org, make_contact, make_deal):
+def test_changing_the_organization_to_where_the_main_contact_moved_keeps_them(
+    client, make_org, make_contact, make_deal
+):
     bright, halden = make_org("Brightwater"), make_org("Halden")
     maya = make_contact("Maya", organization_id=bright)
     # Maya is the main contact on two deals at Brightwater, then moves to Halden.
@@ -193,6 +207,10 @@ def test_a_won_close_date_after_today_is_refused(client, org):
 
 
 def test_a_new_deal_goes_to_the_top_of_its_column(client, org, read):
-    first = client.post("/api/deals", json={"name": "First", "organization_id": org, "value": 1, "stage": "proposal"}).json()
-    second = client.post("/api/deals", json={"name": "Second", "organization_id": org, "value": 1, "stage": "proposal"}).json()
+    first = client.post(
+        "/api/deals", json={"name": "First", "organization_id": org, "value": 1, "stage": "proposal"}
+    ).json()
+    second = client.post(
+        "/api/deals", json={"name": "Second", "organization_id": org, "value": 1, "stage": "proposal"}
+    ).json()
     assert read.column("proposal") == [second["id"], first["id"]]

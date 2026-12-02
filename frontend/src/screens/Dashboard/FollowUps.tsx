@@ -47,7 +47,11 @@ export function FollowUps({ followUps }: { followUps: Dashboard['follow_ups'] })
       }
     >
       {overdue.length === 0 && upcoming.length === 0 ? (
-        <EmptyState compact title="No follow-ups due" body="Follow-ups due in the next 7 days, and any overdue, show here." />
+        <EmptyState
+          compact
+          title="No follow-ups due"
+          body="Follow-ups due in the next 7 days, and any overdue, show here."
+        />
       ) : (
         <div className={s.scroll}>
           {overdue.length > 0 && (

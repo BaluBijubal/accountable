@@ -1,35 +1,35 @@
 /* Every token from the spec's Visual design. Components read these, never raw hex values. */
 :root {
   /* Surfaces and ink */
-  --page: #F0F4F5;
-  --panel: #FFFFFF;
-  --ink: #073B4C;
-  --ink-muted: #52717C;
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: #52717c;
   /* Muted text on a grey tint, where --ink-muted falls below 4.5:1 */
-  --ink-muted-strong: #44616B;
-  --line: #E3EAEC;
-  --mist: #CDD8DB;
+  --ink-muted-strong: #44616b;
+  --line: #e3eaec;
+  --mist: #cdd8db;
 
   /* Brand colors */
-  --primary: #06D6A0;
-  --primary-hover: #05C493;
-  --secondary: #FFC145;
-  --tertiary: #F78C6B;
-  --info: #118AB2;
-  --alert: #EF476F;
+  --primary: #06d6a0;
+  --primary-hover: #05c493;
+  --secondary: #ffc145;
+  --tertiary: #f78c6b;
+  --info: #118ab2;
+  --alert: #ef476f;
 
   /* Darker shades under small white text (concern 3) */
-  --info-strong: #1080A6;
-  --alert-strong: #D23E62;
+  --info-strong: #1080a6;
+  --alert-strong: #d23e62;
 
   /* Brand colors as text on white */
-  --green-text: #047E5E;
-  --marigold-text: #8C6A26;
-  --info-text: #0F789B;
-  --alert-text: #C63B5C;
-  --coral-text: #A34A2E;
+  --green-text: #047e5e;
+  --marigold-text: #8c6a26;
+  --info-text: #0f789b;
+  --alert-text: #c63b5c;
+  --coral-text: #a34a2e;
 
-  --lost: #7D939B;
+  --lost: #7d939b;
 
   /* Stage colors and tints */
   --stage-new: var(--primary);
@@ -38,13 +38,13 @@
   --stage-negotiation: var(--info);
   --stage-won: var(--ink);
   --stage-lost: var(--lost);
-  --tint-new: #D2F7ED;
-  --tint-qualified: #FFF0D0;
-  --tint-proposal: #FDE3DA;
-  --tint-negotiation: #D3E9F1;
-  --tint-won: #D0DCE0;
-  --tint-lost: #E3E9EB;
-  --tint-neutral: #E3EAEC;
+  --tint-new: #d2f7ed;
+  --tint-qualified: #fff0d0;
+  --tint-proposal: #fde3da;
+  --tint-negotiation: #d3e9f1;
+  --tint-won: #d0dce0;
+  --tint-lost: #e3e9eb;
+  --tint-neutral: #e3eaec;
 
   /* Type */
   --sans: 'Instrument Sans', system-ui, sans-serif;

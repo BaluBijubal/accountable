@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import type { ChangeEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FileText, Mail, Phone } from 'lucide-react';
 import { useEditActivity, useLogActivity } from '../api/activities';
@@ -30,9 +30,9 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
     resolver: zodResolver(activitySchema),
     defaultValues: { type: 'note', description: '', occurred_at: '', follow_up_date: '', done: false },
   });
-  const { register, handleSubmit, reset, formState, watch, setValue } = form;
+  const { register, handleSubmit, reset, control, formState, setValue } = form;
   const errors = formState.errors;
-  const followUp = watch('follow_up_date');
+  const followUp = useWatch({ control, name: 'follow_up_date' });
 
   useFillOnOpen(open, () =>
     reset({
@@ -44,13 +44,18 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
     }),
   );
 
-  // Clearing the follow-up date clears Done.
-  useEffect(() => {
-    if (!followUp) setValue('done', false);
-  }, [followUp, setValue]);
+  // Clearing the follow-up date clears Done. It's done as the date changes, not in an effect,
+  // which would also run as the form opens and untick an entry whose follow-up is done.
+  const clearDoneWithoutDate = (event: ChangeEvent<HTMLInputElement>) => {
+    if (!event.target.value) setValue('done', false);
+  };
 
   const submit = handleSubmit((values) => {
-    const body = { ...values, occurred_at: `${values.occurred_at}:00`, done: values.follow_up_date ? values.done : false };
+    const body = {
+      ...values,
+      occurred_at: `${values.occurred_at}:00`,
+      done: values.follow_up_date ? values.done : false,
+    };
     if (activity) edit.mutate({ id: activity.id, body });
     else {
       const link = record.kind === 'deal' ? { deal_id: record.id } : { contact_id: record.id };
@@ -98,10 +103,20 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
           />
         </Field>
         <Field label="When" htmlFor="activity-when" required error={errors.occurred_at?.message}>
-          <input className={s.input} type="datetime-local" {...described('activity-when', errors.occurred_at?.message)} {...register('occurred_at')} />
+          <input
+            className={s.input}
+            type="datetime-local"
+            {...described('activity-when', errors.occurred_at?.message)}
+            {...register('occurred_at')}
+          />
         </Field>
         <Field label="Follow-up date" htmlFor="activity-follow-up" error={errors.follow_up_date?.message}>
-          <input className={s.input} type="date" {...described('activity-follow-up', errors.follow_up_date?.message)} {...register('follow_up_date')} />
+          <input
+            className={s.input}
+            type="date"
+            {...described('activity-follow-up', errors.follow_up_date?.message)}
+            {...register('follow_up_date', { onChange: clearDoneWithoutDate })}
+          />
         </Field>
         {followUp && (
           <div className={`${s.field} ${s.wide}`}>

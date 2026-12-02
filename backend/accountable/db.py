@@ -4,7 +4,7 @@ This is the only file with settings that apply only to SQLite: every query elsew
 SQLAlchemy Core expression that also runs on Postgres.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -149,7 +149,7 @@ def make_engine(path: Path | str) -> Engine:
 
 
 @contextmanager
-def transaction(engine: Engine, write: bool = True) -> Iterator[Connection]:
+def transaction(engine: Engine, write: bool = True) -> Generator[Connection]:
     """One transaction: committed if the block finishes, rolled back if it raises."""
     with engine.connect() as connection:
         connection = connection.execution_options(accountable_write=write)

@@ -108,7 +108,11 @@ export function Organizations() {
           }
         />
       </TableScreen>
-      <OrganizationForm open={form.open} onOpenChange={(open) => setForm((f) => ({ ...f, open }))} organization={form.organization} />
+      <OrganizationForm
+        open={form.open}
+        onOpenChange={(open) => setForm((f) => ({ ...f, open }))}
+        organization={form.organization}
+      />
       {dialog}
     </>
   );

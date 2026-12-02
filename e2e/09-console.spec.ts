@@ -6,6 +6,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import type { DealPage } from '../frontend/src/api/types';
 import { expect, test } from './fixtures';
 import { apiClient, reseed, rows } from './helpers';
 
@@ -18,7 +19,9 @@ test.use({ reducedMotion: 'reduce' });
 
 async function records() {
   const api = await apiClient();
-  const deal = (await api.get('/deals?sort=value&dir=desc')).items.find((d: any) => d.contact && d.stage === 'proposal');
+  const deal = (await api.get<DealPage>('/deals?sort=value&dir=desc')).items.find(
+    (d) => d.contact && d.stage === 'proposal',
+  )!;
   await api.dispose();
   return deal;
 }
@@ -31,7 +34,13 @@ async function axe(page: Page, where: string) {
   const results = await builder.analyze();
   const serious = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .map((v) => `${v.id} (${v.impact}): ${v.help} — ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+    .map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.help} — ${v.nodes
+          .slice(0, 3)
+          .map((n) => n.target.join(' '))
+          .join(' | ')}`,
+    );
   expect(serious, `axe on ${where}`).toEqual([]);
 }
 
@@ -40,9 +49,17 @@ test('every screen opens cleanly and passes axe', async ({ page }) => {
   const screens: [string, string, () => Promise<void>][] = [
     ['Dashboard', '/', () => expect(page.getByRole('img', { name: /^Sales funnel/ })).toBeVisible()],
     ['Organizations', '/organizations', () => expect(rows(page, 'Organizations').first()).toBeVisible()],
-    ['an organization', `/organizations/${deal.organization.id}`, () => expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()],
+    [
+      'an organization',
+      `/organizations/${deal.organization!.id}`,
+      () => expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible(),
+    ],
     ['Contacts', '/contacts', () => expect(rows(page, 'Contacts').first()).toBeVisible()],
-    ['a contact', `/contacts/${deal.contact.id}`, () => expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()],
+    [
+      'a contact',
+      `/contacts/${deal.contact!.id}`,
+      () => expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible(),
+    ],
     ['Deals', '/deals', () => expect(rows(page, 'Deals').first()).toBeVisible()],
     ['a deal', `/deals/${deal.id}`, () => expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()],
     ['Pipeline', '/pipeline', () => expect(page.locator('[data-stage=new] [data-deal-id]').first()).toBeVisible()],

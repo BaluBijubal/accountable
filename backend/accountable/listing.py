@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Connection, ColumnElement, Select, case, func, or_, select
+from sqlalchemy import ColumnElement, Connection, RowMapping, Select, case, func, or_, select
 
 from . import clock
 from .db import contacts, deals, organizations
@@ -55,7 +55,7 @@ def page_window(total: int, page: int) -> tuple[int, int]:
     return page, (page - 1) * PAGE_SIZE
 
 
-def paged(conn: Connection, query: Select, count_query: Select, page: int) -> tuple[list[Any], int, int]:
+def paged(conn: Connection, query: Select, count_query: Select, page: int) -> tuple[Sequence[RowMapping], int, int]:
     total = conn.execute(count_query).scalar_one()
     page, offset = page_window(total, page)
     rows = conn.execute(query.limit(PAGE_SIZE).offset(offset)).mappings().all()
@@ -72,9 +72,7 @@ def ref(row: Any, prefix: str) -> dict[str, Any] | None:
 
 def organization_figures() -> tuple[ColumnElement[int], ColumnElement[int], ColumnElement[int]]:
     """Each organization's number of contacts, number of open deals and open value."""
-    contact_count = (
-        select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
-    )
+    contact_count = select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
     open_deal = (deals.c.organization_id == organizations.c.id) & deals.c.stage.in_(OPEN_STAGES)
     open_count = select(func.count()).where(open_deal).scalar_subquery()
     open_value = select(func.coalesce(func.sum(deals.c.value), 0)).where(open_deal).scalar_subquery()
@@ -122,7 +120,20 @@ def contact_select() -> Select:
 
 
 def to_contact(row: Any) -> dict[str, Any]:
-    out = {key: row[key] for key in ("id", "name", "email", "phone", "job_title", "organization_id", "status", "created_at", "updated_at")}
+    out = {
+        key: row[key]
+        for key in (
+            "id",
+            "name",
+            "email",
+            "phone",
+            "job_title",
+            "organization_id",
+            "status",
+            "created_at",
+            "updated_at",
+        )
+    }
     out["organization"] = ref(row, "org")
     return out
 
@@ -198,8 +209,17 @@ def to_deal(row: Any, today: date | None = None) -> dict[str, Any]:
     out = {
         key: row[key]
         for key in (
-            "id", "name", "organization_id", "contact_id", "stage", "value", "probability",
-            "close_date", "position", "created_at", "updated_at",
+            "id",
+            "name",
+            "organization_id",
+            "contact_id",
+            "stage",
+            "value",
+            "probability",
+            "close_date",
+            "position",
+            "created_at",
+            "updated_at",
         )
     }
     out["organization"] = ref(row, "org")
@@ -266,4 +286,3 @@ def options(conn: Connection, table: Any, q: str | None, *extra: ColumnElement[b
     ordering = [case((starts, 0), else_=1)] if starts is not None else []
     query = query.order_by(*ordering, nocase(table.c.name), table.c.id).limit(20)
     return [dict(r) for r in conn.execute(query).mappings()]
-

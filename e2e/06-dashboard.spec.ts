@@ -14,7 +14,10 @@ test.beforeAll(() => {
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const panel = (page: Page, label: string) =>
-  page.getByRole('region', { name: 'Headline figures' }).locator('div').filter({ has: page.getByRole('heading', { name: label, exact: true }) });
+  page
+    .getByRole('region', { name: 'Headline figures' })
+    .locator('div')
+    .filter({ has: page.getByRole('heading', { name: label, exact: true }) });
 
 function todayISO() {
   const d = new Date();
@@ -78,8 +81,18 @@ async function drag(page: Page, from: Locator, to: Locator) {
 test('dragging a deal to Won counts this month, sets today and makes its main contact a customer', async ({ page }) => {
   const api = await apiClient();
   const org = await api.post('/organizations', { name: uniqueName('Winning Org') });
-  const contact = await api.post('/contacts', { name: uniqueName('Soon Customer'), organization_id: org.id, status: 'qualified' });
-  const deal = await api.post('/deals', { name: uniqueName('Big win'), organization_id: org.id, contact_id: contact.id, value: 77_000, stage: 'negotiation' });
+  const contact = await api.post('/contacts', {
+    name: uniqueName('Soon Customer'),
+    organization_id: org.id,
+    status: 'qualified',
+  });
+  const deal = await api.post('/deals', {
+    name: uniqueName('Big win'),
+    organization_id: org.id,
+    contact_id: contact.id,
+    value: 77_000,
+    stage: 'negotiation',
+  });
   const before = await api.get('/dashboard');
 
   await page.goto('/pipeline');

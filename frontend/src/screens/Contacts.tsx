@@ -40,10 +40,25 @@ export function Contacts() {
             </Link>
           ),
       },
-      { id: 'organization', header: 'Organization', width: '20%', cell: (c) => <RecordLink to="/organizations" record={c.organization} none="No organization" /> },
-      { id: 'job_title', header: 'Job title', width: '17%', cell: (c) => c.job_title ?? <span className={s.none}>None</span> },
+      {
+        id: 'organization',
+        header: 'Organization',
+        width: '20%',
+        cell: (c) => <RecordLink to="/organizations" record={c.organization} none="No organization" />,
+      },
+      {
+        id: 'job_title',
+        header: 'Job title',
+        width: '17%',
+        cell: (c) => c.job_title ?? <span className={s.none}>None</span>,
+      },
       { id: 'email', header: 'Email', width: '20%', cell: (c) => c.email ?? <span className={s.none}>None</span> },
-      { id: 'phone', header: 'Phone', width: '13%', cell: (c) => (c.phone ? <span className="mono">{c.phone}</span> : <span className={s.none}>None</span>) },
+      {
+        id: 'phone',
+        header: 'Phone',
+        width: '13%',
+        cell: (c) => (c.phone ? <span className="mono">{c.phone}</span> : <span className={s.none}>None</span>),
+      },
       { id: 'status', header: 'Status', width: '11%', cell: (c) => <StatusChip status={c.status} /> },
     ],
     [],

@@ -4,12 +4,11 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 
 import pytest
-from sqlalchemy import insert, select
-
 from accountable import clock, seed
 from accountable.db import activities, contacts, deals, organizations, transaction
 from accountable.stages import OPEN_STAGES, PROGRESS, STAGE_NAMES, further
 from conftest import NOW, TODAY
+from sqlalchemy import insert, select
 
 
 def rows(engine, table):
@@ -108,7 +107,9 @@ def test_recent_wins_and_losses(seeded):
     assert recent["lost"] >= 3
 
 
-@pytest.mark.parametrize("day", [date(2026, 12, 1), date(2027, 3, 27), date(2027, 3, 30), date(2027, 1, 20), date(2028, 2, 29)])
+@pytest.mark.parametrize(
+    "day", [date(2026, 12, 1), date(2027, 3, 27), date(2027, 3, 30), date(2027, 1, 20), date(2028, 2, 29)]
+)
 def test_recent_wins_hold_on_any_day(day):
     data = seed.generate(day)
     window = day - timedelta(days=29)
@@ -241,7 +242,7 @@ def test_resetting_works_with_another_connection_open(engine, make_org):
 # ------------------------------------------------------------------ the command and its prompt
 
 
-def run(argv, answer=None, interactive=True):
+def run(argv, answer: str = "", interactive=True):
     printed: list[str] = []
     asked: list[str] = []
 
@@ -279,7 +280,7 @@ def test_the_prompt_accepts_yes(engine, one_of_each):
 
 
 def test_yes_skips_the_prompt(engine, one_of_each):
-    code, asked, printed = run(["--yes"], interactive=False)
+    code, asked, _ = run(["--yes"], interactive=False)
     assert code == 0 and asked == []
     assert len(rows(engine, organizations)) == 30
 
@@ -301,7 +302,13 @@ def test_activities_count_in_the_prompt(engine, one_of_each):
         deal_id = c.execute(select(deals.c.id)).scalar()
         c.execute(
             insert(activities).values(
-                type="note", kind="logged", description="x", occurred_at=NOW, deal_id=deal_id, created_at=NOW, updated_at=NOW
+                type="note",
+                kind="logged",
+                description="x",
+                occurred_at=NOW,
+                deal_id=deal_id,
+                created_at=NOW,
+                updated_at=NOW,
             )
         )
     _, asked, _ = run([], "no")

@@ -26,7 +26,8 @@ export function HeadlinePanels({ data }: { data: Dashboard }) {
         <h2 className={s.kpiLabel}>Won this month</h2>
         <span className={s.fig}>{money(month.revenue)}</span>
         <p className={s.note}>
-          {plural(month.count, 'deal', 'deals')}. Last month <b>{money(last.revenue)}</b> from {plural(last.count, 'deal', 'deals')}
+          {plural(month.count, 'deal', 'deals')}. Last month <b>{money(last.revenue)}</b> from{' '}
+          {plural(last.count, 'deal', 'deals')}
         </p>
       </Panel>
       <Panel as="div" className={s.kpi}>

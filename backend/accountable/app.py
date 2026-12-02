@@ -10,9 +10,10 @@ Errors come back in two shapes:
 - a failed check or a broken rule is 422, {"detail": [{"field": "value", "message": "Enter a value"}]}.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -25,7 +26,7 @@ from .routers import activities, contacts, dashboard, deals, health, organizatio
 from .rules import NotFound, RuleError
 from .schemas import Missing, ValidationErrors, message_for
 
-ERRORS = {404: {"model": Missing}, 422: {"model": ValidationErrors}}
+ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": Missing}, 422: {"model": ValidationErrors}}
 
 # The host names a request may be addressed to. The port doesn't count.
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
@@ -45,7 +46,7 @@ def field_errors(error: RequestValidationError) -> list[dict[str, str]]:
 
 def create_app(db_path: Path | str | None = None) -> FastAPI:
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         engine = make_engine(db_path or config.db_path())
         if create_tables(engine):
             seed.load(engine)

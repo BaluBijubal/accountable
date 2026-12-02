@@ -59,7 +59,13 @@ export function ContactForm({ open, onOpenChange, contact, organization }: Props
     >
       <div className={s.grid}>
         <Field label="Name" htmlFor="contact-name" required error={errors.name?.message} wide>
-          <input className={s.input} autoComplete="off" aria-required="true" {...described('contact-name', errors.name?.message)} {...register('name')} />
+          <input
+            className={s.input}
+            autoComplete="off"
+            aria-required="true"
+            {...described('contact-name', errors.name?.message)}
+            {...register('name')}
+          />
         </Field>
         <Field label="Organization" htmlFor="contact-organization" error={errors.organization_id?.message}>
           <Controller
@@ -80,13 +86,30 @@ export function ContactForm({ open, onOpenChange, contact, organization }: Props
           />
         </Field>
         <Field label="Job title" htmlFor="contact-job" error={errors.job_title?.message}>
-          <input className={s.input} autoComplete="off" {...described('contact-job', errors.job_title?.message)} {...register('job_title')} />
+          <input
+            className={s.input}
+            autoComplete="off"
+            {...described('contact-job', errors.job_title?.message)}
+            {...register('job_title')}
+          />
         </Field>
         <Field label="Email" htmlFor="contact-email" error={errors.email?.message}>
-          <input className={s.input} type="email" autoComplete="off" {...described('contact-email', errors.email?.message)} {...register('email')} />
+          <input
+            className={s.input}
+            type="email"
+            autoComplete="off"
+            {...described('contact-email', errors.email?.message)}
+            {...register('email')}
+          />
         </Field>
         <Field label="Phone" htmlFor="contact-phone" error={errors.phone?.message}>
-          <input className={s.input} type="tel" autoComplete="off" {...described('contact-phone', errors.phone?.message)} {...register('phone')} />
+          <input
+            className={s.input}
+            type="tel"
+            autoComplete="off"
+            {...described('contact-phone', errors.phone?.message)}
+            {...register('phone')}
+          />
         </Field>
         <Field label="Status" htmlFor="contact-status">
           <select className={s.select} id="contact-status" {...register('status')}>

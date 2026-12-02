@@ -26,7 +26,9 @@ export function organizationDeleteText(name: string, impact: OrganizationImpact)
 export function contactDeleteText(name: string, impact: ContactImpact): DeleteText {
   const consequences: string[] = [];
   if (impact.deals) {
-    consequences.push(`The ${plural(impact.deals, 'deal', 'deals')} with ${name} as main contact will be kept, with no main contact.`);
+    consequences.push(
+      `The ${plural(impact.deals, 'deal', 'deals')} with ${name} as main contact will be kept, with no main contact.`,
+    );
   }
   if (impact.activities) {
     consequences.push(`The ${plural(impact.activities, 'activity', 'activities')} logged on ${name} will be deleted.`);
@@ -35,7 +37,9 @@ export function contactDeleteText(name: string, impact: ContactImpact): DeleteTe
 }
 
 export function dealDeleteText(name: string, impact: DealImpact): DeleteText {
-  const consequences = impact.activities ? [`Its ${plural(impact.activities, 'activity', 'activities')} will be deleted.`] : [];
+  const consequences = impact.activities
+    ? [`Its ${plural(impact.activities, 'activity', 'activities')} will be deleted.`]
+    : [];
   return text(`Delete ${name}?`, consequences);
 }
 

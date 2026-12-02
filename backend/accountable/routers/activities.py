@@ -37,8 +37,8 @@ def log_activity(body: ActivityCreate, conn: Conn) -> dict[str, Any]:
     now = clock.now()
     values["occurred_at"] = local(values["occurred_at"] or now)
     new_id = conn.execute(
-        insert(activities).values(**values, kind="logged", created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+        insert(activities).values(**values, kind="logged", created_at=now, updated_at=now).returning(activities.c.id)
+    ).scalar_one()
     return read_activity(conn, new_id)
 
 
@@ -55,9 +55,7 @@ def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn) -> dict[
         values["occurred_at"] = local(values["occurred_at"])
     rules.check_activity(dict(current, **values))
     if values:
-        conn.execute(
-            update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now())
-        )
+        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now()))
     return read_activity(conn, activity_id)
 
 

@@ -57,19 +57,44 @@ export function OrganizationForm({ open, onOpenChange, organization }: Props) {
     >
       <div className={s.grid}>
         <Field label="Name" htmlFor="org-name" required error={errors.name?.message} wide>
-          <input className={s.input} autoComplete="off" aria-required="true" {...described('org-name', errors.name?.message)} {...register('name')} />
+          <input
+            className={s.input}
+            autoComplete="off"
+            aria-required="true"
+            {...described('org-name', errors.name?.message)}
+            {...register('name')}
+          />
         </Field>
         <Field label="Website" htmlFor="org-website" error={errors.website?.message}>
-          <input className={s.input} placeholder="https://" autoComplete="off" {...described('org-website', errors.website?.message)} {...register('website')} />
+          <input
+            className={s.input}
+            placeholder="https://"
+            autoComplete="off"
+            {...described('org-website', errors.website?.message)}
+            {...register('website')}
+          />
         </Field>
         <Field label="Industry" htmlFor="org-industry" error={errors.industry?.message}>
-          <input className={s.input} list="industries" autoComplete="off" {...described('org-industry', errors.industry?.message)} {...register('industry')} />
+          <input
+            className={s.input}
+            list="industries"
+            autoComplete="off"
+            {...described('org-industry', errors.industry?.message)}
+            {...register('industry')}
+          />
           <datalist id="industries">
-            {industries.data?.map((industry) => <option key={industry} value={industry} />)}
+            {industries.data?.map((industry) => (
+              <option key={industry} value={industry} />
+            ))}
           </datalist>
         </Field>
         <Field label="Notes" htmlFor="org-notes" error={errors.notes?.message} wide>
-          <textarea className={s.textarea} rows={4} {...described('org-notes', errors.notes?.message)} {...register('notes')} />
+          <textarea
+            className={s.textarea}
+            rows={4}
+            {...described('org-notes', errors.notes?.message)}
+            {...register('notes')}
+          />
         </Field>
       </div>
     </FormDialog>

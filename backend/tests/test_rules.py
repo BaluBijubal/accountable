@@ -3,7 +3,6 @@
 from datetime import date, timedelta
 
 import pytest
-
 from accountable import rules
 from accountable.db import transaction
 from accountable.stages import PROBABILITY
@@ -178,7 +177,9 @@ def test_creating_or_editing_adds_no_entry(engine, make_deal, read):
 # ------------------------------------------------------------------ deals added closed (ST5)
 
 
-def test_a_deal_added_into_won_gets_today_a_customer_and_no_stage_entry(engine, make_org, make_contact, make_deal, read):
+def test_a_deal_added_into_won_gets_today_a_customer_and_no_stage_entry(
+    engine, make_org, make_contact, make_deal, read
+):
     org = make_org()
     maya = make_contact(organization_id=org)
     deal = make_deal(organization_id=org, contact_id=maya, stage="won")

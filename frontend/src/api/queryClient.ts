@@ -6,7 +6,8 @@ export function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        retry: (failures, error) => !(error instanceof BackendDownError) && !(error instanceof ApiError) && failures < 1,
+        retry: (failures, error) =>
+          !(error instanceof BackendDownError) && !(error instanceof ApiError) && failures < 1,
         staleTime: 5_000,
       },
       mutations: { retry: false },

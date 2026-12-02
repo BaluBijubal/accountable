@@ -39,8 +39,17 @@ def to_activity(row: Any) -> dict[str, Any]:
     out = {
         key: row[key]
         for key in (
-            "id", "type", "kind", "description", "occurred_at", "follow_up_date", "done",
-            "contact_id", "deal_id", "created_at", "updated_at",
+            "id",
+            "type",
+            "kind",
+            "description",
+            "occurred_at",
+            "follow_up_date",
+            "done",
+            "contact_id",
+            "deal_id",
+            "created_at",
+            "updated_at",
         )
     }
     out["record"] = record_of(row)

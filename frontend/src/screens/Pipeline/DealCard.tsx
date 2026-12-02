@@ -27,14 +27,18 @@ export const CardFace = memo(function CardFace({ card, stage }: FaceProps) {
         {card.is_late && <LateChip />}
       </div>
       {closed ? (
-        <div className={`${s.cardMeta} ${s.closed}`}>{card.close_date ? closedLabel(stage as 'won' | 'lost', card.close_date) : STAGE[stage].name}</div>
+        <div className={`${s.cardMeta} ${s.closed}`}>
+          {card.close_date ? closedLabel(stage as 'won' | 'lost', card.close_date) : STAGE[stage].name}
+        </div>
       ) : (
         <>
           <div className={s.meter} aria-hidden="true">
             <i style={{ width: `${card.probability}%`, background: STAGE[stage].color }} />
           </div>
           <div className={s.cardMeta}>
-            <span className={card.is_late ? s.lateDate : undefined}>{card.close_date ? longDate(card.close_date) : 'No close date'}</span>
+            <span className={card.is_late ? s.lateDate : undefined}>
+              {card.close_date ? longDate(card.close_date) : 'No close date'}
+            </span>
             <span className={s.prob}>
               {percent(card.probability)}
               <span className="visually-hidden"> probability</span>
@@ -61,7 +65,14 @@ export function CardShell({ card, stage, innerRef, state, className, ...props }:
   return (
     <div
       ref={innerRef}
-      className={[s.card, card.is_late ? s.isLate : '', state === 'placeholder' ? s.placeholder : '', state === 'lifted' ? s.lifted : '', state === 'ghost' ? s.ghost : '', className]
+      className={[
+        s.card,
+        card.is_late ? s.isLate : '',
+        state === 'placeholder' ? s.placeholder : '',
+        state === 'lifted' ? s.lifted : '',
+        state === 'ghost' ? s.ghost : '',
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
       data-deal-id={copy ? undefined : card.id}

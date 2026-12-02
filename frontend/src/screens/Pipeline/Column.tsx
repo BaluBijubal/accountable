@@ -10,7 +10,7 @@
  * While a card from this column is over another one, a faded copy keeps its old place here (the
  * spec's "its old place fades"). The copy isn't one of the sortable cards, so it takes no drops.
  */
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useMemo, useRef } from 'react';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -20,12 +20,16 @@ import { IconButton } from '../../components/Button';
 import { columnFigures } from '../../lib/deals';
 import { count, money } from '../../lib/format';
 import { STAGE, isOpen } from '../../lib/stages';
+import { columnDropId } from './boardOrder';
 import { CardShell, SortableCard } from './DealCard';
 import s from './Pipeline.module.css';
 
 type Props = {
   stage: Stage;
-  cards: PipelineCard[];
+  /** The column's card ids, top to bottom: the same array while its order is unchanged, so the memo holds. */
+  ids: number[];
+  /** Every card on the board, by id. */
+  cardsById: Map<number, PipelineCard>;
   /** The column's figures from the cached board, which a drop updates at once. */
   figures: Pick<PipelineColumn, 'count' | 'value' | 'expected'> | undefined;
   onAdd: (stage: Stage) => void;
@@ -39,11 +43,25 @@ type Props = {
 
 export type Ghost = { card: PipelineCard; index: number };
 
-export const Column = memo(function Column({ stage, cards, figures: saved, onAdd, onOpen, reducedMotion, activeId, ghost }: Props) {
+export const Column = memo(function Column({
+  stage,
+  ids,
+  cardsById,
+  figures: saved,
+  onAdd,
+  onOpen,
+  reducedMotion,
+  activeId,
+  ghost,
+}: Props) {
   const info = STAGE[stage];
+  const cards = useMemo(
+    () => ids.map((id) => cardsById.get(id)).filter((card): card is PipelineCard => !!card),
+    [ids, cardsById],
+  );
   const figures = saved ?? columnFigures(stage, cards);
   // The column itself takes drops, so an empty column can be dropped into.
-  const { setNodeRef } = useDroppable({ id: `column-${stage}`, data: { stage, column: true } });
+  const { setNodeRef } = useDroppable({ id: columnDropId(stage), data: { stage, column: true } });
   const scroller = useRef<HTMLDivElement | null>(null);
   const setScroller = useCallback(
     (node: HTMLDivElement | null) => {
@@ -53,7 +71,9 @@ export const Column = memo(function Column({ stage, cards, figures: saved, onAdd
     [setNodeRef],
   );
   // The rows drawn: the cards, with the faded copy back in its old place while there is one.
-  const rows: (PipelineCard | Ghost)[] = ghost ? [...cards.slice(0, ghost.index), ghost, ...cards.slice(ghost.index)] : cards;
+  const rows: (PipelineCard | Ghost)[] = ghost
+    ? [...cards.slice(0, ghost.index), ghost, ...cards.slice(ghost.index)]
+    : cards;
   const activeIndex = activeId === null ? -1 : rows.findIndex((r) => 'id' in r && r.id === activeId);
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -93,7 +113,12 @@ export const Column = memo(function Column({ stage, cards, figures: saved, onAdd
             'Last 30 days'
           )}
         </div>
-        <IconButton label={`Add deal in ${info.name}`} tone="light" className={s.columnAdd} onClick={() => onAdd(stage)}>
+        <IconButton
+          label={`Add deal in ${info.name}`}
+          tone="light"
+          className={s.columnAdd}
+          onClick={() => onAdd(stage)}
+        >
           <Plus size={16} />
         </IconButton>
       </header>

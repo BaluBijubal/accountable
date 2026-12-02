@@ -7,12 +7,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import Engine, insert, select
-
 from accountable import clock, rules
 from accountable.app import create_app
 from accountable.db import activities, contacts, create_tables, deals, make_engine, organizations, transaction
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, insert, select
 
 NOW = datetime(2026, 12, 1, 10, 0)
 TODAY = NOW.date()
@@ -59,7 +58,7 @@ def conn(engine: Engine):
 
 def _insert(engine: Engine, table, values: dict[str, Any]) -> int:
     with transaction(engine) as c:
-        return c.execute(insert(table).values(**values)).inserted_primary_key[0]
+        return c.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
 
 
 @pytest.fixture
@@ -76,7 +75,14 @@ def make_contact(engine: Engine):
         return _insert(
             engine,
             contacts,
-            {"name": name, "organization_id": organization_id, "status": status, "created_at": NOW, "updated_at": NOW, **values},
+            {
+                "name": name,
+                "organization_id": organization_id,
+                "status": status,
+                "created_at": NOW,
+                "updated_at": NOW,
+                **values,
+            },
         )
 
     return make
@@ -164,7 +170,9 @@ def read(engine: Engine):
 
         def column(self, stage: str) -> list[int]:
             with transaction(engine, write=False) as c:
-                rows = c.execute(select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id))
+                rows = c.execute(
+                    select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
+                )
                 return [r.id for r in rows]
 
     return Reader()

@@ -18,7 +18,7 @@ def test_what_each_timeline_shows(client, make_org, make_contact, make_deal, log
     owen = make_contact("Owen Park", organization_id=org)
     deal = make_deal("Annual subscription", organization_id=org, contact_id=maya)
     elsewhere = make_deal("Halden deal", organization_id=other_org)
-    t = lambda minutes: NOW - timedelta(minutes=minutes)  # noqa: E731
+    t = lambda minutes: NOW - timedelta(minutes=minutes)
 
     log_activity("on the deal", deal_id=deal, occurred_at=t(5))
     log_activity("with Maya", contact_id=maya, occurred_at=t(4))

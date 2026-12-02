@@ -1,5 +1,12 @@
 /** Criterion 3: contacts can be filtered by status, and each record's page shows the records it's linked to. */
 import type { Page } from '@playwright/test';
+import type {
+  ContactDetail,
+  ContactPage,
+  DealPage,
+  OrganizationDetail,
+  OrganizationPage,
+} from '../frontend/src/api/types';
 import { expect, test } from './fixtures';
 import { apiClient, reseed, rows, uniqueName } from './helpers';
 
@@ -17,7 +24,9 @@ async function counts(page: Page) {
     ['Qualified', 'qualified'],
     ['Customer', 'customer'],
   ]) {
-    const text = await filter(page).getByRole('radio', { name: new RegExp(`^${label}`) }).innerText();
+    const text = await filter(page)
+      .getByRole('radio', { name: new RegExp(`^${label}`) })
+      .innerText();
     out[key] = Number(text.replace(/[^\d]/g, ''));
   }
   return out;
@@ -25,18 +34,20 @@ async function counts(page: Page) {
 
 test('the status filter shows its counts, alone and with a search', async ({ page }) => {
   const api = await apiClient();
-  const all = await api.get('/contacts');
+  const all = await api.get<ContactPage>('/contacts');
   await page.goto('/contacts');
   await expect.poll(() => counts(page)).toEqual(all.status_counts);
 
-  await filter(page).getByRole('radio', { name: /^Customer/ }).click();
+  await filter(page)
+    .getByRole('radio', { name: /^Customer/ })
+    .click();
   await expect(page).toHaveURL(/status=customer/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Contacts · ${all.status_counts.customer}`);
   const statuses = await rows(page, 'Contacts').locator('td:nth-child(6)').allInnerTexts();
   expect(new Set(statuses.map((s) => s.trim()))).toEqual(new Set(['Customer']));
 
   await page.getByRole('searchbox', { name: 'Search contacts' }).fill('an');
-  const searched = await api.get('/contacts?q=an');
+  const searched = await api.get<ContactPage>('/contacts?q=an');
   await expect.poll(() => counts(page)).toEqual(searched.status_counts);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Contacts · ${searched.status_counts.customer}`);
   await expect(page).toHaveURL(/q=an/);
@@ -49,8 +60,8 @@ test('the status filter shows its counts, alone and with a search', async ({ pag
 
 test("an organization's page lists its contacts, deals and figures", async ({ page }) => {
   const api = await apiClient();
-  const list = await api.get('/organizations?sort=open_value&dir=desc');
-  const org = await api.get(`/organizations/${list.items[0].id}`);
+  const list = await api.get<OrganizationPage>('/organizations?sort=open_value&dir=desc');
+  const org = await api.get<OrganizationDetail>(`/organizations/${list.items[0].id}`);
   await page.goto(`/organizations/${org.id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(org.name);
   const money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -64,27 +75,31 @@ test("an organization's page lists its contacts, deals and figures", async ({ pa
   await api.dispose();
 });
 
-test("a contact's page shows their organization and deals; a deal's page shows its organization and main contact", async ({ page }) => {
+test("a contact's page shows their organization and deals; a deal's page shows its organization and main contact", async ({
+  page,
+}) => {
   const api = await apiClient();
-  const deals = await api.get('/deals?sort=value&dir=desc');
-  const deal = deals.items.find((d: any) => d.contact && d.organization);
-  const contact = await api.get(`/contacts/${deal.contact.id}`);
+  const deals = await api.get<DealPage>('/deals?sort=value&dir=desc');
+  const deal = deals.items.find((d) => d.contact && d.organization)!;
+  const contact = await api.get<ContactDetail>(`/contacts/${deal.contact!.id}`);
 
   await page.goto(`/contacts/${contact.id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(contact.name);
-  await expect(page.getByRole('link', { name: contact.organization.name })).toBeVisible();
+  await expect(page.getByRole('link', { name: contact.organization!.name })).toBeVisible();
   for (const d of contact.deals) await expect(page.getByRole('link', { name: d.name, exact: true })).toBeVisible();
 
   await page.goto(`/deals/${deal.id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(deal.name);
-  await expect(page.getByRole('link', { name: deal.organization.name })).toBeVisible();
-  await expect(page.getByRole('link', { name: deal.contact.name })).toBeVisible();
+  await expect(page.getByRole('link', { name: deal.organization!.name })).toBeVisible();
+  await expect(page.getByRole('link', { name: deal.contact!.name })).toBeVisible();
   await api.dispose();
 });
 
 test('linked names open their records', async ({ page }) => {
   await page.goto('/deals');
-  const first = rows(page, 'Deals').filter({ has: page.locator('td:nth-child(3) a') }).first();
+  const first = rows(page, 'Deals')
+    .filter({ has: page.locator('td:nth-child(3) a') })
+    .first();
   const org = (await first.locator('td:nth-child(2) a').innerText()).trim();
   const person = (await first.locator('td:nth-child(3) a').innerText()).trim();
   const dealName = (await first.locator('td:first-child a').innerText()).trim();

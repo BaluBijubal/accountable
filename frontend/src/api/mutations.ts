@@ -84,7 +84,9 @@ type Paged<T> = { items: T[]; total: number };
 
 /** Change every cached table page under `prefix`. */
 export function updatePages<T>(qc: QueryClient, prefix: QueryKey, change: (page: Paged<T>) => Paged<T>) {
-  qc.setQueriesData<Paged<T>>({ queryKey: prefix }, (page) => (page && Array.isArray(page.items) ? change(page) : page));
+  qc.setQueriesData<Paged<T>>({ queryKey: prefix }, (page) =>
+    page && Array.isArray(page.items) ? change(page) : page,
+  );
 }
 
 /** A new record shows at the top of the current page until the table fetches again (FM8). */
@@ -92,15 +94,24 @@ export function prependToPages<T>(qc: QueryClient, prefix: QueryKey, row: T) {
   updatePages<T>(qc, prefix, (page) => ({ ...page, items: [row, ...page.items], total: page.total + 1 }));
 }
 
-export function patchInPages<T extends { id: number }>(qc: QueryClient, prefix: QueryKey, id: number, patch: Partial<T>) {
+export function patchInPages<T extends { id: number }>(
+  qc: QueryClient,
+  prefix: QueryKey,
+  id: number,
+  patch: Partial<T>,
+) {
   updatePages<T>(qc, prefix, (page) =>
-    page.items.some((r) => r.id === id) ? { ...page, items: page.items.map((r) => (r.id === id ? { ...r, ...patch } : r)) } : page,
+    page.items.some((r) => r.id === id)
+      ? { ...page, items: page.items.map((r) => (r.id === id ? { ...r, ...patch } : r)) }
+      : page,
   );
 }
 
 export function removeFromPages<T extends { id: number }>(qc: QueryClient, prefix: QueryKey, id: number) {
   updatePages<T>(qc, prefix, (page) =>
-    page.items.some((r) => r.id === id) ? { ...page, items: page.items.filter((r) => r.id !== id), total: page.total - 1 } : page,
+    page.items.some((r) => r.id === id)
+      ? { ...page, items: page.items.filter((r) => r.id !== id), total: page.total - 1 }
+      : page,
   );
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
@@ -63,9 +63,8 @@ export function DealForm({ open, onOpenChange, deal, stage = 'new', organization
     resolver: zodResolver(dealSchema({ requireOrganization })),
     defaultValues: startValues(deal, stage, organization),
   });
-  const { register, handleSubmit, reset, control, setValue, getValues, formState, watch } = form;
+  const { register, handleSubmit, reset, control, setValue, getValues, formState } = form;
   const errors = formState.errors;
-  const organizationId = watch('organization_id');
   const qc = useQueryClient();
 
   useFillOnOpen(open, () => {
@@ -86,7 +85,10 @@ export function DealForm({ open, onOpenChange, deal, stage = 'new', organization
     setContact(null);
     setValue('contact_id', null, { shouldDirty: true });
     if (!next) return;
-    qc.fetchQuery({ queryKey: keys.contact(kept.id), queryFn: () => api.get<ContactDetail>(`/contacts/${kept.id}`) }).then(
+    qc.fetchQuery({
+      queryKey: keys.contact(kept.id),
+      queryFn: () => api.get<ContactDetail>(`/contacts/${kept.id}`),
+    }).then(
       (found) => {
         const unchanged = getValues('organization_id') === next.id && getValues('contact_id') === null;
         if (found.organization_id === next.id && unchanged) {
@@ -103,7 +105,8 @@ export function DealForm({ open, onOpenChange, deal, stage = 'new', organization
   const changeStage = (next: Stage) => {
     setValue('stage', next, { shouldDirty: true });
     setValue('probability', String(STAGE[next].probability), { shouldDirty: true });
-    if (isClosed(next)) setValue('close_date', todayISO(), { shouldDirty: true, shouldValidate: formState.isSubmitted });
+    if (isClosed(next))
+      setValue('close_date', todayISO(), { shouldDirty: true, shouldValidate: formState.isSubmitted });
   };
 
   const submit = handleSubmit((values) => {
@@ -116,69 +119,26 @@ export function DealForm({ open, onOpenChange, deal, stage = 'new', organization
   });
 
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title={deal ? 'Edit deal' : 'Add deal'} dirty={formState.isDirty} onSubmit={submit}>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={deal ? 'Edit deal' : 'Add deal'}
+      dirty={formState.isDirty}
+      onSubmit={submit}
+    >
       <div className={s.grid}>
         <Field label="Name" htmlFor="deal-name" required error={errors.name?.message} wide>
-          <input className={s.input} autoComplete="off" aria-required="true" {...described('deal-name', errors.name?.message)} {...register('name')} />
-        </Field>
-        <Field label="Organization" htmlFor="deal-organization" required={requireOrganization} error={errors.organization_id?.message}>
-          <Controller
-            control={control}
-            name="organization_id"
-            render={({ field }) => (
-              <OrganizationPicker
-                id="deal-organization"
-                value={org}
-                placeholder={requireOrganization ? 'Choose an organization' : 'No organization'}
-                invalid={!!errors.organization_id}
-                describedBy={errors.organization_id ? 'deal-organization-error' : undefined}
-                onChange={(ref) => {
-                  field.onChange(ref?.id ?? null);
-                  changeOrganization(ref);
-                }}
-              />
-            )}
+          <input
+            className={s.input}
+            autoComplete="off"
+            aria-required="true"
+            {...described('deal-name', errors.name?.message)}
+            {...register('name')}
           />
         </Field>
-        <Field
-          label="Main contact"
-          htmlFor="deal-contact"
-          error={errors.contact_id?.message}
-          hint={organizationId === null ? 'Choose an organization first.' : undefined}
-        >
-          <Controller
-            control={control}
-            name="contact_id"
-            render={({ field }) => (
-              <ContactPicker
-                id="deal-contact"
-                organizationId={organizationId}
-                value={contact}
-                placeholder="No main contact"
-                clearLabel="No main contact"
-                onChange={(ref) => {
-                  setContact(ref);
-                  field.onChange(ref?.id ?? null);
-                }}
-              />
-            )}
-          />
-        </Field>
-        <Field label="Stage" htmlFor="deal-stage">
-          <Controller
-            control={control}
-            name="stage"
-            render={({ field }) => (
-              <select className={s.select} id="deal-stage" value={field.value} onChange={(e) => changeStage(e.target.value as Stage)}>
-                {STAGES.map((st) => (
-                  <option key={st} value={st}>
-                    {STAGE[st].name}
-                  </option>
-                ))}
-              </select>
-            )}
-          />
-        </Field>
+        <OrganizationField control={control} value={org} required={requireOrganization} onChange={changeOrganization} />
+        <MainContactField control={control} value={contact} onChange={setContact} />
+        <StageField control={control} onChange={changeStage} />
         <Field label="Value" htmlFor="deal-value" required error={errors.value?.message}>
           <div className={s.adorned}>
             <span className={s.adornment} aria-hidden="true">
@@ -209,9 +169,109 @@ export function DealForm({ open, onOpenChange, deal, stage = 'new', organization
           </div>
         </Field>
         <Field label="Close date" htmlFor="deal-close" error={errors.close_date?.message}>
-          <input className={s.input} type="date" {...described('deal-close', errors.close_date?.message)} {...register('close_date')} />
+          <input
+            className={s.input}
+            type="date"
+            {...described('deal-close', errors.close_date?.message)}
+            {...register('close_date')}
+          />
         </Field>
       </div>
     </FormDialog>
+  );
+}
+
+type DealControl = Control<DealFormValues, unknown, DealFormOutput>;
+
+type OrganizationFieldProps = {
+  control: DealControl;
+  value: Ref | null;
+  required: boolean;
+  onChange: (organization: Ref | null) => void;
+};
+
+function OrganizationField({ control, value, required, onChange }: OrganizationFieldProps) {
+  return (
+    <Controller
+      control={control}
+      name="organization_id"
+      render={({ field, fieldState }) => (
+        <Field label="Organization" htmlFor="deal-organization" required={required} error={fieldState.error?.message}>
+          <OrganizationPicker
+            id="deal-organization"
+            value={value}
+            placeholder={required ? 'Choose an organization' : 'No organization'}
+            invalid={fieldState.invalid}
+            describedBy={fieldState.invalid ? 'deal-organization-error' : undefined}
+            onChange={(ref) => {
+              field.onChange(ref?.id ?? null);
+              onChange(ref);
+            }}
+          />
+        </Field>
+      )}
+    />
+  );
+}
+
+type MainContactFieldProps = {
+  control: DealControl;
+  value: Ref | null;
+  onChange: (contact: Ref | null) => void;
+};
+
+/** The main contact is chosen from the chosen organization's contacts, so it waits for one (FM4). */
+function MainContactField({ control, value, onChange }: MainContactFieldProps) {
+  const organizationId = useWatch({ control, name: 'organization_id' });
+  return (
+    <Controller
+      control={control}
+      name="contact_id"
+      render={({ field, fieldState }) => (
+        <Field
+          label="Main contact"
+          htmlFor="deal-contact"
+          error={fieldState.error?.message}
+          hint={organizationId === null ? 'Choose an organization first.' : undefined}
+        >
+          <ContactPicker
+            id="deal-contact"
+            organizationId={organizationId}
+            value={value}
+            placeholder="No main contact"
+            clearLabel="No main contact"
+            onChange={(ref) => {
+              onChange(ref);
+              field.onChange(ref?.id ?? null);
+            }}
+          />
+        </Field>
+      )}
+    />
+  );
+}
+
+function StageField({ control, onChange }: { control: DealControl; onChange: (stage: Stage) => void }) {
+  return (
+    <Field label="Stage" htmlFor="deal-stage">
+      <Controller
+        control={control}
+        name="stage"
+        render={({ field }) => (
+          <select
+            className={s.select}
+            id="deal-stage"
+            value={field.value}
+            onChange={(e) => onChange(e.target.value as Stage)}
+          >
+            {STAGES.map((st) => (
+              <option key={st} value={st}>
+                {STAGE[st].name}
+              </option>
+            ))}
+          </select>
+        )}
+      />
+    </Field>
   );
 }

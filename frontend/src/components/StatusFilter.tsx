@@ -7,7 +7,10 @@ type Props = { value: string; counts: StatusCounts | undefined; onChange: (statu
 
 /** All, Lead, Qualified and Customer, each with its count for the current search (TB6). */
 export function StatusFilter({ value, counts, onChange }: Props) {
-  const options = [{ key: '', name: 'All', n: counts?.all }, ...STATUSES.map((st) => ({ key: st, name: STATUS[st].name, n: counts?.[st] }))];
+  const options = [
+    { key: '', name: 'All', n: counts?.all },
+    ...STATUSES.map((st) => ({ key: st, name: STATUS[st].name, n: counts?.[st] })),
+  ];
   return (
     <div className={s.filter} role="radiogroup" aria-label="Status">
       {options.map((option) => (
@@ -19,7 +22,13 @@ export function StatusFilter({ value, counts, onChange }: Props) {
           className={s.filterOption}
           onClick={() => onChange(option.key)}
         >
-          {option.key && <i className={s.filterDot} style={{ background: STATUS[option.key as keyof typeof STATUS].color }} aria-hidden="true" />}
+          {option.key && (
+            <i
+              className={s.filterDot}
+              style={{ background: STATUS[option.key as keyof typeof STATUS].color }}
+              aria-hidden="true"
+            />
+          )}
           {option.name}
           <span className={s.filterCount}>{option.n === undefined ? '' : count(option.n)}</span>
         </button>

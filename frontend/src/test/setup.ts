@@ -1,8 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterEach } from 'vitest';
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // Sonner keeps its messages in a store of its own, which outlives the page that showed them.
+  toast.dismiss();
+});
 
 // jsdom has no matchMedia or ResizeObserver; Radix and the rail use them.
 if (!window.matchMedia) {
@@ -27,3 +32,5 @@ if (!('ResizeObserver' in window)) {
 }
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
 if (!Element.prototype.hasPointerCapture) Element.prototype.hasPointerCapture = () => false;
+// Sonner captures the pointer when a message is pressed, such as its Undo button.
+if (!Element.prototype.setPointerCapture) Element.prototype.setPointerCapture = () => {};

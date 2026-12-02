@@ -10,7 +10,11 @@ export function RecentActivity({ entries }: { entries: Entry[] }) {
   return (
     <Panel title="Recent activity" aside="Newest first">
       {entries.length === 0 ? (
-        <EmptyState compact title="No activity yet" body="Notes, calls, emails and stage changes show here as they happen." />
+        <EmptyState
+          compact
+          title="No activity yet"
+          body="Notes, calls, emails and stage changes show here as they happen."
+        />
       ) : (
         <ol className={s.acts}>
           {entries.map((entry) => (

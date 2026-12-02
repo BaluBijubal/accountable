@@ -3,10 +3,9 @@
 from datetime import date, datetime, timedelta
 
 import pytest
-from sqlalchemy import update
-
 from accountable.db import deals, transaction
 from conftest import NOW
+from sqlalchemy import update
 
 
 @pytest.fixture
@@ -115,7 +114,7 @@ def test_recent_activity_is_the_10_latest_up_to_now(client, make_contact, log_ac
 
 
 def test_a_win_shows_this_month(client, data):
-    ids, _, maya = data
+    ids, _, _ = data
     client.post(f"/api/deals/{ids['d4']}/move", json={"stage": "won", "after_id": None})
     d = dashboard(client)
     assert d["won_this_month"] == {"count": 2, "revenue": 58_500}

@@ -145,8 +145,18 @@ class Generator:
         value = self.rng.triangular(low, high, low + (high - low) * 0.25)
         return int(round(value / 500) * 500)
 
-    def log(self, *, kind: str, type_: str, description: str, at: datetime, deal_id=None, contact_id=None,
-            follow_up: date | None = None, done: bool = False) -> None:
+    def log(
+        self,
+        *,
+        kind: str,
+        type_: str,
+        description: str,
+        at: datetime,
+        deal_id=None,
+        contact_id=None,
+        follow_up: date | None = None,
+        done: bool = False,
+    ) -> None:
         self.activities.append(
             {
                 "id": len(self.activities) + 1,
@@ -302,14 +312,16 @@ class Generator:
 
     def make_deals(self) -> None:
         today = self.today
-        # (final stage, the day it closed or will close)
-        specs: list[tuple[str, date | None]] = [("won", d) for d in self.win_dates()]
-        specs += [("lost", d) for d in self.lost_dates()]
-        specs += self.open_plan()
+        yesterday = today - timedelta(days=1)
+        # (final stage, the day it closed or will close, the last day of its history:
+        # the day it closed, or yesterday for an open deal)
+        specs: list[tuple[str, date | None, date]] = [("won", d, d) for d in self.win_dates()]
+        specs += [("lost", d, d) for d in self.lost_dates()]
+        specs += [(stage, close, yesterday) for stage, close in self.open_plan()]
         self.rng.shuffle(specs)
 
         used_names: set[str] = set()
-        for i, (stage, close) in enumerate(specs):
+        for i, (stage, close, end) in enumerate(specs):
             deal_id = i + 1
             org = self.rng.choice(self.orgs)
             people = self.org_contacts.get(org["id"], [])
@@ -319,22 +331,21 @@ class Generator:
             # The history: when it was created and each stage it passed through, with dates.
             if stage == "won":
                 stages = self.path(self.start_stage("proposal"), "negotiation") + ["won"]
-                end = close
                 created_day = end - timedelta(days=self.rng.randint(20, 140))
             elif stage == "lost":
                 start = self.start_stage("qualified")
                 last_open = self.rng.choice(PROGRESS[PROGRESS.index(start) : 4])
                 stages = self.path(start, last_open) + ["lost"]
-                end = close
                 created_day = end - timedelta(days=self.rng.randint(15, 120))
             else:
                 stages = self.path(self.start_stage(stage), stage)
-                end = today - timedelta(days=1)
                 created_day = today - timedelta(days=self.rng.randint(8, 160))
 
             moves = len(stages) - 1
             if stage in ("won", "lost"):
-                middle_days = sorted(self.day_between(created_day + timedelta(days=1), end - timedelta(days=1)) for _ in range(moves - 1))
+                middle_days = sorted(
+                    self.day_between(created_day + timedelta(days=1), end - timedelta(days=1)) for _ in range(moves - 1)
+                )
                 move_days = middle_days + [end]
             else:
                 move_days = sorted(self.day_between(created_day + timedelta(days=1), end) for _ in range(moves))

@@ -110,7 +110,13 @@ describe('close dates', () => {
 });
 
 describe('activities', () => {
-  const activity = { type: 'call' as const, description: 'Called', occurred_at: '2026-12-01T10:00', follow_up_date: '', done: false };
+  const activity = {
+    type: 'call' as const,
+    description: 'Called',
+    occurred_at: '2026-12-01T10:00',
+    follow_up_date: '',
+    done: false,
+  };
 
   it('needs a description and a time', () => {
     expect(errors(activitySchema.safeParse({ ...activity, description: '  ', occurred_at: '' }))).toEqual({

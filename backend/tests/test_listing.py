@@ -46,7 +46,9 @@ def test_organization_search(client, orgs, q, expected):
 
 def test_contact_search_covers_every_listed_field(client, make_org, make_contact):
     org = make_org("Brightwater Clinics")
-    make_contact("Maya Chen", organization_id=org, email="maya@bw.com", phone="(415) 555-0101", job_title="Operations Director")
+    make_contact(
+        "Maya Chen", organization_id=org, email="maya@bw.com", phone="(415) 555-0101", job_title="Operations Director"
+    )
     make_contact("Owen Park", email="owen@park.com", phone="(206) 555-0199", job_title="Owner")
     for q, expected in [
         ("maya", ["Maya Chen"]),
@@ -227,8 +229,15 @@ def test_contact_rows_include_their_organization(client, make_org, make_contact)
 def test_deal_rows_include_organization_contact_expected_and_late(client, make_org, make_contact, make_deal):
     org = make_org("Brightwater Clinics")
     maya = make_contact("Maya Chen", organization_id=org)
-    make_deal("Late one", organization_id=org, contact_id=maya, stage="proposal", value=12_345, probability=25,
-              close_date=date(2026, 11, 30))
+    make_deal(
+        "Late one",
+        organization_id=org,
+        contact_id=maya,
+        stage="proposal",
+        value=12_345,
+        probability=25,
+        close_date=date(2026, 11, 30),
+    )
     row = get(client, "/api/deals").json()["items"][0]
     assert row["organization"] == {"id": org, "name": "Brightwater Clinics"}
     assert row["contact"] == {"id": maya, "name": "Maya Chen"}
@@ -246,7 +255,9 @@ def test_options_for_the_pickers(client, make_org, make_contact):
     reply = get(client, "/api/organizations/options", q="bright").json()
     assert [o["name"] for o in reply] == ["Brightwater Clinics", "Albright Foods"]  # starts-with first
     assert len(get(client, "/api/organizations/options").json()) == 20
-    assert [o["name"] for o in get(client, "/api/contacts/options", q="chen", organization_id=bright).json()] == ["Maya Chen"]
+    assert [o["name"] for o in get(client, "/api/contacts/options", q="chen", organization_id=bright).json()] == [
+        "Maya Chen"
+    ]
 
 
 def test_industries_lists_the_ones_in_use(client, make_org):

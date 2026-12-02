@@ -3,7 +3,16 @@ import { say } from '../components/Messages';
 import { api, query } from './client';
 import { keys, type TableParams } from './keys';
 import { patchInPages, prependToPages, removeFromPages, temporaryId, useInstantMutation } from './mutations';
-import type { Contact, ContactCreate, ContactDetail, ContactImpact, ContactPage, ContactUpdate, Option, Ref } from './types';
+import type {
+  Contact,
+  ContactCreate,
+  ContactDetail,
+  ContactImpact,
+  ContactPage,
+  ContactUpdate,
+  Option,
+  Ref,
+} from './types';
 
 export function useContactList(params: TableParams) {
   return useQuery({
@@ -52,7 +61,11 @@ export function useAddContact({ quiet = false }: { quiet?: boolean } = {}) {
       prependToPages(qc, ['contacts', 'list'], row);
     },
     onSuccess: (contact) => {
-      if (!quiet) say({ title: 'Contact added.', detail: contact.name }, { link: { to: `/contacts/${contact.id}`, label: 'Open' } });
+      if (!quiet)
+        say(
+          { title: 'Contact added.', detail: contact.name },
+          { link: { to: `/contacts/${contact.id}`, label: 'Open' } },
+        );
     },
   });
 }

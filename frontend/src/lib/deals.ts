@@ -54,7 +54,13 @@ function insertAfter(cards: PipelineCard[], card: PipelineCard, afterId: number 
  * stage's usual probability, and Won or Lost sets today as the close date (ST1, ST2). A move
  * within a column only reorders it. Every column's and the board's figures follow.
  */
-export function applyMove(pipeline: Pipeline, dealId: number, toStage: Stage, afterId: number | null, todayISO: string): Pipeline {
+export function applyMove(
+  pipeline: Pipeline,
+  dealId: number,
+  toStage: Stage,
+  afterId: number | null,
+  todayISO: string,
+): Pipeline {
   const from = pipeline.columns.find((c) => c.cards.some((card) => card.id === dealId));
   if (!from) return pipeline;
   const card = from.cards.find((c) => c.id === dealId)!;

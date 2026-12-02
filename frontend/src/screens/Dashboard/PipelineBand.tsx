@@ -15,7 +15,10 @@ export function PipelineBand({ open }: { open: Dashboard['open'] }) {
       <div className={s.band} role="group" aria-label="The open pipeline by stage">
         {parts.length === 0 && <span className={s.bandEmpty} />}
         {parts.map((p) => (
-          <Tooltip key={p.stage} label={`${STAGE[p.stage].name}: ${money(p.value)} in ${plural(p.count, 'deal', 'deals')}`}>
+          <Tooltip
+            key={p.stage}
+            label={`${STAGE[p.stage].name}: ${money(p.value)} in ${plural(p.count, 'deal', 'deals')}`}
+          >
             <span
               className={s.bandPart}
               style={{ flexGrow: p.value, background: STAGE[p.stage].color }}

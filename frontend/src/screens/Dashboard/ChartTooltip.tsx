@@ -42,7 +42,9 @@ export const MONTH_TICK = { fill: '#52717C', fontSize: 12, fontFamily: 'Instrume
 
 /** Round axis steps: 3 steps for money (0, $50K, $100K, $150K), whole numbers for counts. */
 export function moneyTicks(max: number): number[] {
-  const steps = [1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000];
+  const steps = [
+    1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000,
+  ];
   const step = steps.find((s) => s * 3 >= max) ?? Math.ceil(max / 3);
   return [0, step, step * 2, step * 3];
 }

@@ -1,11 +1,10 @@
 """The database itself enforces its rules: CHECKs, foreign keys, unlinking and cascades."""
 
 import pytest
-from sqlalchemy import delete, insert, text
-from sqlalchemy.exc import IntegrityError
-
 from accountable.db import activities, contacts, deals, organizations, transaction
 from conftest import NOW
+from sqlalchemy import delete, insert, text
+from sqlalchemy.exc import IntegrityError
 
 
 def test_foreign_keys_and_wal_are_on(engine):
@@ -56,39 +55,33 @@ def activity_row(**values):
     ids=["bad stage", "negative value", "probability 101", "probability -1", "furthest stage lost"],
 )
 def test_checks_refuse_a_bad_deal(engine, values):
-    with pytest.raises(IntegrityError):
-        with transaction(engine) as c:
-            c.execute(insert(deals).values(**deal_row(**values)))
+    with pytest.raises(IntegrityError), transaction(engine) as c:
+        c.execute(insert(deals).values(**deal_row(**values)))
 
 
 def test_checks_refuse_a_bad_status_type_and_kind(engine, make_contact):
-    with pytest.raises(IntegrityError):
-        with transaction(engine) as c:
-            c.execute(insert(contacts).values(name="X", status="vip", created_at=NOW, updated_at=NOW))
+    with pytest.raises(IntegrityError), transaction(engine) as c:
+        c.execute(insert(contacts).values(name="X", status="vip", created_at=NOW, updated_at=NOW))
     contact_id = make_contact()
     for bad in ({"type": "meeting"}, {"kind": "system"}):
-        with pytest.raises(IntegrityError):
-            with transaction(engine) as c:
-                c.execute(insert(activities).values(**activity_row(contact_id=contact_id, **bad)))
+        with pytest.raises(IntegrityError), transaction(engine) as c:
+            c.execute(insert(activities).values(**activity_row(contact_id=contact_id, **bad)))
 
 
 def test_an_activity_needs_exactly_one_of_contact_and_deal(engine, make_contact, make_deal):
     contact_id, deal_id = make_contact(), make_deal()
-    with pytest.raises(IntegrityError):
-        with transaction(engine) as c:
-            c.execute(insert(activities).values(**activity_row(contact_id=contact_id, deal_id=deal_id)))
-    with pytest.raises(IntegrityError):
-        with transaction(engine) as c:
-            c.execute(insert(activities).values(**activity_row()))
+    with pytest.raises(IntegrityError), transaction(engine) as c:
+        c.execute(insert(activities).values(**activity_row(contact_id=contact_id, deal_id=deal_id)))
+    with pytest.raises(IntegrityError), transaction(engine) as c:
+        c.execute(insert(activities).values(**activity_row()))
     with transaction(engine) as c:
         c.execute(insert(activities).values(**activity_row(contact_id=contact_id)))
         c.execute(insert(activities).values(**activity_row(deal_id=deal_id)))
 
 
 def test_a_link_to_a_missing_record_is_refused(engine):
-    with pytest.raises(IntegrityError):
-        with transaction(engine) as c:
-            c.execute(insert(contacts).values(name="X", organization_id=999, created_at=NOW, updated_at=NOW))
+    with pytest.raises(IntegrityError), transaction(engine) as c:
+        c.execute(insert(contacts).values(name="X", organization_id=999, created_at=NOW, updated_at=NOW))
 
 
 def test_the_database_does_the_unlinking_and_deleting(engine, make_org, make_contact, make_deal, log_activity, read):

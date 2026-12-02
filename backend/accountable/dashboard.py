@@ -5,6 +5,7 @@ not with SQLite's date functions, so the same queries run on Postgres.
 """
 
 from datetime import datetime, time, timedelta
+from itertools import pairwise
 from typing import Any
 
 from sqlalchemy import Connection, and_, func, select
@@ -26,8 +27,10 @@ def share(value: int, before: int) -> int | None:
 
 
 def open_pipeline(conn: Connection) -> dict[str, Any]:
-    rows = conn.execute(select(deals.c.stage, deals.c.value, deals.c.probability).where(deals.c.stage.in_(OPEN_STAGES))).all()
-    by_stage = {stage: {"stage": stage, "count": 0, "value": 0} for stage in OPEN_STAGES}
+    rows = conn.execute(
+        select(deals.c.stage, deals.c.value, deals.c.probability).where(deals.c.stage.in_(OPEN_STAGES))
+    ).all()
+    by_stage: dict[str, dict[str, Any]] = {stage: {"stage": stage, "count": 0, "value": 0} for stage in OPEN_STAGES}
     expected = 0
     for stage, value, probability in rows:
         by_stage[stage]["count"] += 1
@@ -75,7 +78,7 @@ def funnel(conn: Connection) -> list[dict[str, Any]]:
         value += stage_value
         out.append({"stage": stage, "count": count, "value": value, "share": None})
     out.reverse()
-    for before, step in zip(out, out[1:]):
+    for before, step in pairwise(out):
         step["share"] = share(step["value"], before["value"])
     return out
 
@@ -92,7 +95,12 @@ def follow_ups(conn: Connection) -> dict[str, list[dict[str, Any]]]:
     def rows(query) -> list[dict[str, Any]]:
         query = query.order_by(activities.c.follow_up_date, activities.c.occurred_at, activities.c.id)
         return [
-            {"id": r["id"], "description": r["description"], "follow_up_date": r["follow_up_date"], "record": record_of(r)}
+            {
+                "id": r["id"],
+                "description": r["description"],
+                "follow_up_date": r["follow_up_date"],
+                "record": record_of(r),
+            }
             for r in conn.execute(query).mappings()
         ]
 

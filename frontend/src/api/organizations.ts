@@ -64,7 +64,11 @@ export function useAddOrganization({ quiet = false }: { quiet?: boolean } = {}) 
       prependToPages(qc, ['organizations', 'list'], row);
     },
     onSuccess: (org) => {
-      if (!quiet) say({ title: 'Organization added.', detail: org.name }, { link: { to: `/organizations/${org.id}`, label: 'Open' } });
+      if (!quiet)
+        say(
+          { title: 'Organization added.', detail: org.name },
+          { link: { to: `/organizations/${org.id}`, label: 'Open' } },
+        );
     },
   });
 }
@@ -76,7 +80,9 @@ export function useEditOrganization() {
     what: 'save the organization',
     apply: (qc, { id, body }) => {
       patchInPages<OrganizationRow>(qc, ['organizations', 'list'], id, body as Partial<OrganizationRow>);
-      qc.setQueryData<OrganizationDetail>(keys.organization(id), (org) => (org ? { ...org, ...body } as OrganizationDetail : org));
+      qc.setQueryData<OrganizationDetail>(keys.organization(id), (org) =>
+        org ? ({ ...org, ...body } as OrganizationDetail) : org,
+      );
     },
     onSuccess: () => say({ title: 'Organization saved.' }),
   });

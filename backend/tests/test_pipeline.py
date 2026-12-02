@@ -14,7 +14,14 @@ def column(data, stage):
 
 
 def test_six_columns_in_order(client):
-    assert [c["stage"] for c in board(client)["columns"]] == ["new", "qualified", "proposal", "negotiation", "won", "lost"]
+    assert [c["stage"] for c in board(client)["columns"]] == [
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+    ]
 
 
 def test_the_open_columns_hold_every_open_deal(client, make_deal):
@@ -45,7 +52,11 @@ def test_the_figures(client, make_deal):
     new = column(data, "new")
     assert (new["count"], new["value"], new["expected"]) == (2, 10_002, 1_001)
     assert column(data, "qualified") | {"cards": None} == {
-        "stage": "qualified", "count": 0, "value": 0, "expected": 0, "cards": None
+        "stage": "qualified",
+        "count": 0,
+        "value": 0,
+        "expected": 0,
+        "cards": None,
     }
     won, lost = column(data, "won"), column(data, "lost")
     assert (won["count"], won["value"], won["expected"]) == (1, 50_000, None)
@@ -54,7 +65,9 @@ def test_the_figures(client, make_deal):
 
 def test_cards_carry_late_and_come_in_position_order(client, make_org, make_deal):
     org = make_org("Brightwater Clinics")
-    late = make_deal("Late", organization_id=org, stage="proposal", close_date=date(2026, 11, 30), value=72_000, probability=60)
+    late = make_deal(
+        "Late", organization_id=org, stage="proposal", close_date=date(2026, 11, 30), value=72_000, probability=60
+    )
     on_time = make_deal("Due today", stage="proposal", close_date=date(2026, 12, 1))
     undated = make_deal("Undated", stage="proposal")
     client.post(f"/api/deals/{late}/move", json={"stage": "proposal", "after_id": undated})

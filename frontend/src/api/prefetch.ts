@@ -18,15 +18,27 @@ export function prefetchSection(qc: QueryClient, to: string) {
       return qc.prefetchQuery({ queryKey: keys.pipeline, queryFn: () => api.get('/pipeline'), staleTime: FRESH });
     case '/organizations': {
       const p = table('organizations');
-      return qc.prefetchQuery({ queryKey: keys.organizationList(p), queryFn: () => api.get(`/organizations${query(p)}`), staleTime: FRESH });
+      return qc.prefetchQuery({
+        queryKey: keys.organizationList(p),
+        queryFn: () => api.get(`/organizations${query(p)}`),
+        staleTime: FRESH,
+      });
     }
     case '/contacts': {
       const p = table('contacts');
-      return qc.prefetchQuery({ queryKey: keys.contactList(p), queryFn: () => api.get(`/contacts${query(p)}`), staleTime: FRESH });
+      return qc.prefetchQuery({
+        queryKey: keys.contactList(p),
+        queryFn: () => api.get(`/contacts${query(p)}`),
+        staleTime: FRESH,
+      });
     }
     case '/deals': {
       const p = table('deals');
-      return qc.prefetchQuery({ queryKey: keys.dealList(p), queryFn: () => api.get(`/deals${query(p)}`), staleTime: FRESH });
+      return qc.prefetchQuery({
+        queryKey: keys.dealList(p),
+        queryFn: () => api.get(`/deals${query(p)}`),
+        staleTime: FRESH,
+      });
     }
   }
 }

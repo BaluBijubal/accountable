@@ -16,7 +16,9 @@ def test_logging_needs_a_description_and_starts_at_now(client, make_deal, read):
     assert errors(client.post("/api/activities", json={"deal_id": deal, "description": "   "})) == {
         "description": "Enter a description"
     }
-    reply = client.post("/api/activities", json={"deal_id": deal, "description": "Called about pricing", "type": "call"})
+    reply = client.post(
+        "/api/activities", json={"deal_id": deal, "description": "Called about pricing", "type": "call"}
+    )
     assert reply.status_code == 201
     body = reply.json()
     assert body["occurred_at"] == NOW.isoformat()
@@ -83,7 +85,11 @@ def test_an_edited_automatic_entry_keeps_its_kind(client, make_deal, log_activit
     )
     assert reply.status_code == 200
     body = reply.json()
-    assert (body["kind"], body["type"], body["description"]) == ("stage_change", "call", "Moved to Negotiation after the demo")
+    assert (body["kind"], body["type"], body["description"]) == (
+        "stage_change",
+        "call",
+        "Moved to Negotiation after the demo",
+    )
 
 
 def test_edits_and_deletes(client, make_contact, log_activity, read):
@@ -94,7 +100,11 @@ def test_edits_and_deletes(client, make_contact, log_activity, read):
     )
     assert reply.status_code == 200
     saved = read.activities()[0]
-    assert (saved["description"], saved["occurred_at"], saved["type"]) == ("Second", datetime(2026, 11, 30, 9, 15), "email")
+    assert (saved["description"], saved["occurred_at"], saved["type"]) == (
+        "Second",
+        datetime(2026, 11, 30, 9, 15),
+        "email",
+    )
     assert errors(client.patch(f"/api/activities/{entry}", json={"description": ""})) == {
         "description": "Enter a description"
     }

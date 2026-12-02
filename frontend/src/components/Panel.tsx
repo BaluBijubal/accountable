@@ -13,7 +13,11 @@ export function Panel({ title, aside, as: Tag = 'section', className, children, 
   // A titled panel is a named region, so screen readers can jump to it by its title.
   const titleId = useId();
   return (
-    <Tag className={className ? `${s.panel} ${className}` : s.panel} aria-labelledby={title ? titleId : undefined} {...props}>
+    <Tag
+      className={className ? `${s.panel} ${className}` : s.panel}
+      aria-labelledby={title ? titleId : undefined}
+      {...props}
+    >
       {(title || aside) && (
         <header className={s.head}>
           {title && (

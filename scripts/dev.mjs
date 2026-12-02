@@ -53,7 +53,7 @@ function run(command, args) {
   if (result.status !== 0) stop(`"${command} ${args.join(' ')}" failed. The messages above say why.`);
 }
 if (!existsSync(path.join(ROOT, 'node_modules'))) {
-  say('Installing the frontend\'s packages. This needs the internet once, and takes a minute or two.');
+  say("Installing the frontend's packages. This needs the internet once, and takes a minute or two.");
   run('npm', ['install']);
 }
 run('uv', ['sync', '--quiet']);
@@ -197,7 +197,7 @@ while (Date.now() < deadline && !stopping) {
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
 if (!ready) {
-  console.error('\nAccountable didn\'t start within 60 seconds. The [api] and [web] messages above say why.');
+  console.error("\nAccountable didn't start within 60 seconds. The [api] and [web] messages above say why.");
   shutDown(1);
 } else {
   say(`\nAccountable is running at ${APP_URL}`);
