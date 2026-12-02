@@ -11,6 +11,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "prepare": "lefthook install",
     "pretest": "node scripts/dev.mjs --install-only",
     "test": "node scripts/test.mjs",
     "precheck": "node scripts/dev.mjs --install-only",
@@ -29,6 +30,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.2.4",
     "prettier": "^3.10.1",
     "typescript-eslint": "^8.74.0"
   }

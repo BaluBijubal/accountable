@@ -39,4 +39,9 @@ The checks behind `npm run check`:
 - Types: tsc for the frontend and ty for the backend.
 - Secrets: gitleaks, a single program rather than a package. `scripts/gitleaks.mjs` downloads a pinned release from GitHub the first time, checks its SHA-256 and keeps it in `node_modules/.cache/`, so it needs the internet once, like the first install.
 
+Hooks run some of the checks without being asked:
+
+- Git hooks: lefthook, an npm package that `npm install` sets up through the `prepare` script. Before each commit it formats the staged files, then runs the lint rules, the type checks and gitleaks (`lefthook.yml`).
+- Claude Code hooks, in `.claude/settings.json` with their scripts in `.claude/hooks/`: one runs `npm run check:quick` when Claude finishes a turn, and one blocks any edit to `.env`.
+
 Windows and Chrome are the tested platform and browser. Nothing in the code is platform-specific, but Mac, Linux, Safari and Firefox are untested until someone tries them.

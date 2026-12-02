@@ -17,6 +17,7 @@ export default defineConfig([
     'community_contributions/',
     'docs/',
     'tmp/',
+    '.claude/worktrees/',
   ]),
   {
     files: ['**/*.{js,mjs,ts,tsx}'],
@@ -31,7 +32,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['scripts/**', 'e2e/**', '*.config.*', 'frontend/*.config.*'],
+    files: ['scripts/**', 'e2e/**', '.claude/hooks/**', '*.config.*', 'frontend/*.config.*'],
     languageOptions: { globals: globals.node },
   },
 ]);

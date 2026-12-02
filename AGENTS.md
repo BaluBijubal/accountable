@@ -39,6 +39,12 @@ No function may have a cyclomatic complexity over 15 (ESLint's `complexity` rule
 
 Fix what a check finds. Don't weaken a rule, skip a file or add a disable comment to get past it. If a rule doesn't suit this project, ask first.
 
+Hooks run some of the checks for you (`docs/spec.md` has the details):
+
+- Before each commit, a git hook (lefthook, `lefthook.yml`) formats the staged files, then runs the lint rules, the type checks and gitleaks. `npm install` installs it. Don't skip it with `--no-verify`.
+- When Claude Code finishes a turn, a hook runs `npm run check:quick` and sends Claude back once with anything that failed. It doesn't replace running `npm run check` yourself.
+- A Claude Code hook blocks every edit to `.env`. If `.env` needs a change, tell the user what to change.
+
 ## Testing
 
 `npm test` installs whatever is missing, then runs every test, in four parts:

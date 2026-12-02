@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Scans the repo for secrets with gitleaks: every commit in the history, then the files on disk.
-// The rules and what they allow, such as the git-ignored .env, are in .gitleaks.toml.
+// Scans the repo for secrets with gitleaks: every commit in the history, then the files on disk,
+// or with `--staged` only the changes staged for the next commit. The rules and what they allow,
+// such as the git-ignored .env, are in .gitleaks.toml.
 //
 // gitleaks is a single program, not an npm or Python package, so the first run downloads the
 // pinned release below from GitHub, checks it against its SHA-256 and keeps it in node_modules.
@@ -58,12 +59,20 @@ async function install() {
   if (unpacked.status !== 0 || !existsSync(PROGRAM)) stop(`Couldn't unpack ${file}.`);
 }
 
-function scan(mode) {
-  console.log(`gitleaks ${mode}: ${mode === 'git' ? 'every commit' : 'the files on disk'}`);
-  const args = [mode, '--config', '.gitleaks.toml', '--redact', '--no-banner', '--verbose', '.'];
-  return spawnSync(PROGRAM, args, { cwd: ROOT, stdio: 'inherit' }).status === 0;
+const SCANS = {
+  git: { what: 'every commit', args: ['git'] },
+  dir: { what: 'the files on disk', args: ['dir'] },
+  staged: { what: 'the staged changes', args: ['git', '--pre-commit', '--staged'] },
+};
+
+function scan(name) {
+  const { what, args } = SCANS[name];
+  console.log(`gitleaks: ${what}`);
+  const options = ['--config', '.gitleaks.toml', '--redact', '--no-banner', '--verbose', '.'];
+  return spawnSync(PROGRAM, [...args, ...options], { cwd: ROOT, stdio: 'inherit' }).status === 0;
 }
 
+// `--staged` scans only what's about to be committed, for the pre-commit hook in lefthook.yml.
 if (!existsSync(PROGRAM)) await install();
-const results = ['git', 'dir'].map(scan);
+const results = (process.argv.includes('--staged') ? ['staged'] : ['git', 'dir']).map(scan);
 if (results.includes(false)) process.exit(1);

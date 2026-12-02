@@ -1,0 +1,46 @@
+# Git hooks, run by lefthook (https://lefthook.dev). `npm install` installs them.
+#
+# Before each commit: format the staged files and stage the result, then check lint rules, types
+# and secrets. The tests are left to `npm run check`, so that a commit stays quick. A job whose
+# files aren't staged is skipped: committing only Python skips ESLint and tsc, for example.
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: prettier
+            glob: '*.{js,mjs,cjs,ts,tsx,json,css,html,md,yml,yaml}'
+            run: npx prettier --write --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
+            stage_fixed: true
+
+          - name: ruff format
+            glob: '*.py'
+            run: uv run ruff format --force-exclude {staged_files}
+            stage_fixed: true
+
+    - name: check
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: '*.{js,mjs,cjs,ts,tsx}'
+            run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+
+          - name: ruff check
+            glob: '*.py'
+            run: uv run ruff check --force-exclude {staged_files}
+
+          - name: tsc
+            root: 'frontend/'
+            glob: '*.{ts,tsx}'
+            run: npx tsc --noEmit
+
+          - name: ty
+            glob: '*.py'
+            run: uv run ty check
+
+          - name: gitleaks
+            run: node scripts/gitleaks.mjs --staged
