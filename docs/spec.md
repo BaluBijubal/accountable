@@ -366,7 +366,7 @@ Browser ── React app (Vite, localhost:5173)
 ```
 package.json            npm workspaces (frontend); scripts: dev, prepare, test, check, check:quick, format, seed, types
 scripts/dev.mjs         npm run dev: installs what's missing, starts both servers, opens the browser
-scripts/parts.mjs       the parts of npm test and npm run check, run in turn and summed up
+scripts/parts.mjs       the parts of npm test and npm run check, run in turn and summed up, and which runs are in progress
 scripts/test.mjs        npm test: the four parts of the tests
 scripts/check.mjs       npm run check: formatting, lint rules, types, secrets and the tests
 scripts/gitleaks.mjs    downloads the pinned gitleaks once, then scans the history and the files, or the staged changes
@@ -805,7 +805,7 @@ Where this file and the mockup differ, this file wins, and the mockup gets corre
 Three hooks run checks without being asked:
 
 - **Before each commit**, lefthook (`lefthook.yml`) formats the staged files with Prettier and ruff format and stages the result. Then it runs ESLint and ruff check on the staged files, tsc and ty, and gitleaks on the staged changes, and the commit fails if any of them fails. A check whose kind of file isn't staged is skipped, and the tests are left to `npm run check`, so a commit takes about 10 seconds. `npm install` installs the hook, through the `prepare` script.
-- **When Claude Code finishes a turn**, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If it fails, Claude is sent back with the failing parts' output, once: when Claude stops again, Claude Code marks the stop as a second one (`stop_hook_active`), and the hook lets it stop whatever the checks say, so it can't loop. The full output is kept in `node_modules/.cache/check-on-stop/`.
+- **When Claude Code finishes a turn**, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If it fails, Claude is sent back with the failing parts' output, once: when Claude stops again, Claude Code marks the stop as a second one (`stop_hook_active`), and the hook lets it stop whatever the checks say, so it can't loop. The full output is kept in `node_modules/.cache/check-on-stop/`. It never runs beside another run: while `npm test` or a check is running, such as an `npm run check` left in the background, it lets Claude stop and says it skipped, since two Vitest runs refuse to share the coverage folder and a second run would slow the end-to-end tests. Each run keeps a file named after its process id in `node_modules/.cache/check-runs/` while it lasts (`scripts/parts.mjs`), and the hook ignores one whose process has ended or that is over 30 minutes old.
 - **Before Claude Code changes a file**, `.claude/hooks/protect-env.mjs` blocks any edit to a file named `.env`: by the file tools, by the path they're given or the file it links to, and by a shell command that names `.env` and could write it, through a redirect or a command that writes, copies, moves or deletes files. The shell check is a pattern match on the command line, so it can't see a program that writes `.env` without naming it.
 
 ### CI

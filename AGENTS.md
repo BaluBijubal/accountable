@@ -21,6 +21,8 @@ Only read the current change's folder: the one named after the branch you're on 
 
 When a change adds to or alters what Accountable does, update `docs/spec.md` on the same branch, so it still describes the whole product when the change merges.
 
+When the build departs from the change's `plan.md`, such as a different approach or a file the plan doesn't list, correct `plan.md` then, as well as noting it in `docs/STATUS.md`. Before you call the build finished, read what the change wrote in `docs/spec.md` and in its `plan.md` against the code, sentence by sentence and not only the tables. The review has found them out of step with the code on every change so far.
+
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Checks
@@ -44,7 +46,7 @@ Fix what a check finds. Don't weaken a rule, skip a file or add a disable commen
 Hooks run some of the checks for you (`docs/spec.md` has the details):
 
 - Before each commit, a git hook (lefthook, `lefthook.yml`) formats the staged files, then runs the lint rules, the type checks and gitleaks. `npm install` installs it. Don't skip it with `--no-verify`.
-- When Claude Code finishes a turn, a hook runs `npm run check:quick` and sends Claude back once with anything that failed. It doesn't replace running `npm run check` yourself.
+- When Claude Code finishes a turn, a hook runs `npm run check:quick` and sends Claude back once with anything that failed. It doesn't replace running `npm run check` yourself. While `npm test` or a check is already running, such as one you left in the background, the hook skips, so read that run's summary when it ends.
 - A Claude Code hook blocks every edit to `.env`. If `.env` needs a change, tell the user what to change.
 
 On GitHub, every push to any branch runs gitleaks, then `npm run check`, on Linux (`.github/workflows/ci.yml`). A failed run keeps the Playwright report as an artifact.

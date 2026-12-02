@@ -4,11 +4,17 @@
 //
 // Once only: when Claude stops again after being sent back, Claude Code marks the stop with
 // `stop_hook_active`, and this lets it stop without running the checks, so it can't loop forever.
+//
+// Not beside another run: when `npm test` or a check is already running, such as an
+// `npm run check` Claude left in the background, this lets Claude stop without running the checks.
+// Two Vitest runs refuse to share the coverage folder, and a second run would slow the end-to-end
+// tests. The running check's own summary says what fails, and the next stop runs this again.
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runsInProgress } from '../../scripts/parts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LOG = path.join(ROOT, 'node_modules', '.cache', 'check-on-stop', 'check-quick.log');
@@ -16,6 +22,12 @@ const MAX_LINES = 120;
 
 const input = JSON.parse(readFileSync(0, 'utf8') || '{}');
 if (input.stop_hook_active) process.exit(0);
+
+const running = runsInProgress();
+if (running.length) {
+  console.log(JSON.stringify({ systemMessage: `Skipped npm run check:quick: ${running.join(' and ')} is running.` }));
+  process.exit(0);
+}
 
 const run = spawnSync('npm run check:quick 2>&1', {
   cwd: ROOT,

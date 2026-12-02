@@ -4,11 +4,18 @@
 // summary says which parts passed, and the exit code is 1 if any part failed.
 
 import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IS_WINDOWS = process.platform === 'win32';
+
+// While a run lasts, it keeps a file here named after its process id, so the Stop hook can see
+// that a check is already running. A killed run leaves its file behind, and Windows soon reuses
+// process ids, so a file older than any run is ignored.
+const RUNS = path.join(ROOT, 'node_modules', '.cache', 'check-runs');
+const STALE_AFTER_MS = 30 * 60 * 1000;
 
 /** Every test, with the unit tests' coverage, which must be at least 80%. */
 export const TEST_PARTS = [
@@ -49,8 +56,45 @@ function runPart(part) {
   return { name: part.name, passed: !run.error && run.status === 0, time: duration(Date.now() - started) };
 }
 
+function markRunning(command) {
+  mkdirSync(RUNS, { recursive: true });
+  const file = path.join(RUNS, String(process.pid));
+  writeFileSync(file, command);
+  process.on('exit', () => rmSync(file, { force: true }));
+}
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+/** The command a run's file names, or null once that run has ended. */
+function commandStillRunning(file) {
+  try {
+    const fresh = Date.now() - statSync(file).mtimeMs < STALE_AFTER_MS;
+    if (fresh && isAlive(Number(path.basename(file)))) return readFileSync(file, 'utf8');
+    rmSync(file, { force: true });
+  } catch {
+    // The run ended and took its file while this looked.
+  }
+  return null;
+}
+
+/** The commands running now, such as `npm run check`, by the files their runs keep. */
+export function runsInProgress() {
+  if (!existsSync(RUNS)) return [];
+  return readdirSync(RUNS)
+    .map((name) => commandStillRunning(path.join(RUNS, name)))
+    .filter((command) => command !== null);
+}
+
 /** Runs the parts in order, sums them up under `command`, and exits with 1 if any failed. */
 export function runParts(command, parts) {
+  markRunning(command);
   const results = parts.map(runPart);
   const width = Math.max(...results.map((r) => r.name.length));
   console.log('\n=== Summary ===\n');
