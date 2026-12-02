@@ -360,9 +360,10 @@ scripts/test.mjs        npm test: the four parts of the tests
 scripts/check.mjs       npm run check: formatting, lint rules, types, secrets and the tests
 scripts/gitleaks.mjs    downloads the pinned gitleaks once, then scans the history and the files, or the staged changes
 pyproject.toml, uv.lock, .python-version (3.12); also ruff, ty and coverage settings
-playwright.config.ts    the end-to-end tests' servers and browser
+playwright.config.ts    the end-to-end tests' servers, browser and reports
 eslint.config.mjs, .prettierrc.json, .prettierignore, .gitleaks.toml   the checks' settings
 lefthook.yml            the git pre-commit hook: formats the staged files, then lint rules, types and secrets
+.github/workflows/ci.yml  CI on GitHub: gitleaks, then npm run check, on every push
 .claude/settings.json   Claude Code's settings, with its two hooks:
   hooks/check-on-stop.mjs  runs npm run check:quick when Claude finishes a turn
   hooks/protect-env.mjs    blocks any edit to .env
@@ -717,7 +718,7 @@ Where this file and the mockup differ, this file wins, and the mockup gets corre
 
 | Check | What it holds the code to |
 |---|---|
-| Prettier | The formatting of the frontend, the end-to-end tests, the scripts and the hooks: single quotes, 120 characters a line. `.prettierignore` leaves out the two generated API files. |
+| Prettier | The formatting of the frontend, the end-to-end tests, the scripts, the hooks and the CI workflow: single quotes, 120 characters a line. `.prettierignore` leaves out the two generated API files. |
 | ESLint | The recommended rules of `@eslint/js`, `typescript-eslint`, React Hooks and `jsx-a11y` (accessibility). A warning fails too. |
 | ruff format, ruff check | The backend's formatting (120 characters a line) and ruff's default rules. |
 | Complexity | At most 15 per function: ESLint's `complexity` and ruff's C901. |
@@ -735,12 +736,22 @@ Three hooks run checks without being asked:
 - **When Claude Code finishes a turn**, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If it fails, Claude is sent back with the failing parts' output, once: when Claude stops again, Claude Code marks the stop as a second one (`stop_hook_active`), and the hook lets it stop whatever the checks say, so it can't loop. The full output is kept in `node_modules/.cache/check-on-stop/`.
 - **Before Claude Code changes a file**, `.claude/hooks/protect-env.mjs` blocks any edit to a file named `.env`: by the file tools, by the path they're given or the file it links to, and by a shell command that names `.env` and could write it, through a redirect or a command that writes, copies, moves or deletes files. The shell check is a pattern match on the command line, so it can't see a program that writes `.env` without naming it.
 
+### CI
+
+On GitHub, `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch, on GitHub's Ubuntu runner. It needs no secrets, and its token can only read the repo.
+
+1. It checks out every commit and runs `scripts/gitleaks.mjs` with the runner's own Node, so a leaked secret anywhere in the history or the files fails the run before anything is installed.
+2. It installs Node 26 and the latest uv. `astral-sh/setup-uv` has no major version tags, so the workflow names a release (`v10.4.1`).
+3. `npm ci` and `uv sync --locked` install the packages exactly as locked, and fail if `package-lock.json` or `uv.lock` is out of date.
+4. `npm run check` runs every check and test, with the Google Chrome that comes on the runner. It runs gitleaks again, which takes a few seconds.
+5. If the run fails, it uploads the Playwright report as an artifact named `playwright-report`. When `CI` is set, as it is on GitHub, Playwright writes an HTML report with each failed test's trace and screenshot, as well as its usual list.
+
 ## Security
 
 - The backend listens on 127.0.0.1 only, so nothing else on the network can reach the data. It also answers only requests addressed to `127.0.0.1` or `localhost` (Starlette's `TrustedHostMiddleware`), so a web page open in the same browser can't reach it by pointing a domain of its own at 127.0.0.1 (DNS rebinding).
 - SQLAlchemy Core binds every value, and there's no raw SQL. Pydantic checks every request, including the limits in FM10. Search escapes `%` and `_`, so they match literally.
 - React escapes all text. Website links open only if they start with `http://` or `https://`, with `rel="noopener noreferrer"`.
-- There are no secrets. `.env` stays git-ignored for later, and so does the whole `data/` folder, which holds every contact's details. Claude Code can't edit `.env` (see [Hooks](#hooks)), and gitleaks checks each commit before it's made.
+- There are no secrets. `.env` stays git-ignored for later, and so does the whole `data/` folder, which holds every contact's details. Claude Code can't edit `.env` (see [Hooks](#hooks)), gitleaks checks each commit before it's made, and on GitHub it scans the whole repo again on every push (see [CI](#ci)).
 
 ## Testing
 

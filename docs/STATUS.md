@@ -36,6 +36,8 @@ This runs every check, then every test: Prettier and ESLint on the frontend, ruf
 
 Before each commit, a git hook formats the staged files, then checks the lint rules, the types and secrets, in about 10 seconds; the commit fails if any of them fails. `npm install` installs it. In Claude Code, a hook runs `npm run check:quick` each time Claude finishes a turn, which adds a minute or two, and sends Claude back once to fix anything that failed. Another hook stops Claude from editing `.env`.
 
+On GitHub, every push to any branch runs gitleaks, then `npm run check`, on Linux. If the run fails, its page has the Playwright report to download, under Artifacts.
+
 After a change to the API, run `npm run types` to regenerate `frontend/openapi.json` and the frontend's types; `test_openapi.py` fails until you do.
 
 ### Reset the data
@@ -157,6 +159,12 @@ After these fixes, `npm test` passes every part: type check, Vitest 83, pytest 1
   - A Claude Code PreToolUse hook (`.claude/hooks/protect-env.mjs`) blocks any edit to `.env`. Tested with 35 cases piped into it: edits of `.env`, `frontend/.env`, `.ENV`, `.env.` and `.env::$DATA` by every file tool, and shell commands that redirect into, copy over, edit, move or delete `.env` in Bash and PowerShell, are blocked; `.env.example`, `process.env`, `$env:PATH`, reading commands and ordinary edits aren't. Then live: writing a throwaway `tmp/hook-test/.env` with Write, Bash and PowerShell was blocked each time before anything ran.
   - Prettier and ESLint now cover `.claude/hooks/` and `lefthook.yml`, and ESLint leaves out `.claude/worktrees/`, which holds other copies of the repo.
   - Fixed: the permission rules in `.claude/settings.json` were written with square brackets (`Read[./.env]`), which Claude Code ignores ("matches no known tool"), so Claude could read `.env`, and `npm test` and `git push` weren't treated as intended. They now use parentheses (`Read(./.env)`). Tested in a throwaway project: with brackets Claude read the file, and with parentheses the read was denied.
+- **CI added,** on the `harness` branch. `docs/spec.md` describes it under CI. `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch, on GitHub's Ubuntu runner, with no secrets.
+  - It checks out every commit and runs gitleaks first, so a leaked secret fails the run before anything else is installed.
+  - Then it installs Node 26 and the latest uv (`astral-sh/setup-uv@v10.4.1`), installs the packages exactly as locked (`npm ci`, `uv sync --locked`), and runs `npm run check` with the runner's Google Chrome.
+  - If the run fails, it uploads the Playwright report. When `CI` is set, Playwright now writes an HTML report as well as its list; local runs are unchanged. Prettier now covers `.github/`.
+  - Tested in three ways. A script parsed the workflow and checked the trigger, the one job, the order of the steps, that no secret is used, and that every input given to an action is one that action declares at that version. (actionlint was meant to check it too, but downloading it was blocked here.) A test made to fail, run with `CI=true`, left a report holding its trace and screenshot; without `CI`, there was no report. The workflow's steps then ran on Ubuntu (WSL) in a fresh clone. gitleaks downloaded its Linux build and passed, then failed on a commit with a made-up GitHub token. `npm ci` and `uv sync --locked` passed, so the lockfiles made on Windows work on Linux, and `npm run check:quick` passed every part.
+  - Not yet run: the workflow on GitHub itself, and the end-to-end tests on Linux (WSL has no Chrome, and installing it needs sudo). The first push runs both.
 
 ## Next
 

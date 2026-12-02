@@ -1,5 +1,5 @@
-# Prettier formats Accountable's own code: the frontend, the end-to-end tests, the scripts and the
-# hooks.
+# Prettier formats Accountable's own code: the frontend, the end-to-end tests, the scripts, the hooks
+# and the CI workflow.
 /*
 !/frontend/
 !/e2e/
@@ -7,6 +7,7 @@
 !/playwright.config.ts
 !/eslint.config.mjs
 !/lefthook.yml
+!/.github/
 !/.claude/
 /.claude/*
 !/.claude/hooks/

@@ -44,4 +44,6 @@ Hooks run some of the checks without being asked:
 - Git hooks: lefthook, an npm package that `npm install` sets up through the `prepare` script. Before each commit it formats the staged files, then runs the lint rules, the type checks and gitleaks (`lefthook.yml`).
 - Claude Code hooks, in `.claude/settings.json` with their scripts in `.claude/hooks/`: one runs `npm run check:quick` when Claude finishes a turn, and one blocks any edit to `.env`.
 
-Windows and Chrome are the tested platform and browser. Nothing in the code is platform-specific, but Mac, Linux, Safari and Firefox are untested until someone tries them.
+CI is GitHub Actions (`.github/workflows/ci.yml`). On every push to any branch it runs gitleaks, then `npm run check`, on GitHub's Ubuntu runner with the Google Chrome that comes on it.
+
+Windows and Chrome are the tested platform and browser. On Linux (Ubuntu), every check but the end-to-end tests has passed, and CI runs them all there. Nothing in the code is platform-specific, but Mac, Safari and Firefox are untested until someone tries them.
