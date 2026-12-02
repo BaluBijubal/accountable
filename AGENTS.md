@@ -21,6 +21,8 @@ Only read the current change's folder: the one named after the branch you're on 
 
 When a change adds to or alters what Accountable does, update `docs/spec.md` on the same branch, so it still describes the whole product when the change merges.
 
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
+
 ## Checks
 
 Run `npm run check` before you call any piece of work finished, and fix what fails. It installs whatever is missing, then runs every check:

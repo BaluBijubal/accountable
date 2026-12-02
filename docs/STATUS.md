@@ -165,6 +165,7 @@ After these fixes, `npm test` passes every part: type check, Vitest 83, pytest 1
   - If the run fails, it uploads the Playwright report. When `CI` is set, Playwright now writes an HTML report as well as its list; local runs are unchanged. Prettier now covers `.github/`.
   - Tested in three ways. A script parsed the workflow and checked the trigger, the one job, the order of the steps, that no secret is used, and that every input given to an action is one that action declares at that version. (actionlint was meant to check it too, but downloading it was blocked here.) A test made to fail, run with `CI=true`, left a report holding its trace and screenshot; without `CI`, there was no report. The workflow's steps then ran on Ubuntu (WSL) in a fresh clone. gitleaks downloaded its Linux build and passed, then failed on a commit with a made-up GitHub token. `npm ci` and `uv sync --locked` passed, so the lockfiles made on Windows work on Linux, and `npm run check:quick` passed every part.
   - Not yet run: the workflow on GitHub itself, and the end-to-end tests on Linux (WSL has no Chrome, and installing it needs sudo). The first push runs both.
+- **Harness improvement step added,** on the `harness` branch. No code changed. `docs/IMPROVE.md` says how to improve the harness from what went wrong on a change, and `AGENTS.md` says to follow it at Deploy, after the review fixes and before the merge.
 
 ## Next
 
