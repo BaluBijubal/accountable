@@ -133,6 +133,7 @@ After these fixes, `npm test` passes every part: type check, Vitest 83, pytest 1
   - `docs/spec.md` rewritten to describe the whole product as it stands today, and it's now the authority: the problem statement, who uses it, the five sections and four records, and the list of what isn't in Accountable yet came in from the intent. It also takes in what the build and the review changed or added: the industries endpoint, the error shapes, the limits on names, notes and values, the host check, columns that draw only the cards in view, the 200ms search wait, the breakpoint at 1200px, the extra color tokens, `npm run types`, `scripts/test.mjs` and what each test file covers. The requirement IDs and concern numbers are kept, since code and tests cite them.
   - `AGENTS.md` says to read `docs/spec.md` first, that each change has a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`, that only the current change's folder is read, and that a change updates the spec on its own branch.
   - `docs/REVIEW.md` flags any code that `docs/spec.md` doesn't describe, and points the plan check at the change's own `plan.md`.
+- **Coding standards added,** on the `harness` branch. No code changed. `docs/STANDARDS.md` holds the coding standards. `AGENTS.md` points to it, and `docs/REVIEW.md` has a pass that checks each change against it.
 
 ## Next
 

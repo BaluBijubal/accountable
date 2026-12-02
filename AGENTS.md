@@ -10,6 +10,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today: th
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: the review policy
+- `docs/STANDARDS.md`: the coding standards every change follows
 - `docs/changes/<branch name>/`: one folder for each change
 
 ## Changes
