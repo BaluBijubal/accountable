@@ -1,6 +1,6 @@
 # Plan: building the Accountable MVP
 
-This plan builds what `docs/intent.md` asks for, as `docs/spec.md` specifies it, on the `mvp` branch. It uses the spec's requirement IDs (TB4, PL3 and so on). The look to match is `docs/mockups/4-chosen-design.html`. If this plan and the spec disagree, the spec wins and this plan gets corrected.
+This plan builds what `intent.md`, beside it in `docs/changes/mvp/`, asks for, as `docs/spec.md` specifies it, on the `mvp` branch. It uses the spec's requirement IDs (TB4, PL3 and so on). The look to match is `docs/mockups/4-chosen-design.html`. If this plan and the spec disagree, the spec wins and this plan gets corrected.
 
 There's no application code yet, so almost every file below is new.
 
