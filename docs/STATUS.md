@@ -170,6 +170,7 @@ After these fixes, `npm test` passes every part: type check, Vitest 83, pytest 1
 ## Dark mode (the `dark-mode` branch)
 
 - **Intent and spec written. Nothing is built yet.** `docs/changes/dark-mode/intent.md` holds the answers to three questions: the toggle sits at the foot of the rail, the browser remembers the choice, and axe and the console checks run in both modes. `docs/spec.md` now describes dark mode as it will be once merged (SH7, concerns 16 to 19, the Color tokens and Dark mode sections), so until it's built, the spec and the app disagree on purpose.
+- **Plan written:** `docs/changes/dark-mode/plan.md`, in six phases. Phase 0 records light mode to the pixel. Phase 1 turns every color into a token, with no visible change. Phase 2 adds the dark values and the switch underneath, Phase 3 the toggle, Phase 4 the end-to-end tests in both modes, and Phase 5 the screenshots and the hand check. No code yet.
 - The dark values were worked out for contrast with a script, from the brand's dark surfaces (page `#04232E`, black panels, Sea Mist text). Nobody has seen them on screen yet.
 - Today the frontend has 73 raw colors in 20 files outside `tokens.css`: `lib/stages.ts`, the mark, four dashboard chart files and 14 CSS files, including the select's arrow. The spec says components never use raw hex values. Dark mode needs every one of them moved into a token.
 
