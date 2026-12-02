@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -51,6 +51,15 @@ describe('Shell', () => {
     expect(links).toEqual(['Dashboard', 'Organizations', 'Contacts', 'Deals', 'Pipeline']);
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('has the light and dark toggle at the foot of the rail, after the five sections (SH7)', () => {
+    renderAt('/');
+    const rail = screen.getByRole('complementary');
+    const sections = within(rail).getByRole('navigation', { name: 'Sections' });
+    const toggle = within(rail).getByRole('button', { name: 'Dark mode' });
+    expect(sections.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sections).not.toContainElement(toggle);
   });
 
   it('marks the current section on a record page', () => {

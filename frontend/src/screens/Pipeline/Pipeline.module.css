@@ -167,7 +167,7 @@
 }
 
 .card:hover {
-  box-shadow: 0 2px 6px rgba(7, 59, 76, 0.12);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .cardName {
@@ -229,7 +229,7 @@
 
 /* Where the dragged card will land: its place opens up as a gap. */
 .placeholder {
-  background: rgba(7, 59, 76, 0.07);
+  background: var(--drop-gap);
   box-shadow: none;
 }
 

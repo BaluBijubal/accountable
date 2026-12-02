@@ -8,8 +8,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/600.css';
-import './styles/tokens.css';
-import './styles/global.css';
+// tokens.css and global.css are linked from index.html, so they're there before the first paint.
 import { makeQueryClient } from './api/queryClient';
 import { TooltipProvider } from './components/Tooltip';
 import { App } from './App';

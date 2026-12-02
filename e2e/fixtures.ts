@@ -1,13 +1,30 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
 type Watch = { problems: string[]; allowed: RegExp[] };
+export type Mode = 'light' | 'dark';
 
 /**
  * Playwright's `test`, extended so that every test fails on a console error or warning, or on any
  * request that leaves the computer (QA1, RN6). A test that expects a particular message (such as
  * the 404 behind "This deal no longer exists") allows it with `allowConsole(/pattern/)`.
+ *
+ * Pages open in light mode. `test.use({ mode: 'dark' })` stores dark mode before every page loads,
+ * as the toggle would (SH7).
  */
-export const test = base.extend<{ consoleWatch: Watch; allowConsole: (pattern: RegExp) => void }>({
+export const test = base.extend<{
+  mode: Mode;
+  openInMode: void;
+  consoleWatch: Watch;
+  allowConsole: (pattern: RegExp) => void;
+}>({
+  mode: ['light', { option: true }],
+  openInMode: [
+    async ({ page, mode }, use) => {
+      if (mode === 'dark') await page.addInitScript(() => localStorage.setItem('accountable-theme', 'dark'));
+      await use();
+    },
+    { auto: true },
+  ],
   consoleWatch: [
     async ({ page }, use) => {
       const watch: Watch = { problems: [], allowed: [] };
@@ -42,5 +59,11 @@ export const test = base.extend<{ consoleWatch: Watch; allowConsole: (pattern: R
     await use((pattern) => consoleWatch.allowed.push(pattern));
   },
 });
+
+/** Checks the page is in `mode`, so a run in dark mode can't quietly test light mode. */
+export async function expectMode(page: Page, mode: Mode) {
+  if (mode === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+}
 
 export { expect };

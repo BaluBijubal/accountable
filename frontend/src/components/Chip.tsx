@@ -3,7 +3,7 @@ import type { Stage, Status } from '../api/types';
 import { STAGE, STATUS } from '../lib/stages';
 import s from './Chip.module.css';
 
-/** A light tint of the stage's color, with Midnight text and a solid dot. The name carries the meaning. */
+/** A light tint of the stage's color, with --ink text and a solid dot. The name carries the meaning. */
 export function StageChip({ stage }: { stage: Stage }) {
   const info = STAGE[stage];
   return (

@@ -1,5 +1,5 @@
 /**
- * The open pipeline split across the four open stages, with a 2px white gap between the parts,
+ * The open pipeline split across the four open stages, with a 2px gap in the panel color between the parts,
  * and a two-by-two legend that names each one with its value (DB1).
  */
 import type { Dashboard } from '../../api/types';

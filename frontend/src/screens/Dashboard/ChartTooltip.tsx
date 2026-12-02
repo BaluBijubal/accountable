@@ -1,5 +1,5 @@
 /**
- * The Midnight tooltip both monthly charts share: hovering over a month in either chart shows
+ * The --inverse tooltip both monthly charts share: hovering over a month in either chart shows
  * that month's revenue won and deals won (DB3). The charts are synced, so both mark the month.
  */
 import type { ReactNode } from 'react';
@@ -37,8 +37,8 @@ export function ChartTooltip({ active, payload }: Props): ReactNode {
   );
 }
 
-export const AXIS_TICK = { fill: '#52717C', fontSize: 11, fontFamily: 'JetBrains Mono' };
-export const MONTH_TICK = { fill: '#52717C', fontSize: 12, fontFamily: 'Instrument Sans' };
+export const AXIS_TICK = { fill: 'var(--ink-muted)', fontSize: 11, fontFamily: 'JetBrains Mono' };
+export const MONTH_TICK = { fill: 'var(--ink-muted)', fontSize: 12, fontFamily: 'Instrument Sans' };
 
 /** Round axis steps: 3 steps for money (0, $50K, $100K, $150K), whole numbers for counts. */
 export function moneyTicks(max: number): number[] {

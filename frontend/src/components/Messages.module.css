@@ -36,14 +36,14 @@
   height: 26px;
   border-radius: 50%;
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-bright);
   display: grid;
   place-items: center;
 }
 
 .message[data-tone='error'] .icon {
   background: var(--alert-strong);
-  color: #fff;
+  color: var(--on-strong);
 }
 
 .text b {

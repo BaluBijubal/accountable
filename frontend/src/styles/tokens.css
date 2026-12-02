@@ -1,4 +1,5 @@
-/* Every token from the spec's Visual design. Components read these, never raw hex values. */
+/* Every token from the spec's Visual design. Components read these, never raw colors.
+   :root holds light mode's values. */
 :root {
   /* Surfaces and ink */
   --page: #f0f4f5;
@@ -8,6 +9,16 @@
   /* Muted text on a grey tint, where --ink-muted falls below 4.5:1 */
   --ink-muted-strong: #44616b;
   --line: #e3eaec;
+  --field-line: #c9d5d9;
+  --control-line: #8fa4ab;
+  --placeholder: #7b949c;
+  --ink-disabled: #9db0b6;
+  /* The select's arrow, in --ink-muted. An image's URL can't read a token, so it has its own copy. */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352717C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* The rail, Midnight in both modes, with Sea Mist names */
+  --rail: #073b4c;
+  --rail-hover: rgba(205, 216, 219, 0.09);
   --mist: #cdd8db;
 
   /* Brand colors */
@@ -17,12 +28,23 @@
   --tertiary: #f78c6b;
   --info: #118ab2;
   --alert: #ef476f;
+  /* Midnight text on Sea Green, Marigold and Coral, in both modes */
+  --on-bright: #073b4c;
 
-  /* Darker shades under small white text (concern 3) */
+  /* Darker shades under small white text (concern 3), the same in both modes */
   --info-strong: #1080a6;
   --alert-strong: #d23e62;
+  --alert-strong-hover: #be3558;
+  --on-strong: #ffffff;
 
-  /* Brand colors as text on white */
+  /* Tooltips, the pager's current page, a column heading's + button on hover */
+  --inverse: #073b4c;
+  --on-inverse: #ffffff;
+  --on-inverse-muted: #cdd8db;
+
+  --focus: #1080a6;
+
+  /* Brand colors as text on the panels */
   --green-text: #047e5e;
   --marigold-text: #8c6a26;
   --info-text: #0f789b;
@@ -45,6 +67,27 @@
   --tint-won: #d0dce0;
   --tint-lost: #e3e9eb;
   --tint-neutral: #e3eaec;
+  --tint-alert: #fdeef2;
+  --tint-alert-hover: #fbe4ea;
+  --tint-new-soft: #e6fbf5;
+  --tint-pending: #f4fbf8;
+
+  /* Hover, tracks and charts */
+  --hover: #f7fafa;
+  --hover-button: #f6f9fa;
+  --track: #e2e9eb;
+  --stripe: #b4f2e1;
+  --chart-hover: rgba(7, 59, 76, 0.05);
+  /* The edge of that band: Recharts draws it in #ccc unless told otherwise. */
+  --chart-hover-edge: #cccccc;
+  --drop-gap: rgba(7, 59, 76, 0.07);
+
+  /* Behind a dialog, and behind the "Accountable has stopped" message */
+  --scrim: rgba(7, 59, 76, 0.32);
+  --veil: rgba(240, 244, 245, 0.94);
+
+  /* The thin edge of floating things, in dark mode only (concern 18) */
+  --edge: transparent;
 
   /* Type */
   --sans: 'Instrument Sans', system-ui, sans-serif;
@@ -57,6 +100,7 @@
   --radius-control: 10px;
   --radius-chip: 999px;
   --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.08);
+  --shadow-card-hover: 0 2px 6px rgba(7, 59, 76, 0.12);
   --shadow-lifted: 0 24px 36px -14px rgba(7, 59, 76, 0.5);
   --shadow-pop: 0 16px 40px -12px rgba(7, 59, 76, 0.45);
 
@@ -67,6 +111,73 @@
   /* Motion */
   --move: 180ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark mode (SH7): the colors that change. Everything else keeps its light value, such as the
+   Midnight rail and the brand fills with their text. */
+:root[data-theme='dark'] {
+  /* The browser's own date pickers, selects, tick boxes and scrollbars follow too. */
+  color-scheme: dark;
+
+  /* Surfaces and ink */
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --ink-muted: #8da5ad;
+  --ink-muted-strong: #a9bcc2;
+  --line: #1b3742;
+  --field-line: #3e5a64;
+  --control-line: #4a6670;
+  --placeholder: #6b858d;
+  --ink-disabled: #4a6670;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238DA5AD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* Sea Mist with Midnight text */
+  --inverse: #cdd8db;
+  --on-inverse: #073b4c;
+  --on-inverse-muted: #2c4751;
+
+  --focus: #70b9d1;
+
+  /* Brand colors as text on the panels: each mixed toward white */
+  --green-text: #5de4c1;
+  --marigold-text: #ffd786;
+  --info-text: #70b9d1;
+  --alert-text: #f587a1;
+  --coral-text: #fab49f;
+
+  /* Tints: each color at 20% over the page. Marigold and Coral are 25% over black, since over the
+     teal page they turn olive and grey. */
+  --tint-new: #044745;
+  --tint-qualified: #403011;
+  --tint-proposal: #3e231b;
+  --tint-negotiation: #073848;
+  --tint-won: #2c4751;
+  --tint-lost: #1c3944;
+  --tint-neutral: #1c3943;
+  --tint-alert: #332a3b;
+  --tint-alert-hover: #341019;
+  --tint-new-soft: #011a13;
+  --tint-pending: #00110d;
+
+  /* Hover, tracks and charts */
+  --hover: #071f27;
+  --hover-button: #071f27;
+  --track: #18353f;
+  --stripe: #024b38;
+  --chart-hover: rgba(205, 216, 219, 0.06);
+  --chart-hover-edge: var(--line);
+  --drop-gap: rgba(205, 216, 219, 0.08);
+
+  --scrim: rgba(0, 0, 0, 0.6);
+  --veil: rgba(4, 35, 46, 0.94);
+
+  /* Shadows don't show on black, so floating things carry a thin edge (concern 18). */
+  --edge: #2f4b55;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 0 0 1px var(--line), 0 2px 6px rgba(0, 0, 0, 0.6);
+  --shadow-lifted: 0 0 0 1px var(--edge), 0 24px 36px -14px rgba(0, 0, 0, 0.8);
+  --shadow-pop: 0 0 0 1px var(--edge), 0 16px 40px -12px rgba(0, 0, 0, 0.7);
 }
 
 @media (max-width: 1359px) {

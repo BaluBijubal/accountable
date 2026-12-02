@@ -7,6 +7,9 @@ afterEach(() => {
   cleanup();
   // Sonner keeps its messages in a store of its own, which outlives the page that showed them.
   toast.dismiss();
+  // jsdom keeps local storage and <html> between the tests in a file, so no test passes its mode on.
+  localStorage.clear();
+  document.documentElement.removeAttribute('data-theme');
 });
 
 // jsdom has no matchMedia or ResizeObserver; Radix and the rail use them.

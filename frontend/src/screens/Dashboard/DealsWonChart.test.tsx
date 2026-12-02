@@ -51,7 +51,7 @@ describe('the deals won chart (DB3)', () => {
   it("draws this month's dot hollow, at the end of a dashed line", async () => {
     await showDashboard();
     const hollow = Array.from(dealsChart().querySelectorAll('circle')).filter(
-      (dot) => dot.getAttribute('fill') === '#fff',
+      (dot) => dot.getAttribute('fill') === 'var(--panel)',
     );
     expect(hollow).toHaveLength(1);
     expect(across(hollow[0])).toBeCloseTo(monthOnAxis('D'));

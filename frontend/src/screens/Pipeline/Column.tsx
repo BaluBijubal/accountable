@@ -1,6 +1,6 @@
 /**
  * One column of the board: a heading block in a light tint of its stage color with the stage's
- * dot, name and count, the total value, and the expected revenue or "Last 30 days", plus a white
+ * dot, name and count, the total value, and the expected revenue or "Last 30 days", plus a
  * + button that adds a deal at that stage (PL5, PL6). Its cards scroll on their own (PL7).
  *
  * Only the cards in view (and a few either side) are drawn, so a column of hundreds of cards

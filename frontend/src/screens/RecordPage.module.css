@@ -222,7 +222,7 @@
 
 .stage:hover:not([aria-current='step']) {
   color: var(--ink);
-  background: #f7fafa;
+  background: var(--hover);
 }
 
 .stage[aria-current='step'] {

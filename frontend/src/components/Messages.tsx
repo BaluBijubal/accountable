@@ -1,5 +1,5 @@
 /**
- * Short messages: mockup 4's white pill with a Sea Green tick, centred at the bottom of the page
+ * Short messages: mockup 4's pill in the panel color with a Sea Green tick, centred at the bottom of the page
  * and clear of the rail. A message goes after a few seconds, or stays until it's closed if it
  * offers Undo.
  */

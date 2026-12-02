@@ -23,7 +23,7 @@
 
 .primary {
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-bright);
 }
 
 .primary:hover {
@@ -37,7 +37,7 @@
 }
 
 .secondary:hover {
-  background: #f6f9fa;
+  background: var(--hover-button);
 }
 
 .ghost {
@@ -51,11 +51,11 @@
 
 .danger {
   background: var(--alert-strong);
-  color: #fff;
+  color: var(--on-strong);
 }
 
 .danger:hover {
-  background: #be3558;
+  background: var(--alert-strong-hover);
 }
 
 .button:disabled {
@@ -85,7 +85,7 @@
   position: relative;
 }
 
-/* The name as a Midnight tooltip above the button, on hover or keyboard focus, after a moment. */
+/* The name as an --inverse tooltip above the button, on hover or keyboard focus, after a moment. */
 .iconButton[data-tip]:hover::after,
 .iconButton[data-tip]:focus-visible::after {
   content: attr(data-tip);
@@ -93,8 +93,8 @@
   bottom: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   font: 500 12px/1.4 var(--sans);
   padding: 6px 10px;
   border-radius: 8px;
@@ -111,7 +111,7 @@
 }
 
 .tone-danger:hover {
-  background: #fbe4ea;
+  background: var(--tint-alert-hover);
   color: var(--alert-text);
 }
 
@@ -121,6 +121,6 @@
 }
 
 .tone-light:hover {
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
 }

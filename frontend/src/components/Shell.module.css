@@ -6,7 +6,7 @@
 }
 
 .rail {
-  background: var(--ink);
+  background: var(--rail);
   color: var(--mist);
   padding: 22px 14px;
   display: flex;
@@ -52,13 +52,22 @@
 }
 
 .link:hover {
-  background: rgba(205, 216, 219, 0.09);
+  background: var(--rail-hover);
 }
 
 .link.on {
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-bright);
   font-weight: 600;
+}
+
+/* The light and dark toggle, at the foot of the rail. It looks like a section, never highlighted. */
+.foot {
+  margin-top: auto;
+}
+
+.toggle {
+  width: 100%;
 }
 
 .rail :focus-visible {

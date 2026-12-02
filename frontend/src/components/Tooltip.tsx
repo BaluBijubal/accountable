@@ -10,7 +10,7 @@ type Props = {
   enabled?: boolean;
 };
 
-/** A Midnight tooltip. The child must be a focusable element that can take a ref. */
+/** An --inverse tooltip: Midnight, or Sea Mist in dark mode. The child must be a focusable element that can take a ref. */
 export function Tooltip({ label, children, side = 'top', enabled = true }: Props) {
   if (!enabled) return <>{children}</>;
   return (

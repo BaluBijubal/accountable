@@ -554,7 +554,7 @@ Errors:
 - **Formatting:** one module, `lib/format.ts`, formats money, dates, times, follow-ups and percentages, so they look the same everywhere.
 - **Mode** (SH7):
   - `tokens.css` holds the light values on `:root` and the dark ones on `:root[data-theme='dark']`. It sets `color-scheme` to match, so the browser's own date pickers, selects, tick boxes and scrollbars follow too.
-  - `lib/theme.ts` keeps the choice in local storage under `accountable-theme`, as `light` or `dark`. Anything else, or nothing, means light. It sets `data-theme` on `<html>`, and a few lines in `index.html` do the same before the app loads, so a dark choice never flashes light first. If the browser won't store the choice, the toggle still works until the next reload.
+  - `lib/theme.ts` keeps the choice in local storage under `accountable-theme`, as `light` or `dark`. Anything else, or nothing, means light. It sets `data-theme` on `<html>`, and a few lines in `index.html` do the same before the app loads, so a dark choice never flashes light first. `index.html` also links `tokens.css` and `global.css` itself, rather than the app importing them, so the page has its color from the first frame, not white until the app's script runs. If the browser won't store the choice, the toggle still works until the next reload.
   - The charts and the mark take their colors as `var(--token)`, so the whole page switches with one attribute and no screen is drawn again.
 - **No StrictMode:** people run Accountable with `npm run dev`, React's development build, where StrictMode draws every component twice. That made screens too slow with the large data set.
 
@@ -602,6 +602,7 @@ Every color is one of these tokens, in `tokens.css`, with a value for each mode.
 | `--control-line` | `#8FA4AB` | `#4A6670` | the edge of the dashboard's tick boxes (3.4:1 on black) |
 | `--placeholder` | `#7B949C` | `#6B858D` | placeholder text in inputs |
 | `--ink-disabled` | `#9DB0B6` | `#4A6670` | the pager's Previous and Next when they can't be used |
+| `--select-arrow` | the arrow in `#52717C` | the arrow in `#8DA5AD` | a select's arrow, an image drawn in `--ink-muted`. An image can't read a token, so it carries its own copy, and `tokens.test.ts` checks the two match |
 | `--rail` | `#073B4C` | same | the rail: Midnight in both modes |
 | `--rail-hover` | `rgba(205, 216, 219, 0.09)` | same | a section in the rail on hover |
 | `--mist` | `#CDD8DB` | same | Sea Mist: the rail's section names (8.3:1 on Midnight) |
@@ -618,10 +619,11 @@ Every color is one of these tokens, in `tokens.css`, with a value for each mode.
 | `--on-strong` | `#FFFFFF` | same | white text on `--info-strong` and `--alert-strong`, in both modes (concern 3) |
 | `--inverse` | `#073B4C` | `#CDD8DB` | tooltips, the pager's current page, a column heading's + button on hover: Midnight, or Sea Mist in dark mode |
 | `--on-inverse` | `#FFFFFF` | `#073B4C` | text on `--inverse` (12.1:1; 8.3:1) |
+| `--on-inverse-muted` | `#CDD8DB` | `#2C4751` | a second line on `--inverse`, such as the figures in the chart tooltip (8.3:1; 6.8:1) |
 | `--focus` | `#1080A6` | `#70B9D1` | the focus ring, except in the rail, where it's `--primary` (9.6:1 on black) |
 | `--green-text` | `#047E5E` | `#5DE4C1` | Sea Green as text (5.1:1 on white; 13.3:1 on black) |
 | `--marigold-text` | `#8C6A26` | `#FFD786` | Marigold as text (5.0:1 on white; 15.3:1 on black) |
-| `--coral-text` | `#A34A2E` | `#FAB49F` | Coral as text: the stage-change icon in timelines (5.9:1 on white, 4.8:1 on its tint; 12.1:1 on black, 6.8:1 on its tint) |
+| `--coral-text` | `#A34A2E` | `#FAB49F` | Coral as text: the stage-change icon in timelines (5.9:1 on white, 4.8:1 on its tint; 12.1:1 on black, 8.3:1 on its tint) |
 | `--info-text` | `#0F789B` | `#70B9D1` | Cerulean as text and links (5.0:1 on white; 9.6:1 on black, 7.4:1 on the dark page) |
 | `--alert-text` | `#C63B5C` | `#F587A1` | Raspberry as text: late dates, overdue counts (5.0:1 on white; 8.9:1 on black) |
 | `--lost` | `#7D939B` | same | the Lost stage |
@@ -635,6 +637,7 @@ Every color is one of these tokens, in `tokens.css`, with a value for each mode.
 | `--track` | `#E2E9EB` | `#18353F` | the status filter's track |
 | `--stripe` | `#B4F2E1` | `#024B38` | the stripes on this month's revenue bar |
 | `--chart-hover` | `rgba(7, 59, 76, 0.05)` | `rgba(205, 216, 219, 0.06)` | the band behind the hovered month in the revenue chart |
+| `--chart-hover-edge` | `#CCCCCC` | `--line` | the edge of that band, which Recharts draws in `#CCCCCC` unless told otherwise |
 | `--drop-gap` | `rgba(7, 59, 76, 0.07)` | `rgba(205, 216, 219, 0.08)` | the gap where a dragged card will land |
 | `--scrim` | `rgba(7, 59, 76, 0.32)` | `rgba(0, 0, 0, 0.6)` | behind a dialog |
 | `--veil` | `rgba(240, 244, 245, 0.94)` | `rgba(4, 35, 46, 0.94)` | behind the "Accountable has stopped" message |
@@ -649,13 +652,13 @@ The tokens are `--stage-new` to `--stage-lost` for the colors and `--tint-new` t
 | Stage | Color | Tint, for column headings and chips | Dark tint |
 |---|---|---|---|
 | New | Sea Green | `#D2F7ED` | `#044745` |
-| Qualified | Marigold | `#FFF0D0` | `#364333` |
-| Proposal | Coral | `#FDE3DA` | `#35383A` |
+| Qualified | Marigold | `#FFF0D0` | `#403011` |
+| Proposal | Coral | `#FDE3DA` | `#3E231B` |
 | Negotiation | Cerulean | `#D3E9F1` | `#073848` |
 | Won | Midnight; Sea Mist in dark mode | `#D0DCE0` | `#2C4751` |
 | Lost | `--lost` grey | `#E3E9EB` | `#1C3944` |
 
-This follows concern 1. Statuses are Lead (Marigold), Qualified (Cerulean) and Customer (Sea Green). Each dark tint is its color at 20% over the dark page.
+This follows concern 1. Statuses are Lead (Marigold), Qualified (Cerulean) and Customer (Sea Green). Each dark tint is its color at 20% over the dark page, except Marigold's and Coral's, which are 25% over black: over the teal page they turned olive and grey.
 
 - Stage and status chips are a tint of their color (about 20%), with `--ink` text and a solid dot. The name always carries the meaning, and the color only helps.
 - Late and Overdue chips are solid `--alert-strong` with white text, so they stand out, in both modes.
@@ -670,7 +673,7 @@ Dark mode changes colors only. The layout, type, shapes and motion are the same 
 - **Some things are the same in both modes:** the Midnight rail with its Sea Mist names and Sea Green current section, the mark, and every brand fill with its text. That's Midnight on Sea Green, Marigold and Coral, and white on `--info-strong` and `--alert-strong` (concern 3).
 - **Won turns Sea Mist,** since Midnight would vanish on black (concern 1). The funnel's Won band is Sea Mist with Midnight text.
 - **The text shades are lighter,** as the brand asks for Sea Green and Marigold on dark backgrounds. Each is its brand color mixed toward white: 35%, or 40% for Cerulean.
-- **Tints** are each color at 20% over the dark page, with Sea Mist text.
+- **Tints** are each color at 20% over the dark page, or 25% over black for Marigold and Coral, with Sea Mist text.
 - **Tooltips,** the pager's current page and a column heading's + button on hover swap to Sea Mist with Midnight text (`--inverse`).
 - **Shadows are black,** and floating things carry a thin `--edge` line, since a black shadow doesn't show on black (concern 18).
 - **The browser's own controls,** such as date pickers, selects, tick boxes and scrollbars, follow the mode through `color-scheme`.
@@ -842,7 +845,8 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   - formatting of money, dates and follow-ups; expected revenue and its rounding; the pager's figures; the delete dialog's wording;
   - the API client's errors, each query and change, and the instant updates and their undoing when a save fails;
   - the shared components, the four forms (checks, what's sent, keeping what's typed) and the pickers;
-  - the mode: the toggle's icon, name and tooltip, switching, what's stored, and that a missing or unknown stored value means light;
+  - the mode: the toggle's icon, name and tooltip, switching, what's stored, and that switching still works when the browser won't store the choice;
+  - the color tokens (`styles/tokens.test.ts`): no raw color outside `tokens.css`, every `var(--…)` defined there, dark mode setting only tokens light mode has, the select's arrow matching `--ink-muted`, and the text and background pairs of QA3 at 4.5:1 or more in both modes;
   - every table, record page and dashboard panel, including empty states and errors;
   - the board: cards and figures, keyboard drops, the move sent, the message after it, the rollback, and drawing only the cards in view.
 - **End-to-end tests (Playwright).** Every test fails on a console error or warning, or on a request that leaves the computer. The tests reset their data with the seed command. A second backend on port 8002, on the same database file, proves that a new process sees every saved change. The first nine files are numbered after the MVP's nine success criteria, which is why their comments say "Criterion 1" and so on. Later files carry on the numbering:
@@ -855,7 +859,7 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   7. `07-screens`: a screenshot of every screen at 1520px and 1280px, in both modes, saved to `test-results/screens/`. Light mode is compared by eye with the chosen mockup, and dark mode with the colors under [Dark mode](#dark-mode). No text spills out of its box at 1024px.
   8. `08-speed`: with `--large` data, each screen shows within a second, timed inside the page from the click to the first frame with its data. A drag, an edit and an add show before the server replies.
   9. `09-console`: no console errors or warnings on any screen, form or dialog, and axe finds no serious or critical problems, in both modes.
-  10. `10-dark-mode`: the app opens in light mode. The toggle switches every section to dark mode and back, and names the mode it switches to. The choice survives a reload, and a page reloaded in dark mode is dark before the app loads. A new browser starts in light mode.
+  10. `10-dark-mode`: the app opens in light mode. The toggle switches every section to dark mode and back, and names the mode it switches to. The choice survives a reload, and a page reloaded in dark mode is dark before the app loads. A new browser starts in light mode, and so does one holding an unknown stored value.
 
 - **Coverage:** the unit tests must cover at least 80% of the code. Vitest measures lines, statements, functions and branches in `frontend/src`, leaving out the tests and their helpers in `src/test/`, `main.tsx` (it only mounts the app) and the generated `schema.d.ts`. pytest measures statements and branches in `backend/accountable`.
 

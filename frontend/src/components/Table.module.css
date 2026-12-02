@@ -46,11 +46,11 @@
 }
 
 .search input:hover {
-  box-shadow: inset 0 0 0 1px #c9d5d9;
+  box-shadow: inset 0 0 0 1px var(--field-line);
 }
 
 .search input::placeholder {
-  color: #7b949c;
+  color: var(--placeholder);
 }
 
 .searchIcon {
@@ -84,7 +84,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  background: #e2e9eb;
+  background: var(--track);
   border-radius: var(--radius-control);
 }
 
@@ -149,11 +149,11 @@
 }
 
 .table tbody tr:hover td {
-  background: #f7fafa;
+  background: var(--hover);
 }
 
 .table tbody tr[data-pending] td {
-  background: #f4fbf8;
+  background: var(--tint-pending);
 }
 
 .table .numeric {
@@ -288,12 +288,12 @@
 }
 
 .pageStep:disabled {
-  color: #9db0b6;
+  color: var(--ink-disabled);
 }
 
 .pageNumber[aria-current='page'] {
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
 }
 
 .pageGap {

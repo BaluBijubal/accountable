@@ -8,7 +8,7 @@ type Props = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   as?: 'section' | 'div' | 'aside';
 };
 
-/** A white panel with 16px corners and no outline, on the page background. */
+/** A panel with 16px corners and no outline, on the page background. */
 export function Panel({ title, aside, as: Tag = 'section', className, children, ...props }: Props) {
   // A titled panel is a named region, so screen readers can jump to it by its title.
   const titleId = useId();

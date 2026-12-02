@@ -1,10 +1,11 @@
 /**
- * Criterion 7: a screenshot of every screen at 1520px and 1280px, saved to test-results/screens/
- * to compare by eye with mockup 4. The rail shrinks below 1360px, and nothing overlaps at 1024px.
+ * Criterion 7: a screenshot of every screen at 1520px and 1280px, in light and dark mode, saved to
+ * test-results/screens/ to compare by eye with mockup 4 and the spec's dark colors. The rail and its
+ * toggle shrink below 1360px, and nothing overlaps at 1024px.
  */
 import type { Page } from '@playwright/test';
 import type { DealPage } from '../frontend/src/api/types';
-import { expect, test } from './fixtures';
+import { expect, expectMode, test } from './fixtures';
 import { apiClient, reseed } from './helpers';
 
 test.beforeAll(() => {
@@ -60,38 +61,58 @@ function overlaps(a: DOMRect | { x: number; y: number; width: number; height: nu
   return a.x + a.width > b.x + 1 && b.x + b.width > a.x + 1 && a.y + a.height > b.y + 1 && b.y + b.height > a.y + 1;
 }
 
-for (const width of [1520, 1280]) {
-  test(`every screen at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 1000 });
-    for (const screen of await screens()) {
-      await page.goto(screen.path);
-      if (screen.name === 'not-found')
-        await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-      else await screen.ready(page);
-      await page.waitForTimeout(300);
-      // The page scrolls inside <main>; grow the window to the content for one picture of the whole screen.
-      const height = await page.evaluate(() =>
-        Math.max(1000, (document.querySelector('main') as HTMLElement).scrollHeight),
-      );
-      await page.setViewportSize({ width, height: screen.name === 'pipeline' ? 1000 : height });
-      await page.screenshot({ path: `test-results/screens/${width}-${screen.name}.png` });
-      await page.setViewportSize({ width, height: 1000 });
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(`in ${mode} mode`, () => {
+    test.use({ mode });
+    // Light mode's pictures keep their names; dark mode's end in -dark.
+    const suffix = mode === 'dark' ? '-dark' : '';
+
+    for (const width of [1520, 1280]) {
+      test(`every screen at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        for (const screen of await screens()) {
+          await page.goto(screen.path);
+          if (screen.name === 'not-found')
+            await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+          else await screen.ready(page);
+          await expectMode(page, mode);
+          await page.waitForTimeout(300);
+          // The page scrolls inside <main>; grow the window to the content for one picture of the whole screen.
+          const height = await page.evaluate(() =>
+            Math.max(1000, (document.querySelector('main') as HTMLElement).scrollHeight),
+          );
+          await page.setViewportSize({ width, height: screen.name === 'pipeline' ? 1000 : height });
+          await page.screenshot({ path: `test-results/screens/${width}-${screen.name}${suffix}.png` });
+          await page.setViewportSize({ width, height: 1000 });
+        }
+      });
     }
   });
 }
 
-test('the rail shrinks to its icons below 1360px, with the names as tooltips', async ({ page }) => {
+test('the rail shrinks to its icons below 1360px, with the names as tooltips, the toggle too', async ({ page }) => {
   await page.setViewportSize({ width: 1520, height: 900 });
   await page.goto('/');
   const rail = page.locator('aside');
+  const toggle = rail.getByRole('button', { name: 'Dark mode' });
   expect((await rail.boundingBox())!.width).toBe(216);
   await expect(page.getByRole('link', { name: 'Organizations' }).getByText('Organizations')).toBeVisible();
+  await expect(toggle.getByText('Dark mode')).toBeVisible();
 
   await page.setViewportSize({ width: 1359, height: 900 });
   await expect.poll(async () => (await rail.boundingBox())!.width).toBe(72);
   const link = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Organizations' });
   await link.hover();
   await expect(page.getByRole('tooltip', { name: 'Organizations' })).toBeVisible();
+
+  // The toggle shrinks to its icon, the same size as the sections', with its name as a tooltip (SH7).
+  expect((await toggle.boundingBox())!.width).toBe((await link.boundingBox())!.width);
+  // Off the section first: jumped to in one move, Radix takes the pointer as still heading for the
+  // open tooltip and opens no other.
+  await page.mouse.move(700, 450);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await toggle.hover();
+  await expect(page.getByRole('tooltip', { name: 'Dark mode' })).toBeVisible();
 });
 
 test('nothing overlaps at 1024px', async ({ page }) => {

@@ -6,6 +6,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { BackendDown } from './BackendDown';
 import { Mark } from './Mark';
 import { Messages } from './Messages';
+import { ThemeToggle } from './ThemeToggle';
 import { Tooltip } from './Tooltip';
 import s from './Shell.module.css';
 
@@ -17,7 +18,7 @@ export const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/pipeline', label: 'Pipeline', icon: SquareKanban },
 ];
 
-/** The Midnight rail and the page beside it (SH1, SH3). */
+/** The Midnight rail, with the light and dark toggle at its foot, and the page beside it (SH1, SH3, SH7). */
 export function Shell() {
   // Below 1360px the rail shrinks to its icons, and the names become tooltips.
   const narrow = useMediaQuery('(max-width: 1359px)');
@@ -38,6 +39,9 @@ export function Shell() {
               ))}
             </ul>
           </nav>
+          <div className={s.foot}>
+            <ThemeToggle narrow={narrow} />
+          </div>
         </aside>
         <main className={s.main} id="main">
           <Outlet />

@@ -8,7 +8,7 @@ import { money, moneyShort } from '../../lib/format';
 import { useElementWidth } from '../../lib/useElementWidth';
 import { AXIS_TICK, ChartTooltip, MONTH_TICK, moneyTicks, type MonthPoint } from './ChartTooltip';
 
-const GREEN = '#06D6A0';
+const GREEN = 'var(--primary)';
 const HEIGHT = 250;
 
 type LabelProps = { x?: unknown; y?: unknown; width?: unknown; index?: number };
@@ -25,13 +25,13 @@ export function RevenueChart({ data }: { data: MonthPoint[] }) {
     const top = Number(y) - 8;
     if (index === current) {
       return (
-        <text x={cx} y={top} textAnchor="middle" fill="#52717C" style={{ font: '500 11px var(--sans)' }}>
+        <text x={cx} y={top} textAnchor="middle" fill="var(--ink-muted)" style={{ font: '500 11px var(--sans)' }}>
           So far
         </text>
       );
     }
     return (
-      <text x={cx} y={top} textAnchor="middle" fill="#073B4C" style={{ font: '500 11px var(--mono)' }}>
+      <text x={cx} y={top} textAnchor="middle" fill="var(--ink)" style={{ font: '500 11px var(--mono)' }}>
         {money(data[index!].revenue)}
       </text>
     );
@@ -60,11 +60,11 @@ export function RevenueChart({ data }: { data: MonthPoint[] }) {
               patternUnits="userSpaceOnUse"
               patternTransform="rotate(45)"
             >
-              <rect width="6" height="6" fill="#B4F2E1" />
+              <rect width="6" height="6" fill="var(--stripe)" />
               <rect width="3" height="6" fill={GREEN} />
             </pattern>
           </defs>
-          <CartesianGrid vertical={false} stroke="#E3EAEC" />
+          <CartesianGrid vertical={false} stroke="var(--line)" />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tick={MONTH_TICK} dy={4} interval={0} />
           <YAxis
             tickFormatter={(v: number) => moneyShort(v)}
@@ -76,7 +76,11 @@ export function RevenueChart({ data }: { data: MonthPoint[] }) {
             ticks={ticks}
             domain={[0, ticks[ticks.length - 1]]}
           />
-          <Tooltip content={ChartTooltip} cursor={{ fill: 'rgba(7, 59, 76, 0.05)' }} isAnimationActive={false} />
+          <Tooltip
+            content={ChartTooltip}
+            cursor={{ fill: 'var(--chart-hover)', stroke: 'var(--chart-hover-edge)' }}
+            isAnimationActive={false}
+          />
           <Bar dataKey="revenue" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={false}>
             {data.map((m) => (
               <Cell key={m.month} fill={m.current ? 'url(#revenue-so-far)' : GREEN} />

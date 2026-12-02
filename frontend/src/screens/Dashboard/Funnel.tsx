@@ -56,7 +56,7 @@ export function Funnel({ stages }: { stages: FunnelStage[] }) {
         y={Number(y) + Number(h) / 2}
         textAnchor="middle"
         dominantBaseline="central"
-        fill={band.value > 0 ? band.ink : '#52717C'}
+        fill={band.value > 0 ? band.ink : 'var(--ink-muted)'}
         style={{ font: '500 15px var(--mono)', letterSpacing: '-0.03em' }}
       >
         {money(band.value)}
@@ -91,7 +91,7 @@ export function Funnel({ stages }: { stages: FunnelStage[] }) {
               nameKey="name"
               data={bands}
               lastShapeType="rectangle"
-              stroke="#fff"
+              stroke="var(--panel)"
               strokeWidth={3}
               isAnimationActive={false}
             >

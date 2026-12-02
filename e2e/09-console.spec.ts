@@ -2,12 +2,13 @@
  * Criterion 9's automated part: every screen, form and dialog opens with no console errors or
  * warnings (QA1); axe finds no serious or critical problems on any screen, contrast included
  * (QA3); and no request goes beyond the computer (RN6, checked by the fixture on every test).
+ * Both tests run in light and dark mode (SH7).
  * The rest of criterion 9 is a person using Accountable end to end: see docs/STATUS.md.
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import type { DealPage } from '../frontend/src/api/types';
-import { expect, test } from './fixtures';
+import { expect, expectMode, test, type Mode } from './fixtures';
 import { apiClient, reseed, rows } from './helpers';
 
 test.beforeAll(() => {
@@ -44,7 +45,7 @@ async function axe(page: Page, where: string) {
   expect(serious, `axe on ${where}`).toEqual([]);
 }
 
-test('every screen opens cleanly and passes axe', async ({ page }) => {
+async function everyScreen(page: Page, mode: Mode) {
   const deal = await records();
   const screens: [string, string, () => Promise<void>][] = [
     ['Dashboard', '/', () => expect(page.getByRole('img', { name: /^Sales funnel/ })).toBeVisible()],
@@ -68,12 +69,13 @@ test('every screen opens cleanly and passes axe', async ({ page }) => {
   for (const [name, path, ready] of screens) {
     await page.goto(path);
     await ready();
+    await expectMode(page, mode);
     await page.waitForTimeout(200);
     await axe(page, name);
   }
-});
+}
 
-test('every form and dialog opens cleanly and passes axe', async ({ page }) => {
+async function everyDialog(page: Page, mode: Mode) {
   const deal = await records();
   const open = async (button: string, dialog: string, role: 'dialog' | 'alertdialog' = 'dialog') => {
     await page.getByRole('button', { name: button, exact: true }).first().click();
@@ -91,6 +93,7 @@ test('every form and dialog opens cleanly and passes axe', async ({ page }) => {
 
   await page.goto('/organizations');
   await expect(rows(page, 'Organizations').first()).toBeVisible();
+  await expectMode(page, mode);
   await open('Add organization', 'Add organization');
   await close();
   await rows(page, 'Organizations').first().getByRole('button', { name: 'Edit' }).click();
@@ -133,4 +136,12 @@ test('every form and dialog opens cleanly and passes axe', async ({ page }) => {
   await expect(page.locator('[data-stage=new] [data-deal-id]').first()).toBeVisible();
   await open('Add deal in Proposal', 'Add deal');
   await close();
-});
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(`in ${mode} mode`, () => {
+    test.use({ mode });
+    test('every screen opens cleanly and passes axe', ({ page }) => everyScreen(page, mode));
+    test('every form and dialog opens cleanly and passes axe', ({ page }) => everyDialog(page, mode));
+  });
+}

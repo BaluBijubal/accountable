@@ -1,5 +1,5 @@
 /**
- * Deals won each month (DB3): a 2px Cerulean line with a dot on each month, ringed in white. It's
+ * Deals won each month (DB3): a 2px Cerulean line with a dot on each month, ringed in the panel color. It's
  * drawn as two series: solid up to last month, and dashed from last month to this month, whose
  * dot is hollow because the month isn't over. The best finished month (the latest, if several tie)
  * carries its count above its dot. Each month sits in the middle of an even slot, as the bars do
@@ -9,7 +9,7 @@ import { Area, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from 
 import { useElementWidth } from '../../lib/useElementWidth';
 import { AXIS_TICK, ChartTooltip, MONTH_TICK, countTicks, type MonthPoint } from './ChartTooltip';
 
-const CERULEAN = '#118AB2';
+const CERULEAN = 'var(--info)';
 const HEIGHT = 250;
 const Y_AXIS = 30;
 const RIGHT = 14;
@@ -29,9 +29,9 @@ export function DealsWonChart({ data }: { data: MonthPoint[] }) {
       <g key={`s${index}`} />
     ) : (
       <g key={`s${index}`}>
-        <circle cx={cx} cy={cy} r={4} fill={CERULEAN} stroke="#fff" strokeWidth={2} />
+        <circle cx={cx} cy={cy} r={4} fill={CERULEAN} stroke="var(--panel)" strokeWidth={2} />
         {index === best && (
-          <text x={cx} y={cy - 12} textAnchor="middle" fill="#073B4C" style={{ font: '500 11px var(--mono)' }}>
+          <text x={cx} y={cy - 12} textAnchor="middle" fill="var(--ink)" style={{ font: '500 11px var(--mono)' }}>
             {data[best].deals}
           </text>
         )}
@@ -41,7 +41,7 @@ export function DealsWonChart({ data }: { data: MonthPoint[] }) {
     index !== current || cx === undefined || cy === undefined ? (
       <g key={`d${index}`} />
     ) : (
-      <circle key={`d${index}`} cx={cx} cy={cy} r={4} fill="#fff" stroke={CERULEAN} strokeWidth={2} />
+      <circle key={`d${index}`} cx={cx} cy={cy} r={4} fill="var(--panel)" stroke={CERULEAN} strokeWidth={2} />
     );
 
   return (
@@ -59,7 +59,7 @@ export function DealsWonChart({ data }: { data: MonthPoint[] }) {
           margin={{ top: 26, right: RIGHT, bottom: 0, left: 0 }}
           accessibilityLayer={false}
         >
-          <CartesianGrid vertical={false} stroke="#E3EAEC" />
+          <CartesianGrid vertical={false} stroke="var(--line)" />
           <XAxis
             dataKey="letter"
             tickLine={false}
@@ -78,7 +78,7 @@ export function DealsWonChart({ data }: { data: MonthPoint[] }) {
             tickMargin={4}
             tick={AXIS_TICK}
           />
-          <Tooltip content={ChartTooltip} cursor={{ stroke: '#C9D5D9' }} isAnimationActive={false} />
+          <Tooltip content={ChartTooltip} cursor={{ stroke: 'var(--field-line)' }} isAnimationActive={false} />
           <Area
             dataKey="solid"
             type="linear"
@@ -105,7 +105,7 @@ export function DealsWonChart({ data }: { data: MonthPoint[] }) {
             stroke={CERULEAN}
             strokeWidth={2}
             dot={solidDot}
-            activeDot={{ r: 5, fill: CERULEAN, stroke: '#fff', strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: CERULEAN, stroke: 'var(--panel)', strokeWidth: 2 }}
             isAnimationActive={false}
           />
         </ComposedChart>

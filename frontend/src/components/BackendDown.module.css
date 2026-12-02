@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(240, 244, 245, 0.94);
+  background: var(--veil);
   display: grid;
   place-items: center;
   animation: fade var(--move) var(--ease-out);
@@ -34,10 +34,10 @@
   height: 26px;
   border-radius: 50%;
   background: var(--alert-strong);
-  color: #fff;
+  color: var(--on-strong);
   display: grid;
   place-items: center;
-  border: 2px solid #fff;
+  border: 2px solid var(--panel);
 }
 
 .title {

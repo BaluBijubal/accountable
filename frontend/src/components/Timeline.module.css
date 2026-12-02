@@ -111,10 +111,10 @@
   cursor: pointer;
 }
 
-/* The tint carries the state, and the text stays Midnight: the brand's text shades fall below
+/* The tint carries the state, and the text stays --ink: the brand's text shades fall below
    4.5:1 on their own tints (QA3). */
 .followUp[data-overdue] {
-  background: #fdeef2;
+  background: var(--tint-alert);
 }
 
 .followUp[data-done] {

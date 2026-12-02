@@ -24,7 +24,7 @@
   padding: 0 7px;
   border-radius: var(--radius-chip);
   background: var(--alert-strong);
-  color: #fff;
+  color: var(--on-strong);
   font: 600 11px/1 var(--sans);
   white-space: nowrap;
 }
@@ -44,5 +44,5 @@
 
 .alertCount {
   background: var(--alert-strong);
-  color: #fff;
+  color: var(--on-strong);
 }
