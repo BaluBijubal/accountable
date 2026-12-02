@@ -167,6 +167,12 @@ After these fixes, `npm test` passes every part: type check, Vitest 83, pytest 1
   - Not yet run: the workflow on GitHub itself, and the end-to-end tests on Linux (WSL has no Chrome, and installing it needs sudo). The first push runs both.
 - **Harness improvement step added,** on the `harness` branch. No code changed. `docs/IMPROVE.md` says how to improve the harness from what went wrong on a change, and `AGENTS.md` says to follow it at Deploy, after the review fixes and before the merge.
 
+## Dark mode (the `dark-mode` branch)
+
+- **Intent and spec written. Nothing is built yet.** `docs/changes/dark-mode/intent.md` holds the answers to three questions: the toggle sits at the foot of the rail, the browser remembers the choice, and axe and the console checks run in both modes. `docs/spec.md` now describes dark mode as it will be once merged (SH7, concerns 16 to 19, the Color tokens and Dark mode sections), so until it's built, the spec and the app disagree on purpose.
+- The dark values were worked out for contrast with a script, from the brand's dark surfaces (page `#04232E`, black panels, Sea Mist text). Nobody has seen them on screen yet.
+- Today the frontend has 73 raw colors in 20 files outside `tokens.css`: `lib/stages.ts`, the mark, four dashboard chart files and 14 CSS files, including the select's arrow. The spec says components never use raw hex values. Dark mode needs every one of them moved into a token.
+
 ## Next
 
 - **The hand check (criterion 9).** Passing tests isn't enough: before the MVP is called done, a person uses it in Chrome the way a salesperson would, with the console open, following the 12 steps under "The hand check" in `docs/changes/mvp/plan.md`, and checks each screen by eye against mockup 4 and the spec.
