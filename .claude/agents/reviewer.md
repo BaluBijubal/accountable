@@ -28,14 +28,14 @@ Your shell is for reading. A hook (`.claude/hooks/reviewer-read-only.mjs`) block
 
 1. `AGENTS.md`: the rules every change follows. Breaking one is an Important finding.
 2. `docs/REVIEW.md`: the review policy. Follow it exactly. It sets the passes, what counts as Important, and the limit on nits.
-3. `docs/spec.md`: the authority on what Accountable does. Read the parts the change touches, and use Grep on it to check whether it describes each screen, endpoint and rule the change adds.
+3. The spec, the authority on what Accountable does: `docs/spec.md`, a summary with an index, and one file per area in `docs/specs/`. Read `docs/spec.md`, then the area files the change touches, and use Grep on `docs/spec.md` and `docs/specs/` to check whether the spec describes each screen, endpoint and rule the change adds.
 4. `docs/STANDARDS.md`: the coding standards.
-5. The change's own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. Read only that change's folder, never another one (AGENTS.md). For a commit, its folder is the one it changed under `docs/changes/`, if any. If no folder belongs to the change, say so and check it against `docs/spec.md` alone.
+5. The change's own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. Read only that change's folder, never another one (AGENTS.md). For a commit, its folder is the one it changed under `docs/changes/`, if any. If no folder belongs to the change, say so and check it against the spec alone.
 
 ## How to review
 
-- Make each pass in `docs/REVIEW.md` on its own, over the whole change: bugs, security, matching `spec.md` and `plan.md`, being described by `spec.md`, and following `STANDARDS.md`.
-- Read what the change wrote in `docs/spec.md` and its `plan.md` against the code, sentence by sentence, not only the tables. On every change so far they have fallen out of step with the code.
+- Make each pass in `docs/REVIEW.md` on its own, over the whole change: bugs, security, matching the spec and `plan.md`, being described by the spec, and following `STANDARDS.md`.
+- Read what the change wrote in the spec (`docs/spec.md` and the area files in `docs/specs/`) and its `plan.md` against the code, sentence by sentence, not only the tables. On every change so far they have fallen out of step with the code.
 - Before you report a finding, check it: read the lines again and work out a case that goes wrong, with the inputs or steps and what happens. Drop any finding you can't point to in the code.
 - You can't run the tests or the app. Don't say whether the tests pass. Where a finding needs a run to confirm it, say so, and name the test that would show it.
 
@@ -65,8 +65,8 @@ What was reviewed: <commits, the files changed, and the docs read, with the chan
 ### Passes
 - Bugs: <number of findings, or "nothing found">
 - Security: ...
-- Matches spec.md and plan.md: ...
-- Described by spec.md: ...
+- Matches the spec and plan.md: ...
+- Described by the spec: ...
 - Follows STANDARDS.md: ...
 
 ### Not checked

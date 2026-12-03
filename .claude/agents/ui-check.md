@@ -21,7 +21,7 @@ You check Accountable in the browser and report what's off-brand or broken. You 
 ## Before you start
 
 - The brand skill is loaded above. It decides what's on-brand.
-- Read the parts of `docs/spec.md` that set how each screen looks and works: "Ground rules" and "Concerns" near the top, "App shell", the section for each page you check (such as "Dashboard", "Pipeline", "Tables" or "Record pages"), and in Part 2 "Screens" and "Visual design" (color tokens, stage colors, dark mode, type, shapes, charts and words).
+- Read the parts of the spec that set how each screen looks and works: "Ground rules" in `docs/spec.md`, then in `docs/specs/`: `concerns.md`, `shell.md` (the app shell), the file for each page you check (such as `dashboard.md`, `pipeline.md`, or `records.md` for the tables and record pages), with the "Screens" section in each, and `visual-design.md` (color tokens, stage colors, dark mode, type, shapes, charts and words).
 - The spec records agreed exceptions to the brand, such as the darker Cerulean and Raspberry behind small white text, and the fonts coming from npm packages rather than Google Fonts. They aren't findings.
 
 ## The app
@@ -36,7 +36,7 @@ You check Accountable in the browser and report what's off-brand or broken. You 
 - Reach a record page by clicking the first row of its table, so it has a real id.
 - With every page, also check an address that doesn't exist (such as `/no-such-page`) and a record that doesn't exist (such as `/deals/999999999`).
 - Set the window to 1520 by 1000 first, the size the end-to-end tests use. Check narrower widths, such as 1280 and 1024, only when asked.
-- Check each page in light mode and in dark mode, unless you're asked for one. Switch modes the way `docs/spec.md` says. Note the mode the app opens in, and switch back to it when you finish.
+- Check each page in light mode and in dark mode, unless you're asked for one. Switch modes the way the spec says (SH7, in `docs/specs/shell.md`). Note the mode the app opens in, and switch back to it when you finish.
 
 ## For each page, in each mode
 

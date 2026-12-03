@@ -1,0 +1,96 @@
+# Spec: Checks and tests
+
+One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, the terms and the [index of areas](../spec.md#areas).
+
+## Design
+
+### Checks
+
+`npm run check` runs every check below, then the tests, and fails if any of them fails. `npm run check:quick` leaves out the end-to-end tests.
+
+| Check | What it holds the code to |
+|---|---|
+| Prettier | The formatting of the frontend, the end-to-end tests, the scripts, the hooks and the CI workflow: single quotes, 120 characters a line. `.prettierignore` leaves out the two generated API files. |
+| ESLint | The recommended rules of `@eslint/js`, `typescript-eslint`, React Hooks and `jsx-a11y` (accessibility). A warning fails too. |
+| ruff format, ruff check | The backend's formatting (120 characters a line) and ruff's default rules. |
+| Complexity | At most 15 per function: ESLint's `complexity` and ruff's C901. |
+| tsc, ty | The frontend's and the backend's types. A ty warning fails too. |
+| gitleaks | No secrets in any commit or in the files on disk, by gitleaks' own rules. Only the git-ignored `.env` may hold one. gitleaks' defaults skip installed Python packages by their Mac and Linux path, so `.gitleaks.toml` skips them by their Windows path too. |
+| Tests | Every part of `npm test`, with at least 80% unit test coverage (see [Testing](#testing)). |
+
+`npm run format` fixes what Prettier and ruff format find. The rest needs fixing by hand: a check is never quieted with a disable comment, an ignored file or a weaker rule.
+
+#### Hooks
+
+Three hooks run checks without being asked:
+
+- **Before each commit**, lefthook (`lefthook.yml`) formats the staged files with Prettier and ruff format and stages the result. Then it runs ESLint and ruff check on the staged files, tsc and ty, and gitleaks on the staged changes, and the commit fails if any of them fails. A check whose kind of file isn't staged is skipped, and the tests are left to `npm run check`, so a commit takes about 10 seconds. `npm install` installs the hook, through the `prepare` script.
+- **When Claude Code finishes a turn**, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If it fails, Claude is sent back with the failing parts' output, once: when Claude stops again, Claude Code marks the stop as a second one (`stop_hook_active`), and the hook lets it stop whatever the checks say, so it can't loop. The full output is kept in `node_modules/.cache/check-on-stop/`. It never runs beside another run: while `npm test` or a check is running, such as an `npm run check` left in the background, it lets Claude stop and shows a message that it skipped, since two Vitest runs refuse to share the coverage folder and a second run would slow the end-to-end tests. Such a turn ends with nothing checked by the hook, so it's on Claude to read that run's summary when it ends and fix what failed (`AGENTS.md` says so). Each run keeps a file named after its process id in `node_modules/.cache/check-runs/` (`scripts/parts.mjs`). It writes the file before it installs anything, rewrites it every 30 seconds however long a part takes, and removes it when it ends, Ctrl+C included. The hook ignores a file whose process has ended or that hasn't been rewritten for 2 minutes: a killed run stops rewriting its file, so it's noticed within 2 minutes even when Windows gives its process id to another program. `scripts/parts.test.mjs` tests all of this, the hook's skip included, though Ctrl+C only on Mac and Linux.
+- **Before Claude Code changes a file**, `.claude/hooks/protect-env.mjs` blocks any edit to a file named `.env`: by the file tools, by the path they're given or the file it links to, and by a shell command that names `.env` and could write it, through a redirect or a command that writes, copies, moves or deletes files. The shell check is a pattern match on the command line, so it can't see a program that writes `.env` without naming it.
+
+#### Subagents
+
+Two Claude Code subagents, in `.claude/agents/`, each run on Sonnet. Each file sets the tools the subagent may use and a PreToolUse hook of its own, which runs only while that subagent works. Claude Code skips a subagent's hooks until the folder is trusted.
+
+- **reviewer** reviews the changes on a branch, a commit or a range against `docs/REVIEW.md`, after reading `AGENTS.md`, `docs/spec.md` and the area files the change touches, `docs/STANDARDS.md` and the change's own folder. It reports its findings by severity: Important (as `docs/REVIEW.md` defines it), Should fix, then at most five nits, followed by a line for each pass and what it couldn't check. It never changes anything.
+  - Its tools are Read, Grep, Glob and Bash, with no tool that edits.
+  - Claude Code can't limit Bash to some commands, so `.claude/hooks/reviewer-read-only.mjs` reads each command line before it runs. It splits the line into commands and words the way a shell does, quotes included, and blocks it unless every command in it reads: git's reading subcommands (such as `diff`, `log`, `show`, `status`, `grep`, `blame`, `merge-base`, and `branch` to list), `grep` on named files, `find` without `-exec` or `-delete`, and text tools such as `cat`, `head`, `wc`, `sort` and `diff`. It also blocks a redirect into a file (`2>&1` and `>/dev/null` are allowed), a command run inside the line (`$(…)` or a backtick), git's `--output`, and anything that could read `.env`: naming it to a command other than git, a pattern such as `.e*`, `grep -r` (`git grep` and the Grep tool skip ignored files), and git's `--no-index`. Git reads only what it tracks, so `git grep ".env"` still searches the code for the name. A blocked command is refused with the reason and the list of what's allowed. Anything the hook doesn't recognise is blocked, and it's a guard against mistakes, not a sandbox.
+- **ui-check** checks the running app in the browser with the Playwright MCP server (`.mcp.json`). It opens each page, or the ones it's asked about, at 1520×1000 in light and dark mode, takes a screenshot of each and checks it against the brand skill (preloaded) and this spec. Then it reports what's broken, off-brand or not as the spec says, with each screenshot's path. It doesn't start the app: if `npm run dev` isn't running, it says so and stops.
+  - Its tools are Read, Grep, Glob and the Playwright server's tools, less those that type, fill in forms, drag, upload files or run code outside the page. The app holds the person's real data, so it only opens dialogs and closes them, and never saves, deletes or moves a record.
+  - `.claude/hooks/ui-check-files.mjs` blocks any Playwright tool whose `filename` falls outside `.playwright-mcp/`, which git ignores. The server resolves a relative name against the project, so without it a screenshot named `dashboard.png` would land in the project root, and a result could overwrite code.
+
+#### CI
+
+On GitHub, `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch, on GitHub's Ubuntu runner. It needs no secrets, and its token can only read the repo.
+
+1. It checks out every commit and runs `scripts/gitleaks.mjs` with the runner's own Node, so a leaked secret anywhere in the history or the files fails the run before anything is installed.
+2. It installs Node 26 and the latest uv. `astral-sh/setup-uv` has no major version tags, so the workflow names a release (`v10.4.1`).
+3. `npm ci` and `uv sync --locked` install the packages exactly as locked, and fail if `package-lock.json` or `uv.lock` is out of date.
+4. `npm run check:quick` runs every check and test but the end-to-end tests. It runs gitleaks again, which takes a few seconds.
+
+The end-to-end tests run only on your own computer, in `npm run check`, so a run that passes on GitHub says nothing about them.
+
+### Testing
+
+The tests use their own database, in a temporary folder, chosen through `ACCOUNTABLE_DB`. The end-to-end tests start their own servers on other ports (8001 and 5174), so they never touch your data and can run while `npm run dev` is running. Playwright uses the installed Chrome (`channel: "chrome"`), one worker, and a 1520×1000 window.
+
+- **Backend unit tests (pytest):** the clock is fixed at Tuesday, Dec 1, 2026, 10:00 AM.
+  - every stage rule, including entries, customers, furthest stage, close dates and probabilities;
+  - positions and renumbering;
+  - changing a deal's organization and main contact;
+  - delete unlinking, cascades and delete-impact counts;
+  - each timeline query;
+  - search, sort, filter and paging for each table;
+  - every dashboard figure, against hand-worked data;
+  - validation and the error shapes;
+  - the host check;
+  - that the API's types are up to date (`test_openapi.py`);
+  - that the sample data keeps its promises (SD2 to SD5), that a reset works with another connection open, and that the database survives a restart.
+- **Frontend unit tests (Vitest),** run in `America/Los_Angeles` to catch dates off by a day. They sit beside the code and draw each piece the way a user sees it, with the backend replaced by `src/test/fakeApi.ts`:
+  - formatting of money, dates and follow-ups; expected revenue and its rounding; the pager's figures; the delete dialog's wording;
+  - the API client's errors, each query and change, and the instant updates and their undoing when a save fails;
+  - the shared components, the four forms (checks, what's sent, keeping what's typed) and the pickers;
+  - the mode: the toggle's icon, name and tooltip, switching, what's stored, and that switching still works when the browser won't store the choice;
+  - the color tokens (`styles/tokens.test.ts`): no raw color outside `tokens.css`, every `var(--…)` defined there, dark mode setting only tokens light mode has, the select's arrow matching `--ink-muted`, and the text and background pairs of QA3 at 4.5:1 or more in both modes;
+  - every table, record page and dashboard panel, including empty states and errors;
+  - the board: cards and figures, keyboard drops, the move sent, the message after it, the rollback, and drawing only the cards in view.
+- **The scripts' tests (`node --test`),** in `scripts/parts.test.mjs`, test how a run of `npm test` or a check marks itself and how the Stop hook tells that one is in progress. Each test uses a folder of its own under `node_modules/.cache/`, except the hook's, which adds a run to the real folder of runs so that the hook never starts a check:
+  - a run whose process is alive is listed; one whose process has ended, whose file hasn't been rewritten for 2 minutes, or whose file isn't named after a process id is ignored and its file removed; on Mac and Linux, a run in a process the user may not signal still counts;
+  - a run rewrites its file, even after it was taken as stale, and removes it when it stops;
+  - a run writes its file before it installs; when the install fails it runs no part and exits with 1; and on Mac and Linux, Ctrl+C ends it and takes its file;
+  - the hook lets Claude stop without a check while a run is in progress, and at once when it was already sent back.
+- **End-to-end tests (Playwright).** Every test fails on a console error or warning, or on a request that leaves the computer. The tests reset their data with the seed command. A second backend on port 8002, on the same database file, proves that a new process sees every saved change. The first nine files are numbered after the MVP's nine success criteria, which is why their comments say "Criterion 1" and so on. Later files carry on the numbering:
+  1. `01-start`: the app opens on the dashboard with sample data on every screen.
+  2. `02-tables`: add, search, sort, page, edit and delete on each table. Every change survives a refresh and a restart. A new deal needs a name, an organization and a value. The delete dialog's wording is right and linked records stay unlinked. Seeding again brings back the sample data.
+  3. `03-filters-and-links`: the status filter works, and record pages show their links.
+  4. `04-pipeline`: dragging between and within columns persists after a refresh, including drops started the moment the one before is let go. Probability and totals change at once, and the old place fades. A deal added in a column takes its stage. Late chips show. Won and Lost hold only the last 30 days.
+  5. `05-timelines`: activities and follow-ups appear in the right timelines, newest first. Stage entries appear. Follow-ups show on the dashboard and can be ticked done.
+  6. `06-dashboard`: dashboard figures match the API. A win counts this month, gets today's date and makes its main contact a customer.
+  7. `07-screens`: a screenshot of every screen at 1520px and 1280px, in both modes, saved to `test-results/screens/`. Light mode is compared by eye with the chosen mockup, and dark mode with the colors under [Dark mode](visual-design.md#dark-mode). No text spills out of its box at 1024px.
+  8. `08-speed`: with `--large` data, each screen shows within a second, timed inside the page from the click to the first frame with its data. A drag, an edit and an add show before the server replies.
+  9. `09-console`: no console errors or warnings on any screen, form or dialog, and axe finds no serious or critical problems, in both modes.
+  10. `10-dark-mode`: the app opens in light mode. The toggle switches every section to dark mode and back, and names the mode it switches to. The choice survives a reload, and a page reloaded in dark mode is dark before the app loads. A new browser starts in light mode, and so does one holding an unknown stored value.
+
+- **Coverage:** the unit tests must cover at least 80% of the code. Vitest measures lines, statements, functions and branches in `frontend/src`, leaving out the tests and their helpers in `src/test/`, `main.tsx` (it only mounts the app) and the generated `schema.d.ts`. pytest measures statements and branches in `backend/accountable`. The scripts' tests have no coverage measure.
+
+Passing tests isn't enough on its own: before a change is called done, someone uses it in Chrome the way a salesperson would, with the console open, and checks each screen by eye, in both modes.

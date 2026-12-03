@@ -235,6 +235,18 @@ Two Claude Code subagents, in `.claude/agents/`, both on Sonnet. `docs/spec.md` 
 - `AGENTS.md`, `docs/spec.md` (repo layout and CI) and `docs/TECH_STACK.md` now say so.
 - `npm run check` on 2026-12-03: every part passed but the end-to-end tests, with 51 passed and the same 2 failures as above, `03-filters-and-links` and `07-screens`. Not yet run on GitHub: the next push runs the new workflow.
 
+## The spec split by area (on the `multi-user` branch, before its plan)
+
+`docs/spec.md` was one file of nearly 900 lines. It's now a short summary with an index, under 100 lines, and the detail is in one file per area in `docs/specs/`. No code changed.
+
+- **The summary** keeps the problem, what Accountable is (who uses it, the five sections, the four records and the ground rules), what isn't in it yet and the terms. Its Areas table lists each area file, with the requirement IDs it holds.
+- **The area files:** `concerns.md`, `shell.md`, `records.md` (organizations, contacts and deals), `activities.md`, `pipeline.md` (with the stage changes), `dashboard.md`, `running.md` (with the sample data), `quality.md`, `architecture.md`, `data.md`, `security.md`, `visual-design.md` and `checks.md` (with the tests). Each puts its requirements first, then its design. Backend rules, Frontend and Screens covered every area, so they're split by area under the same headings, and each file that has a part of them repeats the section's opening line.
+- **The words didn't change.** A script copied the text by line range and checked that every line of the old spec went to exactly one place. Requirement IDs and concern numbers are the same. These changed only because what they pointed at moved: the opening paragraph, now about the summary and the area files; links between sections, now between files; QA4's "the visual design below", now a link; "this file wins" over the mockup, now "the spec wins"; the repo layout's line for `docs/`; and the reviewer's reading list under Subagents. The "Part 1" and "Part 2" headings are gone, and Part 1's one line, that the list under Not in Accountable yet applies throughout, is in the Areas section.
+- `AGENTS.md` says to read `docs/spec.md` first, then only the area files the change touches, and to update the area files a change affects on the same branch, and `docs/spec.md` too when the summary or the index changes.
+- `docs/REVIEW.md`'s two spec passes cover the area files: the change matches the spec and keeps the area files it affects up to date, and any code that no file of the spec describes is flagged, searching every area file.
+- The reviewer and ui-check subagents now read the area files, and `docs/TECH_STACK.md` points to Libraries in `docs/specs/architecture.md`.
+- Code comments that cite the spec by section, such as "spec, Backend rules" in `rules.py`, still find it by its heading, so they're left as they are.
+
 ## Next
 
 - **The hand check (criterion 9).** Passing tests isn't enough: before the MVP is called done, a person uses it in Chrome the way a salesperson would, with the console open, following the 12 steps under "The hand check" in `docs/changes/mvp/plan.md`, and checks each screen by eye against mockup 4 and the spec.

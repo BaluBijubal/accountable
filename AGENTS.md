@@ -4,9 +4,10 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today: the problem it solves, what it does and how it's built. It's the authority on Accountable.
+Read `docs/spec.md` first. It's a short summary of the whole product as it stands today: the problem it solves, what it is, the terms the spec uses and an index of the area files in `docs/specs/`. Each area file holds one area in detail: what it does and how it's built. Then read only the area files the current change touches. Together, `docs/spec.md` and the area files are the spec, the authority on Accountable.
 
-- `docs/spec.md`: the product as it is today
+- `docs/spec.md`: the product as it is today, in summary, with the index of areas
+- `docs/specs/`: one file per area, such as `docs/specs/pipeline.md`, with that area in detail
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: the review policy
@@ -17,11 +18,11 @@ Read `docs/spec.md` first. It describes the whole product as it stands today: th
 
 Each change has its own branch and a folder named after the branch, `docs/changes/<branch name>/`, with its `intent.md` (what the change is for and what done looks like) and its `plan.md` (how it gets built).
 
-Only read the current change's folder: the one named after the branch you're on (`git branch --show-current`). Don't read the other folders in `docs/changes/`. Those changes are finished, and `docs/spec.md` already describes what they built.
+Only read the current change's folder: the one named after the branch you're on (`git branch --show-current`). Don't read the other folders in `docs/changes/`. Those changes are finished, and the spec already describes what they built.
 
-When a change adds to or alters what Accountable does, update `docs/spec.md` on the same branch, so it still describes the whole product when the change merges.
+When a change adds to or alters what Accountable does, update every area file it affects on the same branch, so the spec still describes the whole product when the change merges. Update `docs/spec.md` in the same change when its summary or index no longer matches: a new area gets its own file in `docs/specs/` and a line in the index.
 
-When the build departs from the change's `plan.md`, such as a different approach or a file the plan doesn't list, correct `plan.md` then, as well as noting it in `docs/STATUS.md`. Before you call the build finished, read what the change wrote in `docs/spec.md` and in its `plan.md` against the code, sentence by sentence and not only the tables. The review has found them out of step with the code on every change so far.
+When the build departs from the change's `plan.md`, such as a different approach or a file the plan doesn't list, correct `plan.md` then, as well as noting it in `docs/STATUS.md`. Before you call the build finished, read what the change wrote in the spec (its area files and `docs/spec.md`) and in its `plan.md` against the code, sentence by sentence and not only the tables. The review has found them out of step with the code on every change so far.
 
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
@@ -43,7 +44,7 @@ No function may have a cyclomatic complexity over 15 (ESLint's `complexity` rule
 
 Fix what a check finds. Don't weaken a rule, skip a file or add a disable comment to get past it. If a rule doesn't suit this project, ask first.
 
-Hooks run some of the checks for you (`docs/spec.md` has the details):
+Hooks run some of the checks for you (`docs/specs/checks.md` has the details):
 
 - Before each commit, a git hook (lefthook, `lefthook.yml`) formats the staged files, then runs the lint rules, the type checks and gitleaks. `npm install` installs it. Don't skip it with `--no-verify`.
 - When Claude Code finishes a turn, a hook runs `npm run check:quick` and sends Claude back once with anything that failed. It doesn't replace running `npm run check` yourself. While `npm test` or a check is already running, such as one you left in the background, the hook skips, so read that run's summary when it ends.

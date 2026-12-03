@@ -7,7 +7,7 @@ The frontend gets its data from the backend's JSON API. The backend keeps the da
 
 The database file is `data/accountable.db`, which git ignores. Copying it is the backup. The MVP has no migrations: the tables are created when the database is new, and the move to Supabase brings migrations.
 
-Prefer popular, well-supported libraries to custom code, such as for the data tables (TanStack Table), the charts (Recharts) and the drag-and-drop pipeline (dnd-kit). Don't hand-roll what a mature library does well. The full list is under Libraries in `docs/spec.md`.
+Prefer popular, well-supported libraries to custom code, such as for the data tables (TanStack Table), the charts (Recharts) and the drag-and-drop pipeline (dnd-kit). Don't hand-roll what a mature library does well. The full list is under Libraries in `docs/specs/architecture.md`.
 
 The fonts come from the Fontsource npm packages, not from Google Fonts, so the app needs no internet connection. They hold the same fonts the brand names: Instrument Sans, Instrument Serif and JetBrains Mono.
 
