@@ -47,6 +47,6 @@ Hooks run some of the checks without being asked:
 
 Claude Code has two subagents in `.claude/agents/`, both on Sonnet: reviewer, which reviews a change against `docs/REVIEW.md` and only reads, and ui-check, which checks the running app in the browser through the Playwright MCP server (`.mcp.json`). Each has a hook of its own in `.claude/hooks/`: one keeps the reviewer's shell commands to ones that read, and one keeps ui-check's screenshots in the git-ignored `.playwright-mcp/`.
 
-CI is GitHub Actions (`.github/workflows/ci.yml`). On every push to any branch it runs gitleaks, then `npm run check`, on GitHub's Ubuntu runner with the Google Chrome that comes on it.
+CI is GitHub Actions (`.github/workflows/ci.yml`). On every push to any branch it runs gitleaks, then `npm run check:quick`, on GitHub's Ubuntu runner. It leaves out the end-to-end tests, which run only on your own computer.
 
-Windows and Chrome are the tested platform and browser. On Linux (Ubuntu), every check but the end-to-end tests has passed, and CI runs them all there. Nothing in the code is platform-specific, but Mac, Safari and Firefox are untested until someone tries them.
+Windows and Chrome are the tested platform and browser. On Linux (Ubuntu), every check but the end-to-end tests has passed, and CI runs those checks there. Nothing in the code is platform-specific, but Mac, Safari and Firefox are untested until someone tries them.

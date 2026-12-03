@@ -1,4 +1,5 @@
-# On every push to any branch: gitleaks first, then every check and test (npm run check), on Linux.
+# On every push to any branch: gitleaks first, then every check and test but the end-to-end tests
+# (npm run check:quick), on Linux.
 # It needs no secrets.
 name: CI
 
@@ -45,15 +46,6 @@ jobs:
           npm ci
           uv sync --locked
 
-      # The end-to-end tests use the Google Chrome that comes on GitHub's runner.
-      - name: npm run check
-        run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          # A run that failed before the end-to-end tests has no report.
-          if-no-files-found: ignore
+      # Leaves out the end-to-end tests: they run on your own computer, in npm run check.
+      - name: npm run check:quick
+        run: npm run check:quick

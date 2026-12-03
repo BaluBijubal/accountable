@@ -49,7 +49,7 @@ Hooks run some of the checks for you (`docs/spec.md` has the details):
 - When Claude Code finishes a turn, a hook runs `npm run check:quick` and sends Claude back once with anything that failed. It doesn't replace running `npm run check` yourself. While `npm test` or a check is already running, such as one you left in the background, the hook skips, so read that run's summary when it ends.
 - A Claude Code hook blocks every edit to `.env`. If `.env` needs a change, tell the user what to change.
 
-On GitHub, every push to any branch runs gitleaks, then `npm run check`, on Linux (`.github/workflows/ci.yml`). A failed run keeps the Playwright report as an artifact.
+On GitHub, every push to any branch runs gitleaks, then `npm run check:quick`, on Linux (`.github/workflows/ci.yml`). CI leaves out the end-to-end tests, so a green run doesn't replace running `npm run check` yourself.
 
 ## Testing
 

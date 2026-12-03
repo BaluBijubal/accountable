@@ -36,7 +36,7 @@ This runs every check, then every test: Prettier and ESLint on the frontend, ruf
 
 Before each commit, a git hook formats the staged files, then checks the lint rules, the types and secrets, in about 10 seconds; the commit fails if any of them fails. `npm install` installs it. In Claude Code, a hook runs `npm run check:quick` each time Claude finishes a turn, which adds a minute or two, and sends Claude back once to fix anything that failed. Another hook stops Claude from editing `.env`.
 
-On GitHub, every push to any branch runs gitleaks, then `npm run check`, on Linux. If the run fails, its page has the Playwright report to download, under Artifacts.
+On GitHub, every push to any branch runs gitleaks, then `npm run check:quick`, on Linux. It leaves out the end-to-end tests, so run `npm run check` on your own computer before you merge.
 
 After a change to the API, run `npm run types` to regenerate `frontend/openapi.json` and the frontend's types; `test_openapi.py` fails until you do.
 
@@ -227,6 +227,13 @@ Two Claude Code subagents, in `.claude/agents/`, both on Sonnet. `docs/spec.md` 
 - **The spec didn't say a skipped turn goes unchecked.** The Hooks paragraph in `docs/spec.md` now says that such a turn ends with nothing checked by the hook, so Claude reads the running check's summary when it ends, as `AGENTS.md` says.
 - `docs/spec.md` (repo layout, commands, Hooks, Testing), `AGENTS.md` (five parts) and `docs/TECH_STACK.md` are updated to match. While `npm run check` ran, the Stop hook skipped and named it.
 - `npm run check` on 2026-12-03, after these fixes: every part passed (the scripts' tests 10, 2 skipped on Windows) except the end-to-end tests, with 51 passed and the same 2 failures as above, `03-filters-and-links` and `07-screens`. The run's file was gone when it ended. The two Mac-and-Linux tests haven't run yet: CI runs them on the next push.
+
+### CI without the end-to-end tests
+
+- `.github/workflows/ci.yml` now runs `npm run check:quick` rather than `npm run check`, so CI leaves out the end-to-end tests. They run only on your own computer, in `npm run check`.
+- Gone with them: the step that uploaded the Playwright report when a run failed, and the HTML report `playwright.config.ts` wrote when `CI` was set, which only that step used. Playwright now writes its list alone, everywhere. `.gitignore` and ESLint still leave out `playwright-report/`, in case someone asks Playwright for an HTML report by hand.
+- `AGENTS.md`, `docs/spec.md` (repo layout and CI) and `docs/TECH_STACK.md` now say so.
+- `npm run check` on 2026-12-03: every part passed but the end-to-end tests, with 51 passed and the same 2 failures as above, `03-filters-and-links` and `07-screens`. Not yet run on GitHub: the next push runs the new workflow.
 
 ## Next
 

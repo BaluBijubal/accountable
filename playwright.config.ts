@@ -21,9 +21,7 @@ export default defineConfig({
   forbidOnly: true,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  // On GitHub Actions (CI is set) there's an HTML report too, with the trace and screenshot of each
-  // failed test, which .github/workflows/ci.yml uploads when the run fails.
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  reporter: [['list']],
   outputDir: 'test-results/playwright',
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
