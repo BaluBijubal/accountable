@@ -8,10 +8,10 @@
 //   - Every test, as `npm test` runs them, with at least 80% unit test coverage.
 //
 // `--quick` (`npm run check:quick`) leaves out the end-to-end tests.
-// It installs whatever is missing first (the `precheck` and `precheck:quick` scripts).
+// It installs whatever is missing first (`runParts` in scripts/parts.mjs).
 
 import { runParts, STATIC_PARTS, TEST_PARTS } from './parts.mjs';
 
 const quick = process.argv.includes('--quick');
 const tests = quick ? TEST_PARTS.filter((part) => !part.endToEnd) : TEST_PARTS;
-runParts(quick ? 'npm run check:quick' : 'npm run check', [...STATIC_PARTS, ...tests]);
+await runParts(quick ? 'npm run check:quick' : 'npm run check', [...STATIC_PARTS, ...tests]);

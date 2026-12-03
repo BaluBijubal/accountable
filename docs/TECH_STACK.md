@@ -28,7 +28,8 @@ Testing will cover:
 
 1. Unit tests for the frontend, using Vitest, with coverage measured by `@vitest/coverage-v8`
 2. Unit tests for the backend, using pytest, with coverage measured by `pytest-cov`
-3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
+3. Tests of the scripts behind the checks, in `scripts/*.test.mjs`, using Node's own test runner (`node --test`), which needs no package
+4. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
 
 The tests use a database of their own, set through `ACCOUNTABLE_DB`, so running them never changes your data. The end-to-end tests start their own servers on ports 8001 and 5174, so they can run while `npm run dev` is running.
 
@@ -43,6 +44,8 @@ Hooks run some of the checks without being asked:
 
 - Git hooks: lefthook, an npm package that `npm install` sets up through the `prepare` script. Before each commit it formats the staged files, then runs the lint rules, the type checks and gitleaks (`lefthook.yml`).
 - Claude Code hooks, in `.claude/settings.json` with their scripts in `.claude/hooks/`: one runs `npm run check:quick` when Claude finishes a turn, and one blocks any edit to `.env`.
+
+Claude Code has two subagents in `.claude/agents/`, both on Sonnet: reviewer, which reviews a change against `docs/REVIEW.md` and only reads, and ui-check, which checks the running app in the browser through the Playwright MCP server (`.mcp.json`). Each has a hook of its own in `.claude/hooks/`: one keeps the reviewer's shell commands to ones that read, and one keeps ui-check's screenshots in the git-ignored `.playwright-mcp/`.
 
 CI is GitHub Actions (`.github/workflows/ci.yml`). On every push to any branch it runs gitleaks, then `npm run check`, on GitHub's Ubuntu runner with the Google Chrome that comes on it.
 

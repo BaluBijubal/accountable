@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `npm run dev`: installs whatever is missing, starts the backend and the frontend
 // together, and opens the dashboard in the browser. `--install-only` stops after
-// installing, which is what `npm test` uses first.
+// installing, which is what `npm test` and the checks do first (scripts/parts.mjs).
 //
 // This runs before `npm install`, so it uses only Node's own modules.
 
@@ -52,7 +52,9 @@ function run(command, args) {
   const result = spawnSync(...viaShell(command, args), { cwd: ROOT, stdio: 'inherit', shell: IS_WINDOWS });
   if (result.status !== 0) stop(`"${command} ${args.join(' ')}" failed. The messages above say why.`);
 }
-if (!existsSync(path.join(ROOT, 'node_modules'))) {
+// npm writes node_modules/.package-lock.json at the end of an install. node_modules alone isn't
+// enough to go by: a check makes node_modules/.cache/check-runs/ before it installs.
+if (!existsSync(path.join(ROOT, 'node_modules', '.package-lock.json'))) {
   say("Installing the frontend's packages. This needs the internet once, and takes a minute or two.");
   run('npm', ['install']);
 }

@@ -367,7 +367,8 @@ Browser ── React app (Vite, localhost:5173)
 package.json            npm workspaces (frontend); scripts: dev, prepare, test, check, check:quick, format, seed, types
 scripts/dev.mjs         npm run dev: installs what's missing, starts both servers, opens the browser
 scripts/parts.mjs       the parts of npm test and npm run check, run in turn and summed up, and which runs are in progress
-scripts/test.mjs        npm test: the four parts of the tests
+scripts/parts.test.mjs  node --test: which runs are in progress, and the Stop hook's skip
+scripts/test.mjs        npm test: the five parts of the tests
 scripts/check.mjs       npm run check: formatting, lint rules, types, secrets and the tests
 scripts/gitleaks.mjs    downloads the pinned gitleaks once, then scans the history and the files, or the staged changes
 pyproject.toml, uv.lock, .python-version (3.12); also ruff, ty and coverage settings
@@ -378,6 +379,10 @@ lefthook.yml            the git pre-commit hook: formats the staged files, then 
 .claude/settings.json   Claude Code's settings, with its two hooks:
   hooks/check-on-stop.mjs  runs npm run check:quick when Claude finishes a turn
   hooks/protect-env.mjs    blocks any edit to .env
+.claude/agents/         Claude Code's two subagents, each with a hook of its own:
+  reviewer.md              reviews a change against docs/REVIEW.md (hooks/reviewer-read-only.mjs)
+  ui-check.md              checks the running app in the browser (hooks/ui-check-files.mjs)
+.claude/skills/brand/   the brand skill: fonts, colors, surfaces and tone
 backend/accountable/    the FastAPI app:
   app.py                  create_app(), the routers under /api, errors, the host check, seeding a new database
   config.py               the database path (ACCOUNTABLE_DB, or data/accountable.db)
@@ -774,9 +779,9 @@ Where this file and the mockup differ, this file wins, and the mockup gets corre
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | `scripts/dev.mjs`: runs `npm install` if `node_modules` is missing and `uv sync`, then starts uvicorn and Vite together. It opens the browser at the dashboard once both answer, and stops both on Ctrl+C. It uses only what comes with Node, since it runs before `npm install`. |
-| `npm test` | Installs whatever is missing, then `scripts/test.mjs` runs the frontend's type check, Vitest, pytest and Playwright. Each part runs even if an earlier one fails, a summary says which passed, and it fails if any test fails, a test is left as `.only`, or the unit tests cover less than 80% of the code. |
-| `npm run check` | Installs whatever is missing, then `scripts/check.mjs` runs Prettier, ESLint, ruff format, ruff check, ty, gitleaks and every part of `npm test`. Each runs even if an earlier one fails, a summary says which passed, and it fails if any of them fails. See [Checks](#checks). |
+| `npm run dev` | `scripts/dev.mjs`: runs `npm install` if nothing is installed yet (no `node_modules/.package-lock.json`) and `uv sync`, then starts uvicorn and Vite together. It opens the browser at the dashboard once both answer, and stops both on Ctrl+C. It uses only what comes with Node, since it runs before `npm install`. |
+| `npm test` | `scripts/test.mjs` installs whatever is missing (`scripts/dev.mjs --install-only`), then runs the frontend's type check, Vitest, pytest, the scripts' tests (`node --test`) and Playwright. Each part runs even if an earlier one fails, a summary says which passed, and it fails if any test fails, a test is left as `.only`, or the unit tests cover less than 80% of the code. |
+| `npm run check` | `scripts/check.mjs` installs whatever is missing, then runs Prettier, ESLint, ruff format, ruff check, ty, gitleaks and every part of `npm test`. Each runs even if an earlier one fails, a summary says which passed, and it fails if any of them fails. See [Checks](#checks). |
 | `npm run check:quick` | The same, without the end-to-end tests. |
 | `npm run format` | Fixes the formatting: Prettier on the frontend, the end-to-end tests and the scripts, and ruff format on the backend. |
 | `npm run seed` | Resets the database to the sample data after asking. Takes `-- --yes` and `-- --large`. |
@@ -805,8 +810,19 @@ Where this file and the mockup differ, this file wins, and the mockup gets corre
 Three hooks run checks without being asked:
 
 - **Before each commit**, lefthook (`lefthook.yml`) formats the staged files with Prettier and ruff format and stages the result. Then it runs ESLint and ruff check on the staged files, tsc and ty, and gitleaks on the staged changes, and the commit fails if any of them fails. A check whose kind of file isn't staged is skipped, and the tests are left to `npm run check`, so a commit takes about 10 seconds. `npm install` installs the hook, through the `prepare` script.
-- **When Claude Code finishes a turn**, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If it fails, Claude is sent back with the failing parts' output, once: when Claude stops again, Claude Code marks the stop as a second one (`stop_hook_active`), and the hook lets it stop whatever the checks say, so it can't loop. The full output is kept in `node_modules/.cache/check-on-stop/`. It never runs beside another run: while `npm test` or a check is running, such as an `npm run check` left in the background, it lets Claude stop and says it skipped, since two Vitest runs refuse to share the coverage folder and a second run would slow the end-to-end tests. Each run keeps a file named after its process id in `node_modules/.cache/check-runs/` while it lasts (`scripts/parts.mjs`), and the hook ignores one whose process has ended or that is over 30 minutes old.
+- **When Claude Code finishes a turn**, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If it fails, Claude is sent back with the failing parts' output, once: when Claude stops again, Claude Code marks the stop as a second one (`stop_hook_active`), and the hook lets it stop whatever the checks say, so it can't loop. The full output is kept in `node_modules/.cache/check-on-stop/`. It never runs beside another run: while `npm test` or a check is running, such as an `npm run check` left in the background, it lets Claude stop and shows a message that it skipped, since two Vitest runs refuse to share the coverage folder and a second run would slow the end-to-end tests. Such a turn ends with nothing checked by the hook, so it's on Claude to read that run's summary when it ends and fix what failed (`AGENTS.md` says so). Each run keeps a file named after its process id in `node_modules/.cache/check-runs/` (`scripts/parts.mjs`). It writes the file before it installs anything, rewrites it every 30 seconds however long a part takes, and removes it when it ends, Ctrl+C included. The hook ignores a file whose process has ended or that hasn't been rewritten for 2 minutes: a killed run stops rewriting its file, so it's noticed within 2 minutes even when Windows gives its process id to another program. `scripts/parts.test.mjs` tests all of this, the hook's skip included, though Ctrl+C only on Mac and Linux.
 - **Before Claude Code changes a file**, `.claude/hooks/protect-env.mjs` blocks any edit to a file named `.env`: by the file tools, by the path they're given or the file it links to, and by a shell command that names `.env` and could write it, through a redirect or a command that writes, copies, moves or deletes files. The shell check is a pattern match on the command line, so it can't see a program that writes `.env` without naming it.
+
+### Subagents
+
+Two Claude Code subagents, in `.claude/agents/`, each run on Sonnet. Each file sets the tools the subagent may use and a PreToolUse hook of its own, which runs only while that subagent works. Claude Code skips a subagent's hooks until the folder is trusted.
+
+- **reviewer** reviews the changes on a branch, a commit or a range against `docs/REVIEW.md`, after reading `AGENTS.md`, `docs/spec.md`, `docs/STANDARDS.md` and the change's own folder. It reports its findings by severity: Important (as `docs/REVIEW.md` defines it), Should fix, then at most five nits, followed by a line for each pass and what it couldn't check. It never changes anything.
+  - Its tools are Read, Grep, Glob and Bash, with no tool that edits.
+  - Claude Code can't limit Bash to some commands, so `.claude/hooks/reviewer-read-only.mjs` reads each command line before it runs. It splits the line into commands and words the way a shell does, quotes included, and blocks it unless every command in it reads: git's reading subcommands (such as `diff`, `log`, `show`, `status`, `grep`, `blame`, `merge-base`, and `branch` to list), `grep` on named files, `find` without `-exec` or `-delete`, and text tools such as `cat`, `head`, `wc`, `sort` and `diff`. It also blocks a redirect into a file (`2>&1` and `>/dev/null` are allowed), a command run inside the line (`$(…)` or a backtick), git's `--output`, and anything that could read `.env`: naming it to a command other than git, a pattern such as `.e*`, `grep -r` (`git grep` and the Grep tool skip ignored files), and git's `--no-index`. Git reads only what it tracks, so `git grep ".env"` still searches the code for the name. A blocked command is refused with the reason and the list of what's allowed. Anything the hook doesn't recognise is blocked, and it's a guard against mistakes, not a sandbox.
+- **ui-check** checks the running app in the browser with the Playwright MCP server (`.mcp.json`). It opens each page, or the ones it's asked about, at 1520×1000 in light and dark mode, takes a screenshot of each and checks it against the brand skill (preloaded) and this spec. Then it reports what's broken, off-brand or not as the spec says, with each screenshot's path. It doesn't start the app: if `npm run dev` isn't running, it says so and stops.
+  - Its tools are Read, Grep, Glob and the Playwright server's tools, less those that type, fill in forms, drag, upload files or run code outside the page. The app holds the person's real data, so it only opens dialogs and closes them, and never saves, deletes or moves a record.
+  - `.claude/hooks/ui-check-files.mjs` blocks any Playwright tool whose `filename` falls outside `.playwright-mcp/`, which git ignores. The server resolves a relative name against the project, so without it a screenshot named `dashboard.png` would land in the project root, and a result could overwrite code.
 
 ### CI
 
@@ -849,6 +865,11 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   - the color tokens (`styles/tokens.test.ts`): no raw color outside `tokens.css`, every `var(--…)` defined there, dark mode setting only tokens light mode has, the select's arrow matching `--ink-muted`, and the text and background pairs of QA3 at 4.5:1 or more in both modes;
   - every table, record page and dashboard panel, including empty states and errors;
   - the board: cards and figures, keyboard drops, the move sent, the message after it, the rollback, and drawing only the cards in view.
+- **The scripts' tests (`node --test`),** in `scripts/parts.test.mjs`, test how a run of `npm test` or a check marks itself and how the Stop hook tells that one is in progress. Each test uses a folder of its own under `node_modules/.cache/`, except the hook's, which adds a run to the real folder of runs so that the hook never starts a check:
+  - a run whose process is alive is listed; one whose process has ended, whose file hasn't been rewritten for 2 minutes, or whose file isn't named after a process id is ignored and its file removed; on Mac and Linux, a run in a process the user may not signal still counts;
+  - a run rewrites its file, even after it was taken as stale, and removes it when it stops;
+  - a run writes its file before it installs; when the install fails it runs no part and exits with 1; and on Mac and Linux, Ctrl+C ends it and takes its file;
+  - the hook lets Claude stop without a check while a run is in progress, and at once when it was already sent back.
 - **End-to-end tests (Playwright).** Every test fails on a console error or warning, or on a request that leaves the computer. The tests reset their data with the seed command. A second backend on port 8002, on the same database file, proves that a new process sees every saved change. The first nine files are numbered after the MVP's nine success criteria, which is why their comments say "Criterion 1" and so on. Later files carry on the numbering:
   1. `01-start`: the app opens on the dashboard with sample data on every screen.
   2. `02-tables`: add, search, sort, page, edit and delete on each table. Every change survives a refresh and a restart. A new deal needs a name, an organization and a value. The delete dialog's wording is right and linked records stay unlinked. Seeding again brings back the sample data.
@@ -861,6 +882,6 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   9. `09-console`: no console errors or warnings on any screen, form or dialog, and axe finds no serious or critical problems, in both modes.
   10. `10-dark-mode`: the app opens in light mode. The toggle switches every section to dark mode and back, and names the mode it switches to. The choice survives a reload, and a page reloaded in dark mode is dark before the app loads. A new browser starts in light mode, and so does one holding an unknown stored value.
 
-- **Coverage:** the unit tests must cover at least 80% of the code. Vitest measures lines, statements, functions and branches in `frontend/src`, leaving out the tests and their helpers in `src/test/`, `main.tsx` (it only mounts the app) and the generated `schema.d.ts`. pytest measures statements and branches in `backend/accountable`.
+- **Coverage:** the unit tests must cover at least 80% of the code. Vitest measures lines, statements, functions and branches in `frontend/src`, leaving out the tests and their helpers in `src/test/`, `main.tsx` (it only mounts the app) and the generated `schema.d.ts`. pytest measures statements and branches in `backend/accountable`. The scripts' tests have no coverage measure.
 
 Passing tests isn't enough on its own: before a change is called done, someone uses it in Chrome the way a salesperson would, with the console open, and checks each screen by eye, in both modes.

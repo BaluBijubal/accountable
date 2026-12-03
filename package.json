@@ -12,11 +12,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "prepare": "lefthook install",
-    "pretest": "node scripts/dev.mjs --install-only",
     "test": "node scripts/test.mjs",
-    "precheck": "node scripts/dev.mjs --install-only",
     "check": "node scripts/check.mjs",
-    "precheck:quick": "node scripts/dev.mjs --install-only",
     "check:quick": "node scripts/check.mjs --quick",
     "format": "prettier --write . && uv run ruff format",
     "seed": "uv run python -m accountable.seed",
