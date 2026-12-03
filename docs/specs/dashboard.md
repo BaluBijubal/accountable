@@ -19,8 +19,8 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
   - Next 7 days: the upcoming ones, soonest first.
 
   Each one shows a tick box, its description, a link to its contact or deal, and its due date. A follow-up shows here from 7 days before it's due until it's ticked done. The panel scrolls if the list is long.
-- **DB6.** Recent activity lists the 10 latest entries up to now, automatic ones included. Each one links to its record.
-- **DB7.** The figures match the data and change without a reload after any change anywhere.
+- **DB6.** Recent activity lists the 10 latest entries up to now, automatic ones included. Each one links to its record and shows who added it (PE3).
+- **DB7.** The figures match the data and change without a reload after any change you make anywhere. Other people's changes show the next time the dashboard fetches its data (concern 22).
 - **DB8.** With no data at all, the charts show 12 months at zero and the panels say "No follow-ups due" and "No activity yet".
 
 ## Design
@@ -34,4 +34,4 @@ The chosen design, `docs/mockups/4-chosen-design.html`, sets the layout and look
   - Four headline panels in a row (two by two below 1200px). Open pipeline is the widest: its figure, the number of open deals, the band split by stage, and a two-by-two legend with each stage's value. Expected revenue, Won this month (with last month beside it) and Won in the last 12 months follow.
   - The revenue-won bar chart, about two-thirds wide, beside the deals-won line chart. The two share one tooltip.
   - The sales funnel beside the follow-ups, at equal width and height. The follow-ups list scrolls inside its panel, under Overdue and Next 7 days, with the counts as chips in the panel's header.
-  - Recent activity across the full width, in two columns, each entry with a tinted icon for its type.
+  - Recent activity across the full width, in two columns, each entry with a tinted icon for its type and who added it after its time.

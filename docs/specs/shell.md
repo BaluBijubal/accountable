@@ -6,29 +6,43 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
 
 ### App shell
 
-- **SH1.** Every screen has navigation to the five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is highlighted, and the app opens on the Dashboard.
-- **SH2.** Every section and record has its own address: `/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`. Refresh, Back and Forward all work.
+- **SH1.** Once you're signed in (SI1), every screen has navigation to the five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is highlighted, and the app opens on the Dashboard.
+- **SH2.** Every section and record has its own address: `/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`. Refresh, Back and Forward all work. Signed out, each address shows the sign-in screen, and keeps the address for after you sign in (SI1).
 - **SH3.** It's designed for screens 1280px wide and up, and nothing overlaps or spills out of its box down to 1024px. There's no phone layout.
   - Below 1360px wide, the navigation rail shrinks to its icons, with the section names as tooltips, so the pipeline's six columns keep their width.
-  - Below 1200px wide, the dashboard's headline panels go two by two, the search box can shrink, and the board's spacing tightens.
+  - Below 1200px wide, the dashboard's headline panels go two by two, the search boxes can shrink, and the board's spacing tightens.
 - **SH4.** Opening a record that no longer exists shows "This deal no longer exists" (or "organization" or "contact") with a link back to its section. An unknown address shows "Page not found" with a link to the Dashboard.
-- **SH5.** If the backend can't be reached, a message says Accountable has stopped and to start it again with `npm run dev`. There's never a blank screen. While the message shows, Accountable checks for the backend every 3 seconds. Once it answers, the message goes and every screen fetches its data again.
+- **SH5.** If the backend can't be reached, a message says so, and there's never a blank screen. Under `npm run dev` it says Accountable has stopped and to start it again with `npm run dev`. In the built app it says Accountable can't be reached and to check the internet connection. While the message shows, Accountable checks for the backend every 3 seconds. Once it answers, the message goes and every screen fetches its data again.
 - **SH6.** If a save fails, the screen goes back to how it was and says what went wrong. Nothing looks saved when it isn't.
-- **SH7.** A toggle at the foot of the rail switches Accountable between light and dark mode.
-  - Light mode is the default. In light mode the toggle shows a moon and "Dark mode", and in dark mode a sun and "Light mode". Pressing it switches at once to the mode it names, on the screen you're on, and nothing else changes. It works with the keyboard like any other button (QA2).
-  - Below 1360px wide it shows only its icon, with its name as a tooltip, like the sections (SH3).
-  - The browser remembers the choice, so it survives a refresh and a restart (concern 16). Accountable opens in the remembered mode, with no flash of the other one. Another open tab switches the next time it loads.
-  - Everything follows the mode: every screen, table, chip, chart, dialog, picker, tooltip and message, and the "Accountable has stopped" message (SH5). The rail is Midnight in both modes.
-  - It doesn't follow the computer's own light or dark setting.
+- **SH7.** The theme is Light, Dark or System, chosen in the menu (SH10).
+  - A new browser starts on System. System follows the device's light or dark setting, and switches as soon as the device does.
+  - Choosing a theme switches at once, on the screen you're on, and nothing else changes. The menu stays open, so the others can be tried.
+  - The browser remembers the choice, so it survives a refresh, a restart and signing out (concern 16). Accountable opens in the remembered theme, the sign-in screen included, with no flash of the other one. Another open tab switches the next time it loads.
+  - Everything follows the theme: every screen, table, chip, chart, dialog, picker, tooltip, menu and message, and the "Accountable has stopped" message (SH5). The rail is Midnight in both modes.
+- **SH8.** Once you're signed in, a top bar runs across every screen beside the rail, with the search box on the left and your initials on the right.
+- **SH9.** The top bar's search finds organizations, contacts and deals by any part of their name, ignoring case (concern 15).
+  - Results show shortly after you stop typing, in three groups, Organizations, Contacts and Deals, with up to 5 in each. A group with no results is left out. Names that start with the text come first, then the rest, each from A to Z.
+  - Each result shows its name and a detail: an organization's industry, a contact's organization, and a deal's organization and stage.
+  - Clicking a result, or picking it with the arrow keys and Enter, opens its page and clears the box. Escape closes the results.
+  - With no results, it says "No matches for "acme"".
+- **SH10.** Your initials open a menu. They're the first letters of the first and last words of your name, such as MC for Maya Chen: one letter for a one-word name, or the first letter of your email if you have no display name (PE1). The menu holds:
+  - your name and email,
+  - the theme: Light, Dark and System, with a tick beside the current one (SH7),
+  - Sign out (SI4).
+
+  It works with the keyboard like everything else (QA2). The initials' button carries your name, as its label for screen readers and as a tooltip.
 
 ## Design
 
 ### Frontend
 
-- **Mode** (SH7):
+- **Theme** (SH7):
   - `tokens.css` holds the light values on `:root` and the dark ones on `:root[data-theme='dark']`. It sets `color-scheme` to match, so the browser's own date pickers, selects, tick boxes and scrollbars follow too.
-  - `lib/theme.ts` keeps the choice in local storage under `accountable-theme`, as `light` or `dark`. Anything else, or nothing, means light. It sets `data-theme` on `<html>`, and a few lines in `index.html` do the same before the app loads, so a dark choice never flashes light first. `index.html` also links `tokens.css` and `global.css` itself, rather than the app importing them, so the page has its color from the first frame, not white until the app's script runs. If the browser won't store the choice, the toggle still works until the next reload.
+  - `lib/theme.ts` keeps the choice in local storage under `accountable-theme`, as `light`, `dark` or `system`. Anything else, or nothing, means `system`, which reads the `prefers-color-scheme` media query and listens for it to change. It sets `data-theme` on `<html>` from the choice. A few lines in `index.html` do the same before the app loads, the media query included, so a dark page never flashes light first. `index.html` also links `tokens.css` and `global.css` itself, rather than the app importing them, so the page has its color from the first frame, not white until the app's script runs. If the browser won't store the choice, the menu still switches the theme until the next reload.
   - The charts and the mark take their colors as `var(--token)`, so the whole page switches with one attribute and no screen is drawn again.
+- **Top bar:** `components/TopBar.tsx` holds the search (`TopSearch.tsx`) and the menu (`UserMenu.tsx`).
+  - The search is a cmdk list inside a Radix popover, like the pickers. It asks `GET /api/search` 200ms after the last key, and shows only the answer for the latest text.
+  - The menu is Radix's dropdown menu, with the theme as a radio group.
 
 ### Screens
 
@@ -37,7 +51,8 @@ The chosen design, `docs/mockups/4-chosen-design.html`, sets the layout and look
 - **Shell:**
   - A Midnight navigation rail, 216px wide, runs down the left of every screen. It has the Accountable mark and name at the top, then the five sections, each with its icon.
   - Section names are Sea Mist. The current one is a Sea Green pill with Midnight text.
-  - The rail is set apart from the page by its color, not by a line. Below 1360px wide it shrinks to its icons, 72px wide (SH3).
-  - The rail is Midnight in both modes. The light and dark toggle sits at its foot, styled like a section but never highlighted (SH7).
-  - The page title sits at the top left of the page.
+  - The rail is set apart from the page by its color, not by a line. Below 1360px wide it shrinks to its icons, 72px wide (SH3). It's Midnight in both modes.
+  - The top bar is 64px high, on the page background with no line under it, and lines up with the page's padding. The search box is 360px wide, or narrower below 1200px, with a search icon and the placeholder "Search organizations, contacts and deals". Your initials sit in a 36px Marigold circle with Midnight text, in both modes.
+  - The search results and the menu float under the box and the initials, in the panel color on `--shadow-pop`. Group names are labels in `--ink-muted`, and the row picked with the keys or under the pointer is `--hover`. The menu is 240px wide, lined up with the initials' right edge, with a `--line` divider above Sign out.
+  - The page title sits at the top left of the page, under the top bar.
 - **Messages:** a pill in the panel color, with a Sea Green tick, centred at the bottom of the page and clear of the rail. It goes after a few seconds, or stays until you close it if it offers Undo.

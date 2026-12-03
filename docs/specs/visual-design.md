@@ -28,9 +28,9 @@ Every color is one of these tokens, in `tokens.css`, with a value for each mode.
 | `--mist` | `#CDD8DB` | same | Sea Mist: the rail's section names (8.3:1 on Midnight) |
 | `--primary` | `#06D6A0` | same | Sea Green: main buttons, the current section, the mark |
 | `--primary-hover` | `#05C493` | same | main buttons on hover |
-| `--secondary` | `#FFC145` | same | Marigold |
+| `--secondary` | `#FFC145` | same | Marigold: your initials in the top bar |
 | `--tertiary` | `#F78C6B` | same | Coral |
-| `--on-bright` | `#073B4C` | same | Midnight text on Sea Green (6.4:1), Marigold (7.5:1) and Coral (5.1:1), in both modes: main buttons, the current section, the message tick, the funnel's bands, the mark |
+| `--on-bright` | `#073B4C` | same | Midnight text on Sea Green (6.4:1), Marigold (7.5:1) and Coral (5.1:1), in both modes: main buttons, the current section, the message tick, the funnel's bands, the mark, your initials |
 | `--info` | `#118AB2` | same | Cerulean: fills and chart lines |
 | `--alert` | `#EF476F` | same | Raspberry: fills and alert dots |
 | `--info-strong` | `#1080A6` | same | Cerulean under small white text (4.5:1) |
@@ -52,7 +52,7 @@ Every color is one of these tokens, in `tokens.css`, with a value for each mode.
 | `--tint-alert-hover` | `#FBE4EA` | `#341019` | behind a Delete icon button on hover |
 | `--tint-new-soft` | `#E6FBF5` | `#011A13` | a tick box on hover |
 | `--tint-pending` | `#F4FBF8` | `#00110D` | a table row while its change saves |
-| `--hover` | `#F7FAFA` | `#071F27` | a table row, or a stage on a deal's page, on hover |
+| `--hover` | `#F7FAFA` | `#071F27` | a table row, or a stage on a deal's page, on hover; a search result or menu item under the pointer or picked with the keys |
 | `--hover-button` | `#F6F9FA` | `#071F27` | a secondary button on hover |
 | `--track` | `#E2E9EB` | `#18353F` | the status filter's track |
 | `--stripe` | `#B4F2E1` | `#024B38` | the stripes on this month's revenue bar |
@@ -106,6 +106,7 @@ Dark mode changes colors only. The layout, type, shapes and motion are the same 
 | Panel and section titles | Instrument Sans | 16px, 600 |
 | Body and table text | Instrument Sans | 14px, 400, line height 1.5 |
 | Labels and column headings | Instrument Sans | 12px, 500, `--ink-muted` |
+| Your initials in the top bar | Instrument Sans | 13px, 600 |
 | Headline figures | JetBrains Mono | 30px, 500 |
 | The pipeline's board figures | JetBrains Mono | 20px, 500 |
 | A card's value and a column's total | JetBrains Mono | 15px, 600 |
@@ -141,12 +142,13 @@ Dark mode changes colors only. The layout, type, shapes and motion are the same 
 
 #### Motion
 
-Moves take 150 to 200ms and ease out: cards settle into place, dialogs fade and scale in slightly. Figures change straight away, with no counting animation. All motion is switched off for anyone who has asked their computer for reduced motion. Switching between light and dark mode is instant, with no fade.
+Moves take 150 to 200ms and ease out: cards settle into place, dialogs fade and scale in slightly. Figures change straight away, with no counting animation. All motion is switched off for anyone who has asked their computer for reduced motion. Switching the theme is instant, with no fade.
 
 #### Words
 
 - Plain business English, with short labels and no exclamation marks.
-- Buttons: Add deal, Log activity, Save, Cancel, Edit, Delete, Show more, Clear search, Dark mode, Light mode.
+- Buttons: Add deal, Log activity, Save, Cancel, Edit, Delete, Show more, Clear search, Sign in, Sign out. The theme's choices are Light, Dark and System.
+- A person is named by their display name, or by their email if they have none. The sample data is named "Sample data", in the same place.
 - Money is always shown with its currency, in whole dollars: $12,500. Percentages are written like 75%.
 - Dates: Dec 1, 2026. Times: Dec 1, 2026 at 3:20 PM, everywhere, Recent activity included. Follow-ups: Due today, Due tomorrow, Due in 3 days, 1 day overdue, 2 days overdue.
 - Stage and status names are capitalized on chips and column headings, and lowercase in sentences ("Maya Chen is now a customer").
@@ -187,5 +189,7 @@ Where the app differs from the mockup, on purpose:
 - **Muted text on tints:** the column headings' muted text uses `--ink-muted-strong`, for contrast (QA3).
 - **Times:** Recent activity shows "Dec 1, 2026 at 3:20 PM", where the mockup has "Today, 10:42 AM".
 - **Dark mode:** the mockup is light only. Dark mode keeps its layout, with the colors under [Dark mode](#dark-mode) (concern 19).
+- **Top bar:** the mockup has none. The search box and your initials sit in a bar above the page title, on the page background with no line under it, and the theme moved from the foot of the rail into the menu (see [Screens](shell.md#screens)).
+- **Sign in:** the mockup has no sign-in screen. It's one panel in the app's style (see [Sign-in and people](people.md#screens)).
 
 Where the spec and the mockup differ, the spec wins, and the mockup gets corrected.

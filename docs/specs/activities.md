@@ -14,7 +14,7 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
   - Done, which appears once there's a follow-up date. Clearing the follow-up date clears Done.
 - **AC2.** A timeline lists its entries newest first by When. Each entry shows:
   - an icon for its type,
-  - the description and when it happened,
+  - the description, when it happened and who added it: a person's name, or "Sample data" (PE3),
   - its follow-up, if any: "Due Dec 4", "Due today", "3 days overdue" or "Done",
   - and, outside the record it was logged on, where it was logged: "on Brightwater annual subscription" or "with Maya Chen".
 - **AC3.** What each timeline shows (each entry appears once):
@@ -32,3 +32,4 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
 All of these live in `rules.py` and run inside the request's transaction.
 
 - **Activities**: Done needs a follow-up date, and clearing the follow-up date clears Done. Editing an automatic entry keeps its kind.
+- **Who added it**: an automatic entry is added by the person whose change wrote it, such as the person who moved the deal (PE2).

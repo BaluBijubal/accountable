@@ -8,12 +8,13 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## What Accountable is
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for a small team, who share one Accountable on the web and each sign in to it. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
 
 ### Who uses it
 
-- One salesperson at a small B2B software company that sells subscriptions and setup projects to businesses in several industries. They use Accountable on their own computer every day. The rest of the sales team joins later.
-- No other systems are involved.
+- A small sales team at a small B2B software company that sells subscriptions and setup projects to businesses in several industries. Each of them signs in to the same Accountable in their browser and works on the same organizations, contacts and deals every day.
+- One of them runs it: they deploy it to Render and add the others in Supabase's dashboard. Nobody signs themselves up.
+- Supabase holds the data and the sign-ins, and Render runs the app. No other systems are involved.
 
 ### Five sections
 
@@ -23,6 +24,8 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - **Deals:** the potential sales, with each one's stage, value and close date. A deal still open after its close date stands out (TB7, RP3).
 - **Pipeline:** the deals as cards on a board, one column per stage, moved by dragging (PL1 to PL8).
 
+A top bar sits above every section. Its search box finds any organization, contact or deal by name, and the menu under your initials holds the theme, light, dark or system, and Sign out (SH7 to SH10).
+
 ### Four kinds of record
 
 - **Organization:** a company we do business with. It has many contacts and many deals.
@@ -30,13 +33,14 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - **Deal:** a potential sale, with an organization, a main contact who is one of that organization's contacts, a stage, a value in US dollars, a probability of close and a close date.
 - **Activity:** something that happened, or needs to happen, with a contact or deal: a note, call or email, with an optional follow-up date.
 
-The fields of each are under [Adding and editing](specs/records.md#adding-and-editing) and [Data model](specs/data.md#data-model).
+Each of them records who added it and who last changed it, and shows who added it (PE2, PE3). The fields of each are under [Adding and editing](specs/records.md#adding-and-editing) and [Data model](specs/data.md#data-model).
 
 ### Ground rules
 
-- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use (RN1, RN5, RN6).
+- The team uses it on the web, at its onrender.com address. Everyone signs in with an email and password, and signed out, nothing shows but the sign-in screen (SI1 to SI6, RN7 to RN11).
+- For building it, it also runs on one computer with one documented command that works on Mac, Linux and Windows. That copy keeps its own data, signs in with a stand-in and needs no internet connection (RN1, RN5, RN6).
 - Every change is kept: it's still there after a browser refresh and after a restart (RN3).
-- One documented command resets the data to the sample data, to start again from scratch (RN4).
+- One documented command resets the local data to the sample data, to start again from scratch (RN4). The shared data on Supabase has no such command.
 - It stays fast after a year of daily use, with a few thousand of each kind of record (PF1 to PF3).
 - The look follows Accountable's brand guidelines (the brand skill), which take priority over any general design guidance (QA4).
 
@@ -44,10 +48,12 @@ The fields of each are under [Adding and editing](specs/records.md#adding-and-ed
 
 These apply throughout. None of them is built, and none should be added without a change that asks for it.
 
-- Sign-in, user accounts, several people sharing the same data, or a record of who did what.
-- Making Accountable available beyond the computer it runs on.
+- Roles and permissions. Everyone who signs in can do everything.
+- A sign-up page, signing in with Google or a magic link, or resetting a password.
+- A history of changes. Each record keeps only who added it and who last changed it.
+- Seeing other people's changes live. They show the next time a screen fetches its data (concern 22).
+- Moving the data in a local database to Supabase.
 - A layout for phones.
-- Following the computer's own light or dark setting. Accountable has its own toggle instead (SH7).
 - AI features.
 - Email, calendar or phone integrations.
 - Currencies other than US dollars.
@@ -60,7 +66,11 @@ These apply throughout. None of them is built, and none should be added without 
 
 | Term | Meaning |
 |---|---|
-| Today | The date on the computer running Accountable |
+| Today | The date in the backend's time zone: on Render, the team's, set in `render.yaml`; on your own computer, the computer's (concern 23) |
+| Person | Someone who can sign in: a user added in Supabase's dashboard, or a stand-in in local mode. Their name is the display name in their user metadata, or their email without one (PE1). |
+| The built app | The frontend, built and served by FastAPI along with the API, with its data in Postgres on Supabase and Supabase's sign-in. Render runs it, and so does `npm start` on your own computer (RN7, RN9). |
+| Local mode | Accountable as `npm run dev` and the tests run it: SQLite in `data/` and the stand-in sign-in, reachable only from this computer. It never touches Supabase (RN1). |
+| Stand-in sign-in | Local mode's sign-in, which checks no password (SI6) |
 | Open deal | A deal at New, Qualified, Proposal or Negotiation |
 | Closed deal | A deal at Won or Lost |
 | Late deal | An open deal whose close date is before today. A deal due today isn't late. |
@@ -81,16 +91,17 @@ Area files put their requirements, with their IDs (such as PL4), under Requireme
 
 | File | What it holds |
 |---|---|
-| [concerns.md](specs/concerns.md) | The concerns, numbered 1 to 19, which the other files cite by number (as in "concern 3"), and the smaller rules |
-| [shell.md](specs/shell.md) | The app shell (SH1 to SH7): navigation, addresses, screen widths, errors and the light and dark toggle. Also how the mode switches, the rail and messages. |
-| [records.md](specs/records.md) | Organizations, contacts and deals: their tables (TB1 to TB8), adding and editing (FM1 to FM10), deleting (DE1 to DE4) and record pages (RP1 to RP4). Also the rules for a deal's organization and main contact, and for deleting, and the tables, forms and record pages in the frontend and on screen. |
+| [concerns.md](specs/concerns.md) | The concerns, numbered 1 to 28, which the other files cite by number (as in "concern 3"), and the smaller rules |
+| [shell.md](specs/shell.md) | The app shell (SH1 to SH10): navigation, addresses, screen widths, errors, the theme, and the top bar with its search and menu. Also how the theme switches, the rail and messages. |
+| [people.md](specs/people.md) | Signing in (SI1 to SI6) and who added and changed each record (PE1 to PE3). Also the mode, the token check, the stand-in sign-in, the session in the frontend and the sign-in screen. |
+| [records.md](specs/records.md) | Organizations, contacts and deals: their tables (TB1 to TB8), adding and editing (FM1 to FM10), deleting (DE1 to DE4) and record pages (RP1 to RP5). Also the rules for a deal's organization and main contact, and for deleting, and the tables, forms and record pages in the frontend and on screen. |
 | [activities.md](specs/activities.md) | Activities and timelines (AC1 to AC6), and their backend rule |
 | [pipeline.md](specs/pipeline.md) | Stage changes (ST1 to ST7) and the pipeline board (PL1 to PL8). Also the stage change, position and expected revenue rules, and the board in the frontend and on screen. |
 | [dashboard.md](specs/dashboard.md) | The dashboard (DB1 to DB8) and its layout |
-| [running.md](specs/running.md) | The sample data (SD1 to SD7), running and keeping data (RN1 to RN6), and the commands and first run |
+| [running.md](specs/running.md) | The sample data (SD1 to SD8), running and keeping data (RN1 to RN6), and the built app and Render (RN7 to RN11). Also the commands, `render.yaml` and how the built frontend is served. |
 | [quality.md](specs/quality.md) | Speed (PF1 to PF3) and quality (QA1 to QA4), across every screen |
-| [architecture.md](specs/architecture.md) | The architecture, the repo layout, the libraries and what the frontend shares across screens: data, errors, formatting and no StrictMode |
-| [data.md](specs/data.md) | The data model and the API |
-| [security.md](specs/security.md) | Security |
+| [architecture.md](specs/architecture.md) | The architecture in local mode and the built app, the repo layout, the libraries and what the frontend shares across screens: data, errors, formatting and no StrictMode |
+| [data.md](specs/data.md) | The data model on SQLite and Postgres, and the API |
+| [security.md](specs/security.md) | Security: sign-in, the token check, the stand-in, hosts and secrets |
 | [visual-design.md](specs/visual-design.md) | Color tokens, stage and status colors, dark mode, type, shapes and spacing, charts, motion and words. Also the mockups and the chosen design. |
 | [checks.md](specs/checks.md) | The checks, hooks, subagents and CI, and the tests |

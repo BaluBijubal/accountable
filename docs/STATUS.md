@@ -247,6 +247,18 @@ Two Claude Code subagents, in `.claude/agents/`, both on Sonnet. `docs/spec.md` 
 - The reviewer and ui-check subagents now read the area files, and `docs/TECH_STACK.md` points to Libraries in `docs/specs/architecture.md`.
 - Code comments that cite the spec by section, such as "spec, Backend rules" in `rules.py`, still find it by its heading, so they're left as they are.
 
+## Sign-in, search and a user menu (the `multi-user` branch)
+
+- **Spec written, nothing built yet.** The spec now describes Accountable as it will be once `docs/changes/multi-user/intent.md` is built and merged. No code changed, and there's no `plan.md` yet.
+  - A new area file, `docs/specs/people.md`: signing in (SI1 to SI6), who added and changed each record (PE1 to PE3), the mode switch, the token check, the stand-in sign-in and the sign-in screen.
+  - `shell.md`: the theme as Light, Dark or System in the menu (SH7), the top bar (SH8), its search (SH9) and the menu (SH10). The toggle at the foot of the rail is gone.
+  - `running.md`: who added the sample data (SD8), the built app with `npm start`, its settings, Render, migrations on every start and adding people (RN7 to RN11), the new commands, `render.yaml` and serving the built frontend.
+  - `records.md` (RP5), `activities.md` (AC2), `dashboard.md` (DB6, DB7) and `quality.md` (PF1, QA1) show who added what and allow for Supabase.
+  - `data.md`, `security.md` and `architecture.md` describe Postgres alongside SQLite, the `people` table, the `created_by` and `updated_by` columns, the new routes, the token check and the two ways Accountable runs. `checks.md` adds the tests, the one-second limit on unit tests and ui-check's sign-in. `visual-design.md` adds the initials, the words and where the app now differs from the mockup.
+  - Concerns 7 to 10 and 14 to 16 are updated, and 20 to 28 are new: Supabase and the internet, Render's sleep, the last save winning, one time zone, removed people, sign-ups, the stand-in, the sample data on Supabase and Postgres being tried only by hand.
+- **Open questions for the project owner, before the plan:** the team's time zone for `TZ` (concern 23); System as the default theme, where Light was; `/api/health` and `/api/config` staying open; how the team clears the sample data on Supabase before real use (concern 27); and the four new libraries the plan has to make the case for (Supabase's JavaScript client, psycopg, Alembic and PyJWT).
+- `docs/TECH_STACK.md` still describes the stack before this change. The build updates it.
+
 ## Next
 
 - **The hand check (criterion 9).** Passing tests isn't enough: before the MVP is called done, a person uses it in Chrome the way a salesperson would, with the console open, following the 12 steps under "The hand check" in `docs/changes/mvp/plan.md`, and checks each screen by eye against mockup 4 and the spec.

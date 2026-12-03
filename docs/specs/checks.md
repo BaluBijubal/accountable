@@ -35,13 +35,13 @@ Two Claude Code subagents, in `.claude/agents/`, each run on Sonnet. Each file s
 - **reviewer** reviews the changes on a branch, a commit or a range against `docs/REVIEW.md`, after reading `AGENTS.md`, `docs/spec.md` and the area files the change touches, `docs/STANDARDS.md` and the change's own folder. It reports its findings by severity: Important (as `docs/REVIEW.md` defines it), Should fix, then at most five nits, followed by a line for each pass and what it couldn't check. It never changes anything.
   - Its tools are Read, Grep, Glob and Bash, with no tool that edits.
   - Claude Code can't limit Bash to some commands, so `.claude/hooks/reviewer-read-only.mjs` reads each command line before it runs. It splits the line into commands and words the way a shell does, quotes included, and blocks it unless every command in it reads: git's reading subcommands (such as `diff`, `log`, `show`, `status`, `grep`, `blame`, `merge-base`, and `branch` to list), `grep` on named files, `find` without `-exec` or `-delete`, and text tools such as `cat`, `head`, `wc`, `sort` and `diff`. It also blocks a redirect into a file (`2>&1` and `>/dev/null` are allowed), a command run inside the line (`$(…)` or a backtick), git's `--output`, and anything that could read `.env`: naming it to a command other than git, a pattern such as `.e*`, `grep -r` (`git grep` and the Grep tool skip ignored files), and git's `--no-index`. Git reads only what it tracks, so `git grep ".env"` still searches the code for the name. A blocked command is refused with the reason and the list of what's allowed. Anything the hook doesn't recognise is blocked, and it's a guard against mistakes, not a sandbox.
-- **ui-check** checks the running app in the browser with the Playwright MCP server (`.mcp.json`). It opens each page, or the ones it's asked about, at 1520×1000 in light and dark mode, takes a screenshot of each and checks it against the brand skill (preloaded) and this spec. Then it reports what's broken, off-brand or not as the spec says, with each screenshot's path. It doesn't start the app: if `npm run dev` isn't running, it says so and stops.
-  - Its tools are Read, Grep, Glob and the Playwright server's tools, less those that type, fill in forms, drag, upload files or run code outside the page. The app holds the person's real data, so it only opens dialogs and closes them, and never saves, deletes or moves a record.
+- **ui-check** checks the running app in the browser with the Playwright MCP server (`.mcp.json`). It checks the sign-in screen first, then signs in with the stand-in, whose form starts filled in, so one click does it (SI6). It opens each page, or the ones it's asked about, at 1520×1000 in light and dark mode, takes a screenshot of each and checks it against the brand skill (preloaded) and this spec. Then it reports what's broken, off-brand or not as the spec says, with each screenshot's path. It doesn't start the app: if `npm run dev` isn't running, it says so and stops. It only ever checks local mode, so it never touches Supabase.
+  - Its tools are Read, Grep, Glob and the Playwright server's tools, less those that type, fill in forms, drag, upload files or run code outside the page. Since it can't type, it doesn't check search results; `07-screens` takes a picture of them. The local data may hold real work, so it only opens dialogs and menus and closes them, and never saves, deletes or moves a record.
   - `.claude/hooks/ui-check-files.mjs` blocks any Playwright tool whose `filename` falls outside `.playwright-mcp/`, which git ignores. The server resolves a relative name against the project, so without it a screenshot named `dashboard.png` would land in the project root, and a result could overwrite code.
 
 #### CI
 
-On GitHub, `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch, on GitHub's Ubuntu runner. It needs no secrets, and its token can only read the repo.
+On GitHub, `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch, on GitHub's Ubuntu runner. It needs no secrets, since no test reaches Supabase, and its token can only read the repo. Render waits for it to pass before it deploys `main` (RN9).
 
 1. It checks out every commit and runs `scripts/gitleaks.mjs` with the runner's own Node, so a leaked secret anywhere in the history or the files fails the run before anything is installed.
 2. It installs Node 26 and the latest uv. `astral-sh/setup-uv` has no major version tags, so the workflow names a release (`v10.4.1`).
@@ -52,7 +52,11 @@ The end-to-end tests run only on your own computer, in `npm run check`, so a run
 
 ### Testing
 
-The tests use their own database, in a temporary folder, chosen through `ACCOUNTABLE_DB`. The end-to-end tests start their own servers on other ports (8001 and 5174), so they never touch your data and can run while `npm run dev` is running. Playwright uses the installed Chrome (`channel: "chrome"`), one worker, and a 1520×1000 window.
+The tests run in local mode and use their own database, in a temporary folder, chosen through `ACCOUNTABLE_DB`. The end-to-end tests start their own servers on other ports (8001 and 5174), so they never touch your data and can run while `npm run dev` is running. Playwright uses the installed Chrome (`channel: "chrome"`), one worker, and a 1520×1000 window.
+
+No test reads `.env` or reaches Supabase, so they pass the same with or without the settings in `.env`, and CI needs no secrets. The tests of the built app's sign-in give the backend its settings themselves, and sign their tokens with a key pair made for the test. The frontend's tests put a stand-in in place of Supabase's client.
+
+Every unit test runs in under a second on the development computer, since CI's machine is much slower. Vitest's `testTimeout` and a hook in `backend/tests/conftest.py` fail a unit test that takes a second or more. CI, where `CI` is set, leaves the limit out.
 
 - **Backend unit tests (pytest):** the clock is fixed at Tuesday, Dec 1, 2026, 10:00 AM.
   - every stage rule, including entries, customers, furthest stage, close dates and probabilities;
@@ -62,15 +66,25 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   - each timeline query;
   - search, sort, filter and paging for each table;
   - every dashboard figure, against hand-worked data;
-  - validation and the error shapes;
-  - the host check;
+  - validation and the error shapes, 401 and 503 included;
+  - the host check, in local mode and the built app;
+  - that every route but health and config refuses without a token, found by walking the app's own routes, so a new route can't be left open;
+  - the token check: a good token, and ones that are expired, for another audience or issuer, signed with another key, malformed or missing; a key fetched again when a token names a new one; the stand-in's tokens refused outside local mode;
+  - the mode: the built app won't start without its three settings, and names the missing one;
+  - people: written on `GET /api/me` and on a change, a name or email updated, a missing display name falling back to the email;
+  - who added and changed every kind of record, through each route and each rule, automatic entries and the contact made a customer included, and nothing in a request able to set them;
+  - the top bar's search: each kind, part of a name in any case, accented letters, names that start with the text first, at most 5 of each;
+  - the migrations: a new database gets the tables and the sample data, an empty one stays empty, a database made before migrations keeps its data and is brought up to date, the migrations give the tables `db.py` describes, and they render as Postgres SQL;
   - that the API's types are up to date (`test_openapi.py`);
-  - that the sample data keeps its promises (SD2 to SD5), that a reset works with another connection open, and that the database survives a restart.
+  - that the sample data keeps its promises (SD2 to SD5, SD8), that a reset works with another connection open, and that the database survives a restart.
 - **Frontend unit tests (Vitest),** run in `America/Los_Angeles` to catch dates off by a day. They sit beside the code and draw each piece the way a user sees it, with the backend replaced by `src/test/fakeApi.ts`:
   - formatting of money, dates and follow-ups; expected revenue and its rounding; the pager's figures; the delete dialog's wording;
   - the API client's errors, each query and change, and the instant updates and their undoing when a save fails;
   - the shared components, the four forms (checks, what's sent, keeping what's typed) and the pickers;
-  - the mode: the toggle's icon, name and tooltip, switching, what's stored, and that switching still works when the browser won't store the choice;
+  - the theme: Light, Dark and System in the menu, the tick, switching, what's stored, System following the device and its changes, and that switching still works when the browser won't store the choice;
+  - signing in: the sign-in screen's messages, the built app's sign-in against a stand-in for Supabase's client, the stand-in sign-in, the token on every request, a 401 showing the sign-in screen, and signing out clearing the cached data;
+  - the top bar: the search's groups, details, order and keys, and the menu's initials, name, email and Sign out;
+  - who added a record or an entry, and "Sample data";
   - the color tokens (`styles/tokens.test.ts`): no raw color outside `tokens.css`, every `var(--…)` defined there, dark mode setting only tokens light mode has, the select's arrow matching `--ink-muted`, and the text and background pairs of QA3 at 4.5:1 or more in both modes;
   - every table, record page and dashboard panel, including empty states and errors;
   - the board: cards and figures, keyboard drops, the move sent, the message after it, the rollback, and drawing only the cards in view.
@@ -79,18 +93,21 @@ The tests use their own database, in a temporary folder, chosen through `ACCOUNT
   - a run rewrites its file, even after it was taken as stale, and removes it when it stops;
   - a run writes its file before it installs; when the install fails it runs no part and exits with 1; and on Mac and Linux, Ctrl+C ends it and takes its file;
   - the hook lets Claude stop without a check while a run is in progress, and at once when it was already sent back.
-- **End-to-end tests (Playwright).** Every test fails on a console error or warning, or on a request that leaves the computer. The tests reset their data with the seed command. A second backend on port 8002, on the same database file, proves that a new process sees every saved change. The first nine files are numbered after the MVP's nine success criteria, which is why their comments say "Criterion 1" and so on. Later files carry on the numbering:
+- **End-to-end tests (Playwright).** Every test fails on a console error or warning, or on a request that leaves the computer. The tests reset their data with the seed command. They run in local mode, and each page starts signed in as a stand-in person, stored before it loads, as the theme is, except where a test signs in itself. A second backend on port 8002, on the same database file, proves that a new process sees every saved change. The first nine files are numbered after the MVP's nine success criteria, which is why their comments say "Criterion 1" and so on. Later files carry on the numbering:
   1. `01-start`: the app opens on the dashboard with sample data on every screen.
   2. `02-tables`: add, search, sort, page, edit and delete on each table. Every change survives a refresh and a restart. A new deal needs a name, an organization and a value. The delete dialog's wording is right and linked records stay unlinked. Seeding again brings back the sample data.
   3. `03-filters-and-links`: the status filter works, and record pages show their links.
   4. `04-pipeline`: dragging between and within columns persists after a refresh, including drops started the moment the one before is let go. Probability and totals change at once, and the old place fades. A deal added in a column takes its stage. Late chips show. Won and Lost hold only the last 30 days.
   5. `05-timelines`: activities and follow-ups appear in the right timelines, newest first. Stage entries appear. Follow-ups show on the dashboard and can be ticked done.
   6. `06-dashboard`: dashboard figures match the API. A win counts this month, gets today's date and makes its main contact a customer.
-  7. `07-screens`: a screenshot of every screen at 1520px and 1280px, in both modes, saved to `test-results/screens/`. Light mode is compared by eye with the chosen mockup, and dark mode with the colors under [Dark mode](visual-design.md#dark-mode). No text spills out of its box at 1024px.
+  7. `07-screens`: a screenshot of every screen at 1520px and 1280px, in both modes, saved to `test-results/screens/`, along with the sign-in screen, the search's results and the open menu. Light mode is compared by eye with the chosen mockup, and dark mode with the colors under [Dark mode](visual-design.md#dark-mode). No text spills out of its box at 1024px.
   8. `08-speed`: with `--large` data, each screen shows within a second, timed inside the page from the click to the first frame with its data. A drag, an edit and an add show before the server replies.
-  9. `09-console`: no console errors or warnings on any screen, form or dialog, and axe finds no serious or critical problems, in both modes.
-  10. `10-dark-mode`: the app opens in light mode. The toggle switches every section to dark mode and back, and names the mode it switches to. The choice survives a reload, and a page reloaded in dark mode is dark before the app loads. A new browser starts in light mode, and so does one holding an unknown stored value.
+  9. `09-console`: no console errors or warnings on any screen, form, dialog or menu, the sign-in screen included, and axe finds no serious or critical problems, in both modes.
+  10. `10-dark-mode`: a new browser follows the device, light or dark, and so does one holding an unknown stored value. The menu's Dark switches every section to dark mode, and Light back. System follows the device as it changes. The choice survives a reload and signing out, and a page reloaded in dark mode is dark before the app loads.
+  11. `11-sign-in`: signed out, every address shows the sign-in screen and every API route but health and config answers 401. Signing in opens the address asked for. A missing email or password says so. Sign out shows the sign-in screen, in other tabs too, and a reload stays signed out.
+  12. `12-search`: the top bar finds an organization, a contact and a deal by part of a name in another case, and opens each with the mouse and with the keys.
+  13. `13-people`: a record added by one stand-in person and changed by another shows both names, an entry shows who added it, a person without a display name shows their email, and the sample data shows "Sample data". The menu shows the right initials.
 
 - **Coverage:** the unit tests must cover at least 80% of the code. Vitest measures lines, statements, functions and branches in `frontend/src`, leaving out the tests and their helpers in `src/test/`, `main.tsx` (it only mounts the app) and the generated `schema.d.ts`. pytest measures statements and branches in `backend/accountable`. The scripts' tests have no coverage measure.
 
-Passing tests isn't enough on its own: before a change is called done, someone uses it in Chrome the way a salesperson would, with the console open, and checks each screen by eye, in both modes.
+Passing tests isn't enough on its own: before a change is called done, someone uses it in Chrome the way a salesperson would, with the console open, and checks each screen by eye, in both modes. A change that touches sign-in, the database or the deploy is also tried in the built app with `npm start`, signed in against Supabase (RN7), since no automated test reaches Supabase or Postgres.

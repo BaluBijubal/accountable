@@ -12,7 +12,7 @@ These apply to the Organizations, Contacts and Deals tables.
   - Organizations: Name, Industry, Website, Contacts, Open deals and Open value.
   - Contacts: Name, Organization, Job title, Email, Phone and Status.
   - Deals: Name, Organization, Main contact, Stage, Value, Probability and Close date.
-- **TB2.** The search box matches any part of these fields, ignoring case:
+- **TB2.** The search box matches any part of these fields, ignoring case (concern 15):
   - Organizations: name, industry and website.
   - Contacts: name, email, phone, job title and organization name.
   - Deals: name, organization name and main contact name.
@@ -80,6 +80,7 @@ These apply to the Organizations, Contacts and Deals tables.
 
   It has Log activity, Edit and Delete.
 - **RP4.** Lists of linked records on a page show every record. They aren't paged, and they scroll if they're long.
+- **RP5.** Each record's page shows who added it and when, and who last changed it and when (PE2, PE3).
 
 ## Design
 
@@ -104,4 +105,4 @@ All of these live in `rules.py` and run inside the request's transaction.
 The chosen design, `docs/mockups/4-chosen-design.html`, sets the layout and look of the shell, the dashboard and the pipeline. The other screens follow it. This section sets what each screen holds.
 
 - **Tables:** the title with a count ("Deals · 2,340"), then search, the status filter on Contacts and Add on one line. The table follows, with the pager under it. Rows are 44px high. Numbers are right-aligned in JetBrains Mono. Edit and Delete are icon buttons at the end of each row, with their names as tooltips.
-- **Record pages:** a header with the name, chips and actions, then the details and linked records on the left and the timeline on the right.
+- **Record pages:** a header with the name, chips and actions, then the details and linked records on the left and the timeline on the right. The details end with Added and Last changed (see [Sign-in and people](people.md#screens)).

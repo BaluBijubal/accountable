@@ -6,7 +6,23 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
 
 ### Data model
 
-SQLite. Every connection switches on foreign keys, WAL mode and a 5-second busy timeout, so a reset can run while the app is open. Writes start with `BEGIN IMMEDIATE`. Dates are stored as ISO text, and times are local to the computer. CHECK constraints hold the allowed values below.
+The same tables live in SQLite in local mode and the tests, and in Postgres on Supabase in the built app, through SQLAlchemy Core. Alembic's migrations, in `backend/accountable/migrations/`, make and change them on both (RN10, concern 14). Only `db.py` holds what applies to one database:
+
+- **SQLite:** every connection switches on foreign keys, WAL mode and a 5-second busy timeout, so a reset can run while the app is open. Writes start with `BEGIN IMMEDIATE`. Python's `lower()` takes the place of SQLite's own, which only knows A to Z, so search ignores case the way Postgres's does (concern 15).
+- **Postgres:** each write takes one transaction-level lock first (`pg_advisory_xact_lock`), so writes run one at a time, as they do on SQLite, and the rules see the data the way the tests do. For a small team, the wait is a few milliseconds at most.
+
+Dates and times are stored without a time zone, in the backend's (concern 23): as ISO text on SQLite, and as `date` and `timestamp` on Postgres. CHECK constraints hold the allowed values below.
+
+**people**
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text | primary key: the Supabase user's id, or `local:` and the email for a stand-in person |
+| display_name | text | optional, up to 200 characters, from the user metadata |
+| email | text | required, up to 200 characters |
+| updated_at | datetime | when the name or email last changed here |
+
+A person is never deleted, so their name stays on what they added (PE3).
 
 **organizations**
 
@@ -17,6 +33,7 @@ SQLite. Every connection switches on foreign keys, WAL mode and a 5-second busy 
 | website, industry | text | optional, up to 200 characters |
 | notes | text | optional, up to 10,000 characters |
 | created_at, updated_at | datetime | |
+| created_by, updated_by | text | the people who added it and last changed it (PE2); empty for the sample data |
 
 **contacts**
 
@@ -28,6 +45,7 @@ SQLite. Every connection switches on foreign keys, WAL mode and a 5-second busy 
 | organization_id | integer | optional; set to empty when the organization is deleted |
 | status | text | `lead`, `qualified` or `customer`; `lead` by default |
 | created_at, updated_at | datetime | |
+| created_by, updated_by | text | as above |
 
 **deals**
 
@@ -44,6 +62,7 @@ SQLite. Every connection switches on foreign keys, WAL mode and a 5-second busy 
 | position | real | order within its column, smallest at the top |
 | furthest_stage | text | see Terms; never shown |
 | created_at, updated_at | datetime | |
+| created_by, updated_by | text | as above |
 
 **activities**
 
@@ -59,21 +78,29 @@ SQLite. Every connection switches on foreign keys, WAL mode and a 5-second busy 
 | contact_id | integer | deleted along with its contact |
 | deal_id | integer | deleted along with its deal |
 | created_at, updated_at | datetime | |
+| created_by, updated_by | text | as above |
 
-Exactly one of `contact_id` and `deal_id` is set. Indexes cover every foreign key, `(stage, position)`, `close_date`, `occurred_at`, and `follow_up_date` for follow-ups that aren't done.
+Exactly one of `contact_id` and `deal_id` is set. Every `created_by` and `updated_by` refers to `people`. They're empty only for the sample data, and for records in a local database made before this was recorded (concern 27). Indexes cover every foreign key but those to `people`, `(stage, position)`, `close_date`, `occurred_at`, and `follow_up_date` for follow-ups that aren't done.
 
 ### API
 
-All JSON, under `/api`. The backend answers only requests addressed to `127.0.0.1` or `localhost`, and refuses others with 400.
+All JSON, under `/api`. Every route but `/api/health` and `/api/config` needs a signed-in person's token, sent as `Authorization: Bearer …` (SI1). The backend answers only requests addressed to `127.0.0.1`, `localhost` or, on Render, its own onrender.com address, and refuses others with 400.
 
 Errors:
 
+- A missing or invalid token is 401: `{"detail": "Sign in to continue"}`.
 - A missing record is 404: `{"detail": "Deal not found"}`.
 - A failed check, or a broken rule such as a won deal closing after today, is 422: `{"detail": [{"field": "value", "message": "Enter a value"}]}`. The messages are the same plain English as the frontend's Zod schemas.
+- If the database can't be reached, 503: `{"detail": "Accountable can't reach its database. Try again in a minute."}`.
+
+A record read on its own carries `added_by` and `changed_by`, and each timeline and Recent activity entry carries `added_by`: the person's name (PE1), or null for the sample data.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/health` | Is the backend up (SH5) |
+| `GET /api/health` | Is the backend up (SH5). Needs no token. |
+| `GET /api/config` | `{supabase_url, supabase_publishable_key}`, for the built app's sign-in. Needs no token. Both are null in local mode. |
+| `GET /api/me` | The signed-in person, `{name, email}`, for the menu (SH10). It also brings their name and email in `people` up to date (PE1). |
+| `GET /api/search?q=` | The top bar's search (SH9): `{organizations, contacts, deals}`, each a list of up to 5 with `id` and `name`, plus `industry` for organizations, `organization_name` for contacts, and `organization_name` and `stage` for deals |
 | `GET /api/organizations?q=&sort=&dir=&page=` | One page of the table: `{items, total, page, page_size}`. Rows include the number of contacts, open deals and open value. A page past the end returns the last page. |
 | `POST /api/organizations`, `GET/PATCH/DELETE /api/organizations/{id}` | Add, read, edit, delete. Reading includes `open_count`, `open_value`, `won_value` (all time), its contacts and its deals. |
 | `GET /api/organizations/{id}/delete-impact` | `{contacts, deals}` |
