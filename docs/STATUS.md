@@ -249,7 +249,10 @@ Two Claude Code subagents, in `.claude/agents/`, both on Sonnet. `docs/spec.md` 
 
 ## Sign-in, search and a user menu (the `multi-user` branch)
 
-- **Spec written, nothing built yet.** The spec now describes Accountable as it will be once `docs/changes/multi-user/intent.md` is built and merged. No code changed, and there's no `plan.md` yet.
+- **Spec and plan written, nothing built yet.** The spec now describes Accountable as it will be once `docs/changes/multi-user/intent.md` is built and merged. No code changed.
+- **The plan** (`docs/changes/multi-user/plan.md`) builds it in three phases: sign-in and the database, then search, then the user menu. It splits the files into eight parts, A to H, so no two agents edit the same file. It fixes the stand-in people (Robin Voss, Tess Marsh, and any other email with no display name) and makes the case for the four new libraries. It lists the risks and the tests that prove each success criterion.
+  - Measured before planning: the backend's large-seed test takes 1.61s, over the new one-second limit, and the slowest frontend test 942ms without coverage. Phase 1 speeds them up before turning the limit on.
+  - Still open: the team's time zone for `TZ` in `render.yaml` (concern 23).
   - A new area file, `docs/specs/people.md`: signing in (SI1 to SI6), who added and changed each record (PE1 to PE3), the mode switch, the token check, the stand-in sign-in and the sign-in screen.
   - `shell.md`: the theme as Light, Dark or System in the menu (SH7), the top bar (SH8), its search (SH9) and the menu (SH10). The toggle at the foot of the rail is gone.
   - `running.md`: who added the sample data (SD8), the built app with `npm start`, its settings, Render, migrations on every start and adding people (RN7 to RN11), the new commands, `render.yaml` and serving the built frontend.
