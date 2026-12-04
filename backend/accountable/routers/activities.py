@@ -20,11 +20,6 @@ def read_activity(conn: Conn, activity_id: int) -> dict[str, Any]:
     return to_activity(row)
 
 
-def local(moment):
-    """Times are local to the computer and stored without a time zone, to the second."""
-    return moment.replace(tzinfo=None, microsecond=0)
-
-
 @router.post("", response_model=Activity, status_code=201)
 def log_activity(body: ActivityCreate, conn: Conn, by: By) -> dict[str, Any]:
     """Logging one needs a description and exactly one of contact and deal. When starts at now."""
@@ -35,7 +30,7 @@ def log_activity(body: ActivityCreate, conn: Conn, by: By) -> dict[str, Any]:
     if values["deal_id"] is not None and not exists(conn, deals, values["deal_id"]):
         raise RuleError("deal_id", "That deal no longer exists")
     now = clock.now()
-    values["occurred_at"] = local(values["occurred_at"] or now)
+    values["occurred_at"] = clock.team_time(values["occurred_at"] or now)
     new_id = conn.execute(
         insert(activities)
         .values(**values, kind="logged", created_at=now, updated_at=now, created_by=by, updated_by=by)
@@ -54,7 +49,7 @@ def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn, by: By) 
     if "follow_up_date" in values and values["follow_up_date"] is None:
         values["done"] = False
     if "occurred_at" in values:
-        values["occurred_at"] = local(values["occurred_at"])
+        values["occurred_at"] = clock.team_time(values["occurred_at"])
     rules.check_activity(dict(current, **values))
     if values:
         conn.execute(

@@ -96,8 +96,7 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
         local = config.is_local()
         settings = None if local else config.settings()
         engine = make_engine(database_target(db_path, settings))
-        if migrations.upgrade(engine):
-            seed.load(engine)
+        migrations.upgrade(engine, fill=seed.fill)
         app.state.engine = engine
         app.state.local = local
         app.state.settings = settings
@@ -106,11 +105,18 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
         finally:
             engine.dispose()
 
+    # FastAPI's pages describing the API stay in local mode. In the built app those addresses
+    # show the sign-in screen like any other (SI1), and the API isn't described to the web.
+    # `app.openapi()` still builds the description for `npm run types`.
+    local = config.is_local()
     app = FastAPI(
         title="Accountable",
         version="0.1.0",
         description="The JSON API behind Accountable, a sales CRM that a small team shares on the web.",
         lifespan=lifespan,
+        docs_url="/docs" if local else None,
+        redoc_url="/redoc" if local else None,
+        openapi_url="/openapi.json" if local else None,
     )
 
     @app.exception_handler(NotFound)

@@ -159,6 +159,17 @@ def test_an_unknown_api_address_is_a_404_in_json(served, address):
     assert reply.json() == {"detail": "Not Found"}
 
 
+@pytest.mark.parametrize("address", ["/docs", "/redoc", "/openapi.json"])
+def test_the_built_app_shows_the_sign_in_screen_where_fastapi_would_describe_the_api(served, address):
+    reply = served.get(address)
+    assert reply.status_code == 200
+    assert "<title>Accountable</title>" in reply.text
+
+
+def test_local_mode_keeps_fastapis_description_of_the_api(client):
+    assert client.get("/openapi.json").json()["info"]["title"] == "Accountable"
+
+
 def test_local_mode_serves_no_frontend(dist, client):
     assert client.get("/").status_code == 404
     assert client.get("/assets/index-a1b2c3.js").status_code == 404

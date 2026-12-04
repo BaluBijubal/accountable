@@ -2,7 +2,7 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-rou
 import { useMe } from './api/me';
 import { useSession } from './auth/SessionProvider';
 import { SignIn } from './auth/SignIn';
-import { BackendDown } from './components/BackendDown';
+import { BackendDown, SignInServiceDown } from './components/BackendDown';
 import { Shell } from './components/Shell';
 import { Dashboard } from './screens/Dashboard/Dashboard';
 import { Organizations } from './screens/Organizations';
@@ -42,7 +42,8 @@ function SignedIn() {
 
 /**
  * The sign-in screen until there's a session (SI1). The address stays as it was, so signing in
- * shows the page asked for. The shell has its own backend notice; before it, this one.
+ * shows the page asked for. When the sign-in service can't say whether there is one, a notice
+ * says so in its place (concern 20). The shell has its own backend notice; before it, this one.
  */
 export function App() {
   const { status } = useSession();
@@ -50,6 +51,7 @@ export function App() {
   return (
     <>
       {status === 'signed-out' && <SignIn />}
+      {status === 'unreachable' && <SignInServiceDown />}
       <BackendDown />
     </>
   );

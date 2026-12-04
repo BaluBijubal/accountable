@@ -5,7 +5,7 @@
  */
 import { useId, useState } from 'react';
 import { DropdownMenu } from 'radix-ui';
-import { Check, LogOut, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { Check, LogOut, Monitor, Moon, Sun, User, type LucideIcon } from 'lucide-react';
 import { useMe } from '../api/me';
 import { useSession } from '../auth/SessionProvider';
 import { initials } from '../lib/initials';
@@ -20,12 +20,15 @@ const THEMES: [Theme, string, LucideIcon][] = [
 ];
 
 export function UserMenu() {
-  const { data: me } = useMe();
+  const { data: me, isError } = useMe();
   const { signOut } = useSession();
   const [theme, setTheme] = useState(currentTheme);
   const themeLabel = useId();
-  // Until the backend says who you are, there are no initials to show.
-  if (!me) return null;
+  // Until the backend says who you are, there are no initials to show. If it can't say, as when
+  // its database is out of reach, the menu still opens from a person icon in their place, so Sign out
+  // is always there (SI4). The initials show once it answers.
+  if (!me && !isError) return null;
+  const name = me?.name ?? 'Your account';
 
   const choose = (value: string) => {
     chooseTheme(value as Theme);
@@ -34,22 +37,24 @@ export function UserMenu() {
 
   return (
     <DropdownMenu.Root>
-      <Tooltip label={me.name} side="bottom">
+      <Tooltip label={name} side="bottom">
         <DropdownMenu.Trigger className={s.initials}>
           {/* The initials picture you, as an avatar would: an image named after you, which names the
               button. As the button's own label, your name would hide its visible text, "RV". */}
-          <span role="img" aria-label={me.name}>
-            {initials(me.name, me.email)}
+          <span role="img" aria-label={name}>
+            {me ? initials(me.name, me.email) : <User size={18} aria-hidden="true" />}
           </span>
         </DropdownMenu.Trigger>
       </Tooltip>
       <DropdownMenu.Portal>
         <DropdownMenu.Content className={s.menu} align="end" sideOffset={8}>
-          <div className={s.who}>
-            <p className={s.name}>{me.name}</p>
-            {/* With no display name, the name is the email: it shows once. */}
-            {me.email !== me.name && <p className={s.email}>{me.email}</p>}
-          </div>
+          {me && (
+            <div className={s.who}>
+              <p className={s.name}>{me.name}</p>
+              {/* With no display name, the name is the email: it shows once. */}
+              {me.email !== me.name && <p className={s.email}>{me.email}</p>}
+            </div>
+          )}
           <DropdownMenu.Label className={s.label} id={themeLabel}>
             Theme
           </DropdownMenu.Label>

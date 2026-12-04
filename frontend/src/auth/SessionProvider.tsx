@@ -1,13 +1,13 @@
 /**
  * Holds the session for the whole app (SI1, SI4, SI5). It picks the kind: the stand-in under the
- * dev server, Supabase's in the built app, which loads `GET /api/config` first. It hands every
- * request its token, ends the session on a 401, shows SI5's message when a session ends without
- * the person signing out, and drops TanStack Query's cache whenever the session ends, here or in
- * another tab.
+ * dev server, Supabase's in the built app, which loads `GET /api/config` first. Each sign-in
+ * hands its requests its token, and a 401 to one of them ends the session, but a 401 to a request
+ * from an earlier sign-in doesn't. It shows SI5's message when a session ends without the person
+ * signing out, and drops TanStack Query's cache whenever the session ends, here or in another tab.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, connectSession } from '../api/client';
+import { api, currentSignIn, startSignIn, type SignIn } from '../api/client';
 import type { AppConfig } from '../api/types';
 import type { Prefill, SessionSource, SessionStatus, SignInResult } from './session';
 import { supabaseAuth, supabaseSession, type AuthClient } from './supabaseSession';
@@ -66,10 +66,37 @@ type Props = {
 export function SessionProvider({ children, choose = chooseSession, retryEvery = 3000 }: Props) {
   const queryClient = useQueryClient();
   const [source, setSource] = useState<SessionSource | null>(null);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<SessionStatus>('loading');
   const [message, setMessage] = useState<string | null>(null);
-  // Read by the 401 handler, which runs outside React.
-  const signedInNow = useRef(false);
+  // How to end the current sign-in's connection to requests, while there is one. Read outside
+  // React, by the 401 handler.
+  const endSignIn = useRef<(() => void) | null>(null);
+
+  const finishSignIn = useCallback(() => {
+    endSignIn.current?.();
+    endSignIn.current = null;
+  }, []);
+
+  // A sign-in starts as the session becomes signed in, before anything is drawn for it, so every
+  // request of the signed-in screens goes out under it. A 401 ends the session only if it answers
+  // a request of the sign-in that's current: one from before the last sign-in changes nothing.
+  const beginSignIn = useCallback(
+    (from: SessionSource) => {
+      if (endSignIn.current !== null) return;
+      const signIn: SignIn = {
+        token: () => from.token(),
+        onSignedOut: () => {
+          if (currentSignIn() !== signIn) return;
+          finishSignIn();
+          setMessage(SESSION_ENDED);
+          setStatus('signed-out');
+          void from.signOut();
+        },
+      };
+      endSignIn.current = startSignIn(signIn);
+    },
+    [finishSignIn],
+  );
 
   // Make the session. If the backend can't be reached, its notice shows and this asks again.
   useEffect(() => {
@@ -93,32 +120,22 @@ export function SessionProvider({ children, choose = chooseSession, retryEvery =
   // signing out shows SI5's message.
   useEffect(() => {
     if (source === null) return;
-    return source.subscribe((now, ended) => {
-      signedInNow.current = now;
-      if (ended) setMessage(SESSION_ENDED);
-      setSignedIn(now);
+    const stop = source.subscribe((state) => {
+      if (state === 'signed-in') beginSignIn(source);
+      else finishSignIn();
+      if (state === 'ended') setMessage(SESSION_ENDED);
+      setStatus(state === 'ended' ? 'signed-out' : state);
     });
-  }, [source]);
-
-  // Every request carries the token. A 401 ends the session with SI5's message.
-  useEffect(() => {
-    if (source === null) return;
-    return connectSession({
-      token: () => source.token(),
-      onSignedOut: () => {
-        if (!signedInNow.current) return;
-        signedInNow.current = false;
-        setMessage(SESSION_ENDED);
-        setSignedIn(false);
-        void source.signOut();
-      },
-    });
-  }, [source]);
+    return () => {
+      stop();
+      finishSignIn();
+    };
+  }, [source, beginSignIn, finishSignIn]);
 
   // Signed out, the data the browser kept goes, once the screens that showed it have gone (SI4).
   useEffect(() => {
-    if (signedIn === false) queryClient.clear();
-  }, [signedIn, queryClient]);
+    if (status === 'signed-out') queryClient.clear();
+  }, [status, queryClient]);
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<SignInResult> => {
@@ -127,24 +144,22 @@ export function SessionProvider({ children, choose = chooseSession, retryEvery =
       queryClient.clear();
       const result = await source.signIn(email, password);
       if (result === 'ok') {
-        signedInNow.current = true;
+        beginSignIn(source);
         setMessage(null);
-        setSignedIn(true);
+        setStatus('signed-in');
       }
       return result;
     },
-    [source, queryClient],
+    [source, queryClient, beginSignIn],
   );
 
   const signOut = useCallback(async () => {
-    signedInNow.current = false;
+    finishSignIn();
     setMessage(null);
-    setSignedIn(false);
+    setStatus('signed-out');
     await source?.signOut();
-  }, [source]);
+  }, [source, finishSignIn]);
 
-  const status: SessionStatus =
-    source === null || signedIn === null ? 'loading' : signedIn ? 'signed-in' : 'signed-out';
   const prefill = source?.prefill;
   const value = useMemo(
     () => ({ status, signIn, signOut, message, prefill }),

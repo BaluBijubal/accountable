@@ -12,13 +12,13 @@ services:
     branch: main
     autoDeployTrigger: checksPass
     # Exactly as locked. uv uses Render's own Python (UV_PYTHON_DOWNLOADS), which is still there when
-    # the service starts; a Python uv downloaded during the build might not be.
+    # the service starts; a Python uv downloaded during the build might not be. Render picks that
+    # Python from .python-version, which names 3.12, so Render takes 3.12's latest patch. There's no
+    # PYTHON_VERSION here: Render would put it first, and it must name a patch, such as 3.12.11.
     buildCommand: pip install uv && uv sync --locked --no-dev && npm ci && npm run build
     startCommand: .venv/bin/uvicorn accountable.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
-      - key: PYTHON_VERSION
-        value: '3.12'
       - key: NODE_VERSION
         value: '24'
       - key: UV_PYTHON_DOWNLOADS

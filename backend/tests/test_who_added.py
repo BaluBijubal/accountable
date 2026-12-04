@@ -7,6 +7,7 @@ change does counts as its person's: the automatic entries, and the contact a win
 import pytest
 from accountable import seed
 from conftest import ROBIN, SAM, TESS, bearer
+from sqlalchemy import event
 
 ROBIN_ID, TESS_ID = f"local:{ROBIN}", f"local:{TESS}"
 AS_TESS = bearer(TESS)
@@ -156,3 +157,30 @@ def test_timeline_and_recent_activity_entries_name_who_added_them(client, deal):
         ("Moved from New to Qualified", "Robin Voss"),
         ("Sent the proposal", "Tess Marsh"),
     ]
+
+
+@pytest.mark.parametrize("section", ["organizations", "contacts", "deals"])
+def test_a_record_deleted_while_its_page_is_read_shows_as_it_was_read(client, org, maya, deal, section):
+    """On Postgres each query sees what's committed when it starts, so a teammate's delete can land
+    between two queries of one request. SQLite reads from one snapshot, so the test deletes the row
+    on the request's own connection, straight after the first query that reads it."""
+    record = {"organizations": org, "contacts": maya, "deals": deal}[section]
+    table = section
+    deleted: list[bool] = []
+
+    def teammate_deletes_it(conn, _cursor, statement: str, *_) -> None:
+        if not deleted and statement.lstrip().startswith("SELECT") and f"FROM {table}" in statement:
+            deleted.append(True)
+            conn.connection.dbapi_connection.execute(f"DELETE FROM {table} WHERE id = ?", (record,))
+
+    engine = client.app.state.engine
+    event.listen(engine, "after_cursor_execute", teammate_deletes_it)
+    try:
+        reply = client.get(f"/api/{section}/{record}")
+    finally:
+        event.remove(engine, "after_cursor_execute", teammate_deletes_it)
+    assert deleted
+    assert reply.status_code == 200
+    assert reply.json()["id"] == record
+    assert reply.json()["added_by"] == "Robin Voss"
+    assert client.get(f"/api/{section}/{record}").status_code == 404

@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../api/types';
-import { fakeApi } from '../test/fakeApi';
+import { fakeApi, reply } from '../test/fakeApi';
 import { renderWithApp } from '../test/render';
 import { fakeSession } from '../test/session';
 import { UserMenu } from './UserMenu';
@@ -27,6 +27,25 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>, name?: string)
 const theme = (menu: HTMLElement, name: string) => within(menu).getByRole('menuitemradio', { name });
 
 describe('the menu (SH10)', () => {
+  it("keeps Sign out when the backend can't say who you are, and shows your initials once it can (SI4)", async () => {
+    let up = false;
+    fakeApi({
+      'GET /api/me': () =>
+        up ? ROBIN : reply(503, { detail: "Accountable can't reach its database. Try again in a minute." }),
+    });
+    const session = fakeSession();
+    const { client } = renderWithApp(<UserMenu />, '/', { session });
+    const user = userEvent.setup({ delay: null });
+    const menu = await openMenu(user, 'Your account');
+    expect(within(menu).queryByText('robin@example.com')).not.toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+
+    up = true;
+    await act(() => client.invalidateQueries({ queryKey: ['me'] }));
+    expect(await button()).toHaveTextContent(/^RV$/);
+  });
+
   it('shows your initials on a button named after you, with your name as its tooltip', async () => {
     const { user } = renderMenu();
     expect(await button()).toHaveTextContent(/^RV$/);

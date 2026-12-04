@@ -50,6 +50,17 @@ def test_a_given_time_is_kept(client, make_contact):
     assert reply.json()["occurred_at"] == "2026-11-28T12:30:00"
 
 
+def test_a_time_from_another_zone_is_kept_as_the_teams_time(client, make_contact):
+    # As when someone in Berlin sends 11 a.m. their time: the team's clock may read otherwise.
+    sent = "2026-11-28T11:00:00+01:00"
+    team = datetime.fromisoformat(sent).astimezone().replace(tzinfo=None).isoformat()
+    body = {"contact_id": make_contact(), "description": "Lunch", "occurred_at": sent}
+    entry = client.post("/api/activities", json=body).json()
+    assert entry["occurred_at"] == team
+    edited = client.patch(f"/api/activities/{entry['id']}", json={"occurred_at": sent})
+    assert edited.json()["occurred_at"] == team
+
+
 def test_done_needs_a_follow_up_date(client, make_contact):
     maya = make_contact()
     assert errors(client.post("/api/activities", json={"contact_id": maya, "description": "x", "done": True})) == {

@@ -36,7 +36,7 @@ Browser ── React app (built) ─────────────── S
 - The frontend shows the data and sends changes. To update the screen at once (PF2), it repeats a few calculations, such as column totals and expected revenue. The server's answer then replaces them.
 - Paging, search and sort all happen in SQL, so screens stay fast however many records there are.
 - One switch picks the mode: `ACCOUNTABLE_MODE=local` gives SQLite and the stand-in sign-in, and without it the backend is the built app, with Postgres and Supabase's sign-in (see [Sign-in and people](people.md#backend)). The frontend follows how it's served: Vite's dev server has the stand-in, and the build has Supabase's sign-in.
-- One place reads the clock on each side: `clock.py` (`now()` and `today()`) on the backend, and `today()` in `format.ts` on the frontend. In local mode both read this computer's clock. In the built app the backend reads the server's, in the time zone `TZ` sets, and the frontend reads the browser's (concern 23). Tests fix the clock through them.
+- One place reads the clock on each side: `clock.py` (`now()` and `today()`) on the backend, and `today()` in `format.ts` on the frontend. In local mode both read this computer's clock. In the built app the backend reads the server's, in the time zone `TZ` sets, and the frontend reads the browser's (concern 23), except where the activity form starts its When: there it adds the team's offset from UTC, which `GET /api/config` gives, to the time now (`api/teamClock.ts`, `nowInput()` in `format.ts`). Tests fix the clock through them.
 - Every query is a SQLAlchemy Core expression that runs on SQLite and Postgres alike: months are grouped by date ranges, not SQLite's date functions, and search uses `ilike()`. Only `db.py` holds settings that apply to one of them (see [Data model](data.md#data-model)).
 - The frontend's API types are generated from FastAPI's own description of the API, so they can't drift from the backend (see [Commands](running.md#commands-and-first-run)).
 
@@ -45,6 +45,8 @@ Browser ── React app (built) ─────────────── S
 ```
 package.json            npm workspaces (frontend); scripts: dev, start, build, prepare, test, check, check:quick, format, seed, types
 scripts/dev.mjs         npm run dev: installs what's missing, starts both servers in local mode, opens the browser
+scripts/installed.mjs   whether package-lock.json has changed since dev.mjs last ran npm install
+scripts/installed.test.mjs  node --test: when dev.mjs installs again
 scripts/start.mjs       npm start: installs what's missing, builds the frontend, starts the built app with the settings in .env
 scripts/parts.mjs       the parts of npm test and npm run check, run in turn and summed up, and which runs are in progress
 scripts/parts.test.mjs  node --test: which runs are in progress, and the Stop hook's skip
@@ -70,7 +72,7 @@ backend/accountable/    the FastAPI app:
   app.py                  create_app(), the routers under /api, errors, the host check, the migrations and the sample data on start, serving the built frontend
   config.py               the mode (ACCOUNTABLE_MODE), the local database's path (ACCOUNTABLE_DB, or data/accountable.db) and the built app's settings
   auth.py                 the token check, the stand-in sign-in and the people
-  clock.py                now() and today(), the only place the backend reads the clock
+  clock.py                now(), today(), the team's UTC offset and team_time(): the only place the backend reads the clock
   db.py                   the tables, their indexes and constraints, the engine, and the settings for SQLite or Postgres
   migrations/             Alembic: env.py and one file per migration in versions/
   stages.py               stages, usual probabilities, statuses, types and kinds
@@ -91,6 +93,7 @@ frontend/               React + Vite + TypeScript, Vitest tests beside the code
   dist/                   the build, served by FastAPI in the built app (git-ignored)
   src/api/                the fetch client, generated types (schema.d.ts), query and mutation hooks
   src/auth/               the session (Supabase's sign-in, or the stand-in) and the sign-in screen
+  src/test/               what the tests share: the faked API and Supabase Auth, a fake session, sample records, render helpers and the setup
   src/lib/                formatting, stages, deal figures, delete wording, pager, Zod schemas, address state, the theme, initials
   src/components/         the shell, the top bar with its search and menu, and shared pieces: tables, pager, dialogs, pickers, timeline, chips
   src/forms/              the four forms
@@ -130,7 +133,7 @@ Styling is plain CSS Modules, with the design tokens as CSS custom properties in
 
 ### Frontend
 
-- **Data:** each screen reads through TanStack Query hooks in `frontend/src/api/`. A change follows one pattern, in `api/mutations.ts`: cancel fetches in flight, keep a copy, update the cached data at once, put the copy back on failure, and refetch once the last waiting change has settled. It then invalidates whatever it affects. For example, a move invalidates the pipeline, the deal, the deals table, the dashboard and the affected timelines. So going back to a screen shows its data straight away and refreshes it quietly. The rail starts fetching a section's data as it's pointed at. Screens also fetch again when the browser tab comes back into view, which is when other people's changes show (concern 22).
-- **Errors:** `api/client.ts` turns an error reply into `ApiError`, with the messages for each field, a 401 into `SignedOutError`, which shows the sign-in screen (SI5), and a connection failure into `BackendDownError`, which shows the "Accountable has stopped" message (SH5).
+- **Data:** each screen reads through TanStack Query hooks in `frontend/src/api/`. A change follows one pattern, in `api/mutations.ts`: cancel fetches in flight, keep a copy, update the cached data at once, put the copy back on failure, and refetch once the last waiting change has settled. A change that answers after its person has signed out puts nothing back, says nothing and refetches nothing (SI4). It then invalidates whatever it affects. For example, a move invalidates the pipeline, the deal, the deals table, the dashboard and the affected timelines. So going back to a screen shows its data straight away and refreshes it quietly. The rail starts fetching a section's data as it's pointed at. Screens also fetch again when the browser tab comes back into view, which is when other people's changes show (concern 22).
+- **Errors:** `api/client.ts` turns an error reply into `ApiError`, with the messages for each field, a 401 into `SignedOutError`, which ends the sign-in the request went out under and shows the sign-in screen (SI5), and a connection failure into `BackendDownError`, which shows the "Accountable has stopped" message (SH5).
 - **Formatting:** one module, `lib/format.ts`, formats money, dates, times, follow-ups and percentages, so they look the same everywhere.
 - **No StrictMode:** Accountable is built and tried with `npm run dev`, React's development build, where StrictMode draws every component twice. That made screens too slow with the large data set.

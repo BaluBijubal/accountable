@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reportBackendUp, useBackendStatus } from '../lib/useBackendStatus';
 import { fakeApi, reply, type FakeRequest } from '../test/fakeApi';
-import { api, ApiError, BackendDownError, backendAnswers, connectSession, query, SignedOutError } from './client';
+import { api, ApiError, BackendDownError, backendAnswers, startSignIn, query, SignedOutError } from './client';
 
 const HEALTHY = { status: 'ok', app: 'accountable' };
 const GENERAL = 'Something went wrong in Accountable.';
@@ -70,19 +70,19 @@ describe('the session (SI5)', () => {
 
   it('sends every request with the token', async () => {
     const sent = headersSent();
-    const disconnect = connectSession({ token: async () => 'local:robin@example.com', onSignedOut: () => {} });
+    const end = startSignIn({ token: async () => 'local:robin@example.com', onSignedOut: () => {} });
     await api.get('/deals/3');
     await api.post('/deals', { name: 'Harbor renewal' });
     await api.delete('/deals/3');
-    disconnect();
+    end();
     expect(sent().map((h) => h.Authorization)).toEqual(Array(3).fill('Bearer local:robin@example.com'));
     expect(sent()[1]['Content-Type']).toBe('application/json');
   });
 
-  it('sends no token when signed out, or once the session is disconnected', async () => {
+  it('sends no token when signed out, or once the sign-in has ended', async () => {
     const sent = headersSent();
     await api.get('/deals/3');
-    connectSession({ token: async () => 'old', onSignedOut: () => {} })();
+    startSignIn({ token: async () => 'old', onSignedOut: () => {} })();
     await api.get('/deals/3');
     expect(sent()).toEqual([{}, {}]);
   });
@@ -90,9 +90,9 @@ describe('the session (SI5)', () => {
   it('turns a 401 into SignedOutError and ends the session', async () => {
     fakeApi({ 'GET /api/deals/3': reply(401, { detail: 'Sign in to continue' }) });
     const onSignedOut = vi.fn();
-    const disconnect = connectSession({ token: async () => 'expired', onSignedOut });
+    const end = startSignIn({ token: async () => 'expired', onSignedOut });
     const error = await failure(api.get('/deals/3'));
-    disconnect();
+    end();
     expect(error).toBeInstanceOf(SignedOutError);
     expect(error.message).toBe('Your session has ended. Sign in again.');
     expect(onSignedOut).toHaveBeenCalledTimes(1);
@@ -102,27 +102,43 @@ describe('the session (SI5)', () => {
     fakeApi({ 'GET /api/deals/3': { id: 3 } });
     const onSignedOut = vi.fn();
     const unreachable = new ApiError(503, "Accountable can't reach its sign-in service. Try again in a minute.");
-    const disconnect = connectSession({
+    const end = startSignIn({
       token: async () => {
         throw unreachable;
       },
       onSignedOut,
     });
     const error = await failure(api.get('/deals/3'));
-    disconnect();
+    end();
     expect(error).toBe(unreachable);
     expect(fetch).not.toHaveBeenCalled();
     expect(onSignedOut).not.toHaveBeenCalled();
   });
 
-  it('keeps a newer session connected when an older one disconnects', async () => {
+  it('keeps a newer sign-in when an older one ends', async () => {
     const sent = headersSent();
-    const older = connectSession({ token: async () => 'older', onSignedOut: () => {} });
-    const newer = connectSession({ token: async () => 'newer', onSignedOut: () => {} });
+    const older = startSignIn({ token: async () => 'older', onSignedOut: () => {} });
+    const newer = startSignIn({ token: async () => 'newer', onSignedOut: () => {} });
     older();
     await api.get('/deals/3');
     newer();
     expect(sent()[0].Authorization).toBe('Bearer newer');
+  });
+
+  it('tells a 401 to the sign-in its request went out under, even once another has started (SI4)', async () => {
+    let answer: (value: unknown) => void = () => {};
+    fakeApi({ 'GET /api/deals/3': () => new Promise((resolve) => (answer = resolve)) });
+    const first = { token: async () => 'first', onSignedOut: vi.fn() };
+    const second = { token: async () => 'second', onSignedOut: vi.fn() };
+    startSignIn(first);
+    const asked = failure(api.get('/deals/3'));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    const end = startSignIn(second);
+    answer(reply(401, { detail: 'Sign in to continue' }));
+    expect(await asked).toBeInstanceOf(SignedOutError);
+    end();
+    expect(first.onSignedOut).toHaveBeenCalledTimes(1);
+    expect(second.onSignedOut).not.toHaveBeenCalled();
   });
 });
 

@@ -4,7 +4,7 @@ import { QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sayError } from '../components/Messages';
 import { fakeApi } from '../test/fakeApi';
-import { api, ApiError, BackendDownError, SignedOutError } from './client';
+import { api, ApiError, BackendDownError, SignedOutError, startSignIn } from './client';
 import {
   failureMessage,
   patchInPages,
@@ -163,6 +163,43 @@ describe('a change', () => {
     act(() => result.current.mutate({ id: 1, name: 'Harbor' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
     expect(onSuccess).toHaveBeenCalledWith({ id: 1, name: 'Harbor', updated: true }, { id: 1, name: 'Harbor' });
+  });
+});
+
+describe('a change that answers after the next person has signed in (SI4)', () => {
+  /** Robin renames a deal and signs out before the server answers. Tess signs in and sees her own copy. */
+  async function renameThenSwitch(more: Partial<InstantOptions<Rename, unknown>> = {}) {
+    const { client, wrapper } = setup();
+    const server = later<unknown>();
+    const endRobin = startSignIn({ token: async () => 'robin', onSignedOut: () => {} });
+    const { result } = renderHook(() => useInstantMutation(renameOptions(() => server.promise, more)), { wrapper });
+    act(() => result.current.mutate({ id: 1, name: "Robin's rename" }));
+    await waitFor(() => expect(nameOfFirst(client)).toBe("Robin's rename"));
+
+    endRobin();
+    act(() => client.clear());
+    const endTess = startSignIn({ token: async () => 'tess', onSignedOut: () => {} });
+    act(() => client.setQueryData(FIRST_PAGE, { items: [{ id: 1, name: "Tess's copy" }], total: 1 }));
+    return { client, result, server, endTess };
+  }
+
+  it("puts nothing of the last person's back, and says nothing, when it fails", async () => {
+    const { client, result, server, endTess } = await renameThenSwitch();
+    server.fail(new ApiError(422, 'Enter a name', { name: 'Enter a name' }));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    endTess();
+    expect(nameOfFirst(client)).toBe("Tess's copy");
+    expect(sayError).not.toHaveBeenCalled();
+    expect(isInvalidated(client, FIRST_PAGE)).toBe(false);
+  });
+
+  it('tells nobody when it succeeds', async () => {
+    const onSuccess = vi.fn();
+    const { result, server, endTess } = await renameThenSwitch({ onSuccess });
+    server.answer({});
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    endTess();
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 });
 

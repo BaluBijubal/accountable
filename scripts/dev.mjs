@@ -7,10 +7,10 @@
 // This runs before `npm install`, so it uses only Node's own modules.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { markInstalled, needsInstall } from './installed.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IS_WINDOWS = process.platform === 'win32';
@@ -53,11 +53,12 @@ function run(command, args) {
   const result = spawnSync(...viaShell(command, args), { cwd: ROOT, stdio: 'inherit', shell: IS_WINDOWS });
   if (result.status !== 0) stop(`"${command} ${args.join(' ')}" failed. The messages above say why.`);
 }
-// npm writes node_modules/.package-lock.json at the end of an install. node_modules alone isn't
-// enough to go by: a check makes node_modules/.cache/check-runs/ before it installs.
-if (!existsSync(path.join(ROOT, 'node_modules', '.package-lock.json'))) {
-  say("Installing the frontend's packages. This needs the internet once, and takes a minute or two.");
+// Again whenever package-lock.json has changed since the last install, as after a pull that adds a
+// package (scripts/installed.mjs).
+if (needsInstall(ROOT)) {
+  say("Installing the frontend's packages. This needs the internet, and can take a minute or two.");
   run('npm', ['install']);
+  markInstalled(ROOT);
 }
 run('uv', ['sync', '--quiet']);
 if (installOnly) process.exit(0);

@@ -6,7 +6,7 @@
  * `SessionProvider.tsx` imports this file only inside `import.meta.env.DEV`, so the build leaves
  * it out, and `vite.config.ts` fails any build that contains its storage key.
  */
-import type { SessionSource } from './session';
+import type { SessionSource, SessionState } from './session';
 
 export const LOCAL_SESSION_KEY = 'accountable-local-session';
 
@@ -14,9 +14,10 @@ export const LOCAL_SESSION_KEY = 'accountable-local-session';
 export const STAND_IN = { email: 'robin@example.com', password: 'stand-in' };
 
 export function localSession(storage: Storage = window.localStorage): SessionSource {
-  const listeners = new Set<(signedIn: boolean) => void>();
+  const listeners = new Set<(state: SessionState) => void>();
   const email = () => storage.getItem(LOCAL_SESSION_KEY);
-  const tell = () => listeners.forEach((listener) => listener(email() !== null));
+  const state = (): SessionState => (email() === null ? 'signed-out' : 'signed-in');
+  const tell = () => listeners.forEach((listener) => listener(state()));
 
   // Another tab signing in or out changes local storage, which this tab hears as a `storage` event.
   const onStorage = (event: StorageEvent) => {
@@ -44,7 +45,7 @@ export function localSession(storage: Storage = window.localStorage): SessionSou
     subscribe: (listener) => {
       listeners.add(listener);
       if (listeners.size === 1) window.addEventListener('storage', onStorage);
-      queueMicrotask(() => listeners.has(listener) && listener(email() !== null));
+      queueMicrotask(() => listeners.has(listener) && listener(state()));
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0) window.removeEventListener('storage', onStorage);

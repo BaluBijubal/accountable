@@ -146,10 +146,13 @@ class WhoChanged(BaseModel):
 
 
 class AppConfig(BaseModel):
-    """What the built app's sign-in needs. Both are null in local mode."""
+    """What the built app's sign-in needs, null in local mode, and the team's clock."""
 
     supabase_url: str | None
     supabase_publishable_key: str | None
+    utc_offset: int = Field(
+        description="Minutes the team's clock is ahead of UTC, so a form can start at the team's now (concern 23)"
+    )
 
 
 class Me(BaseModel):

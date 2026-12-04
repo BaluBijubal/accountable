@@ -202,6 +202,20 @@ def test_tokens_naming_made_up_keys_fetch_the_keys_no_more_than_once_in_the_wait
     assert published.fetches == 1
 
 
+def test_a_key_supabase_revokes_stops_signing_in_once_the_keys_are_fetched_again(
+    built, key, published, monkeypatch: pytest.MonkeyPatch
+):
+    # The keys are kept for KEYS_LIFESPAN, made short here so the test needn't wait 5 minutes.
+    monkeypatch.setattr(auth, "KEYS_LIFESPAN", 0.05)
+    assert me(built, key.sign()).status_code == 200
+
+    published.remove(key.public)
+    published.append(SigningKey("key-2").public)
+    time.sleep(0.1)
+    assert me(built, key.sign()).json() == SIGNED_OUT
+    assert published.fetches == 2
+
+
 def test_a_name_with_spaces_only_counts_as_none(built, key):
     reply = me(built, key.sign(user_metadata={"display_name": "   "}))
     assert reply.json() == {"name": "maya@team.example", "email": "maya@team.example"}

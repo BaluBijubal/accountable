@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_SESSION_KEY, localSession, STAND_IN } from './localSession';
 
-/** What the session has said, in order, after the microtask that reports the start. */
+/** Whether the session has said it's signed in, in order, after the microtask that reports the start. */
 async function watch(session: ReturnType<typeof localSession>) {
   const heard: boolean[] = [];
-  const stop = session.subscribe((signedIn) => heard.push(signedIn));
+  const stop = session.subscribe((state) => heard.push(state === 'signed-in'));
   await Promise.resolve();
   return { heard, stop };
 }

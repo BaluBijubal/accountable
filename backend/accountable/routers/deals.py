@@ -1,10 +1,10 @@
 from typing import Any
 
 from fastapi import APIRouter, Query, Response
-from sqlalchemy import delete, func, select
+from sqlalchemy import Select, delete, func, select
 
 from .. import rules
-from ..auth import who
+from ..auth import who_of, with_who
 from ..db import activities, deals, organizations
 from ..listing import deal_page, deal_select, to_deal
 from ..rules import NotFound, RuleError
@@ -25,11 +25,15 @@ from . import By, Conn, exists, must_exist
 router = APIRouter(prefix="/deals", tags=["deals"])
 
 
-def read_deal(conn: Conn, deal_id: int) -> dict[str, Any]:
-    row = conn.execute(deal_select().where(deals.c.id == deal_id)).mappings().first()
+def find_deal(conn: Conn, deal_id: int, query: Select) -> Any:
+    row = conn.execute(query.where(deals.c.id == deal_id)).mappings().first()
     if row is None:
         raise NotFound("Deal")
-    return to_deal(row)
+    return row
+
+
+def read_deal(conn: Conn, deal_id: int) -> dict[str, Any]:
+    return to_deal(find_deal(conn, deal_id, deal_select()))
 
 
 def check_organization(conn: Conn, organization_id: int | None) -> None:
@@ -54,7 +58,8 @@ def create_deal(body: DealCreate, conn: Conn, by: By) -> dict[str, Any]:
 
 @router.get("/{deal_id}", response_model=DealDetail)
 def get_deal(deal_id: int, conn: Conn) -> dict[str, Any]:
-    return read_deal(conn, deal_id) | who(conn, deals, deal_id)
+    row = find_deal(conn, deal_id, with_who(deal_select(), deals))
+    return to_deal(row) | who_of(row)
 
 
 @router.patch("/{deal_id}", response_model=Deal)

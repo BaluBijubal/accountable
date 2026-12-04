@@ -9,7 +9,7 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
 - **AC1.** Contact and deal pages have Log activity. Its form has:
   - Type: Note, Call or Email. It starts at Note.
   - Description, which is required.
-  - When: a date and time, which starts at now.
+  - When: a date and time, which starts at now by the team's clock, wherever the browser is (concern 23).
   - Follow-up date, which is optional.
   - Done, which appears once there's a follow-up date. Clearing the follow-up date clears Done.
 - **AC2.** A timeline lists its entries newest first by When. Each entry shows:

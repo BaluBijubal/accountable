@@ -4,7 +4,8 @@
  *
  * Dates from the API are read with date-fns `parseISO`, never `new Date(string)`, which
  * treats "2026-12-01" as UTC midnight and shows the day before west of Greenwich.
- * Dates and times are local to the computer.
+ * Dates and times from the API are the team's, and show as they are. Today is this computer's
+ * (concern 23).
  */
 import { differenceInCalendarDays, format, parseISO, startOfToday } from 'date-fns';
 
@@ -20,9 +21,12 @@ export function todayISO(): string {
   return format(today(), 'yyyy-MM-dd');
 }
 
-/** Now, for a date-and-time input: "2026-12-01T15:20". */
-export function nowInput(): string {
-  return format(new Date(), "yyyy-MM-dd'T'HH:mm");
+/**
+ * Now, for a date-and-time input: "2026-12-01T15:20", on a clock `utcOffset` minutes ahead of
+ * UTC: the team's (concern 23), or this browser's by default.
+ */
+export function nowInput(utcOffset = -new Date().getTimezoneOffset()): string {
+  return new Date(Date.now() + utcOffset * 60_000).toISOString().slice(0, 16);
 }
 
 // ------------------------------------------------------------------ money and numbers

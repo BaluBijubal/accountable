@@ -9,8 +9,8 @@ from accountable.migrations import alembic_config
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
-from conftest import TODAY
-from sqlalchemy import insert, inspect, text
+from conftest import NOW, TODAY
+from sqlalchemy import event, insert, inspect, select, text
 
 TABLES = {"people", "organizations", "contacts", "deals", "activities", "alembic_version"}
 
@@ -41,6 +41,11 @@ def before_migrations(db_file):
     engine.dispose()
 
 
+def organization_names(engine) -> list[str]:
+    with transaction(engine, write=False) as c:
+        return [r.name for r in c.execute(select(organizations.c.name))]
+
+
 def test_a_new_database_gets_every_table(db_file):
     engine = make_engine(db_file)
     assert migrations.upgrade(engine) is True
@@ -49,10 +54,55 @@ def test_a_new_database_gets_every_table(db_file):
     engine.dispose()
 
 
+def test_a_new_database_is_filled_as_it_is_made(db_file):
+    engine = make_engine(db_file)
+    assert migrations.upgrade(engine, fill=seed.fill) is True
+    assert len(organization_names(engine)) == 30
+    engine.dispose()
+
+
 def test_an_empty_database_with_its_tables_isnt_new(engine):
-    assert migrations.upgrade(engine) is False
+    assert migrations.upgrade(engine, fill=seed.fill) is False
     with transaction(engine, write=False) as c:
         assert seed.counts(c) == {"organizations": 0, "contacts": 0, "deals": 0, "activities": 0}
+
+
+def test_a_start_that_waited_for_another_leaves_its_data_alone(db_file):
+    """Two starts at once, as when Render starts a new instance while the old one runs. Both find
+    no tables. The second waits for the write lock while the first makes and fills them, and
+    someone adds a record. Once it has the lock, the second must find the database no longer new."""
+    first, second = make_engine(db_file), make_engine(db_file)
+    finished: list[bool] = []
+
+    def first_start_finishes_while_second_waits(_conn, _cursor, statement: str, *_) -> None:
+        if statement == "BEGIN IMMEDIATE" and not finished:
+            finished.append(True)
+            migrations.upgrade(first, fill=seed.fill)
+            with transaction(first) as c:
+                c.execute(insert(organizations).values(name="Added straight after", created_at=NOW, updated_at=NOW))
+
+    event.listen(second, "before_cursor_execute", first_start_finishes_while_second_waits)
+    assert migrations.upgrade(second, fill=seed.fill) is False
+    assert finished
+    names = organization_names(second)
+    assert len(names) == 31 and "Added straight after" in names
+    first.dispose()
+    second.dispose()
+
+
+def test_a_start_cut_short_leaves_no_tables_and_the_next_fills_them(db_file):
+    engine = make_engine(db_file)
+
+    def cut_short(_conn) -> None:
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        migrations.upgrade(engine, fill=cut_short)
+    assert table_names(engine) == set()
+
+    assert migrations.upgrade(engine, fill=seed.fill) is True
+    assert len(organization_names(engine)) == 30
+    engine.dispose()
 
 
 def test_a_database_made_before_migrations_keeps_every_row(before_migrations):

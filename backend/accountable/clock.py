@@ -1,7 +1,7 @@
 """The only place the backend reads the clock.
 
-Times are local to the computer and stored without a time zone. Tests fix the clock with
-`freeze()`. A deployed version would switch to the user's time zone here, in one place.
+Times are the team's: the backend's own time zone, which `render.yaml` sets on Render, stored
+without a time zone (concern 23). Tests fix the clock with `freeze()`.
 """
 
 from datetime import date, datetime, timedelta
@@ -15,6 +15,21 @@ def now() -> datetime:
 
 def today() -> date:
     return now().date()
+
+
+def utc_offset() -> int:
+    """How many minutes the team's clock is ahead of UTC now, so a browser elsewhere can tell
+    the team's time."""
+    offset = now().astimezone().utcoffset()
+    return int(offset.total_seconds() // 60) if offset is not None else 0
+
+
+def team_time(moment: datetime) -> datetime:
+    """A time as the team's clock reads it, without a time zone, to the second. A time that
+    names its own zone, such as 11:00+01:00, is moved into the team's first."""
+    if moment.tzinfo is not None:
+        moment = moment.astimezone()
+    return moment.replace(tzinfo=None, microsecond=0)
 
 
 def freeze(at: datetime | None) -> None:

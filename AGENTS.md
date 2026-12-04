@@ -59,7 +59,7 @@ On GitHub, every push to any branch runs gitleaks, then `npm run check:quick`, o
 1. The frontend's type check (`tsc --noEmit`)
 2. The frontend's unit tests: Vitest (`frontend/src/**/*.test.ts(x)`), with at least 80% coverage of lines, statements, functions and branches
 3. The backend's tests: pytest (`backend/tests/`), with at least 80% coverage of statements and branches
-4. The scripts' tests: Node's own test runner (`scripts/*.test.mjs`), for how the checks run, the Stop hook's skip and the reviewer's shell hook. No coverage measure.
+4. The scripts' tests: Node's own test runner (`scripts/*.test.mjs`), for how the checks run, the Stop hook's skip, the reviewer's shell hook and when `npm run dev` installs. No coverage measure.
 5. End to end: Playwright in Chrome (`e2e/`), against its own servers on ports 8001 and 5174 and its own database
 
 Each part runs even if an earlier one fails, and `npm test` exits with 1 if any of them fails. The summary at the end says which parts passed. Don't leave a `.only` in a test: Vitest and Playwright treat it as a failure, and `node --test` ignores it. To run one part on its own: `npm test --workspace frontend` (type check and Vitest, with coverage), `uv run pytest` (add `--cov` for coverage), `node --test scripts/*.test.mjs` or `npx playwright test`.

@@ -1,11 +1,11 @@
 """Alembic's migrations, which bring the tables up to date on every start (RN10, concern 14).
 
-`upgrade(engine)` runs them on SQLite or Postgres. Alembic runs on the connection it's given,
-with no alembic.ini: `env.py` reads the connection from the config's attributes.
+`upgrade(engine, fill)` runs them on SQLite or Postgres. Alembic runs on the connection it's
+given, with no alembic.ini: `env.py` reads the connection from the config's attributes.
 """
 
 import io
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -72,22 +72,39 @@ def _migrating(engine: Engine) -> Generator[Connection]:
                 _set_foreign_keys(connection, on=True)
 
 
-def upgrade(engine: Engine) -> bool:
-    """Bring the tables up to date. True if the database had no tables, so it needs the sample data.
+def _state(connection: Connection) -> tuple[set[str], str | None]:
+    """The tables the database has, leaving out Alembic's own, and the migration it's at."""
+    tables = set(inspect(connection).get_table_names()) - {"alembic_version"}
+    return tables, MigrationContext.configure(connection).get_current_revision()
+
+
+def upgrade(engine: Engine, fill: Callable[[Connection], object] | None = None) -> bool:
+    """Bring the tables up to date. True if the database had no tables, and then `fill`, if given,
+    puts the first rows in them, such as the sample data.
 
     A database made before migrations has the MVP's tables but no `alembic_version`, so it's
     stamped as the first migration, which made exactly those tables, then brought up to date.
+
+    Two starts can overlap, as when Render starts a new instance while the old one still runs.
+    So whether the database is new is decided again under the write lock, and `fill` commits
+    with the migrations: a start that waited for the lock finds the tables made and filled, and
+    a start cut short leaves no tables, to be filled next time. A database whose tables someone
+    has emptied isn't new, and stays empty.
     """
     with transaction(engine, write=False) as connection:
-        tables = set(inspect(connection).get_table_names()) - {"alembic_version"}
-        current = MigrationContext.configure(connection).get_current_revision()
+        _, current = _state(connection)
     if current is not None and current == newest():
         return False
     with _migrating(engine) as connection:
+        tables, current = _state(connection)
+        if current is not None and current == newest():
+            return False
         config = alembic_config(connection)
         if current is None and tables:
             command.stamp(config, BEFORE_MIGRATIONS)
         command.upgrade(config, "head")
+        if not tables and fill is not None:
+            fill(connection)
     return not tables
 
 

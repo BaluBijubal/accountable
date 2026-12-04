@@ -4,9 +4,10 @@ Every router but health and config checks the token (SI1). The person only ever 
 token, never from the request's body (PE2).
 
 - The built app takes Supabase's access token, a JWT. Its signature must check against the
-  project's public signing keys, which Supabase lists at its keys address and which are fetched
-  again when a token names a key that isn't there, but no more than once in 30 seconds, so tokens
-  naming made-up keys can't make it ask Supabase on every request. Its expiry, audience and
+  project's public signing keys, which Supabase lists at its keys address. They're kept for 5
+  minutes, so a key Supabase revokes stops working within that time. They're fetched again
+  sooner when a token names a key that isn't there, but no more than once in 30 seconds, so
+  tokens naming made-up keys can't make it ask Supabase on every request. Its expiry, audience and
   issuer are checked too, allowing 30 seconds either way between Supabase's clock and this one.
   If the keys can't be fetched, the request is a 503, not a sign-out (concern 20).
 - Local mode takes the stand-in's token, `local:` and an email, and checks no password (SI6). It
@@ -18,7 +19,7 @@ from typing import Any
 
 import jwt
 from fastapi import FastAPI, HTTPException, Request
-from sqlalchemy import Connection, FromClause, Table, func, insert, select, update
+from sqlalchemy import Connection, FromClause, Select, Table, func, insert, select, update
 from sqlalchemy.sql.elements import ColumnElement
 
 from . import clock
@@ -39,6 +40,9 @@ KEYS_UNREACHABLE = "Accountable can't reach its sign-in service. Try again in a 
 # Seconds to wait after fetching the keys before a token naming a key that isn't there can fetch
 # them again. Anyone can send such a token, and each mustn't send a request to Supabase.
 KEYS_COOLDOWN = 30
+# Seconds the keys are kept before they're fetched again, so a key Supabase revokes stops
+# signing anyone in within this time.
+KEYS_LIFESPAN = 300
 
 
 @dataclass(frozen=True)
@@ -79,13 +83,17 @@ def stand_in(token: str) -> Person:
 
 
 def signing_keys(app: FastAPI) -> jwt.PyJWKClient:
-    """Supabase's public signing keys, kept in memory and fetched again for a key it doesn't know,
-    once the wait since the last fetch is over."""
+    """Supabase's public signing keys, kept in memory for `KEYS_LIFESPAN`, and fetched again
+    sooner for a key they don't hold, once the wait since the last fetch is over.
+
+    Only the whole list is kept. PyJWT can also keep each key it has used, but with no time
+    limit, so a key Supabase has revoked would keep signing people in until a restart.
+    """
     client = getattr(app.state, "signing_keys", None)
     if client is None:
         address = f"{app.state.settings.supabase_url}/auth/v1/.well-known/jwks.json"
         client = app.state.signing_keys = jwt.PyJWKClient(
-            address, cache_keys=True, timeout=10, cooldown_duration=KEYS_COOLDOWN
+            address, lifespan=KEYS_LIFESPAN, timeout=10, cooldown_duration=KEYS_COOLDOWN
         )
     return client
 
@@ -147,15 +155,21 @@ def name_of(person: FromClause) -> ColumnElement[str]:
     return func.coalesce(person.c.display_name, person.c.email)
 
 
-def who(conn: Connection, table: Table, record_id: int) -> dict[str, str | None]:
-    """Who added a record and who last changed it, by name: null for the sample data (PE3)."""
+def with_who(query: Select, table: Table) -> Select:
+    """A query of a record, with who added it and who last changed it by name, as `added_by` and
+    `changed_by`: null for the sample data (PE3).
+
+    They come in the record's own query, so a teammate's change or delete committed in between
+    can't pair the record with someone else's name, or leave a record with no row for its names.
+    """
     adder, changer = people.alias("adder"), people.alias("changer")
-    joined = table.outerjoin(adder, table.c.created_by == adder.c.id).outerjoin(
-        changer, table.c.updated_by == changer.c.id
+    return (
+        query.add_columns(name_of(adder).label("added_by"), name_of(changer).label("changed_by"))
+        .outerjoin(adder, table.c.created_by == adder.c.id)
+        .outerjoin(changer, table.c.updated_by == changer.c.id)
     )
-    row = conn.execute(
-        select(name_of(adder).label("added_by"), name_of(changer).label("changed_by"))
-        .select_from(joined)
-        .where(table.c.id == record_id)
-    ).one()
-    return {"added_by": row.added_by, "changed_by": row.changed_by}
+
+
+def who_of(row: Any) -> dict[str, str | None]:
+    """The names `with_who` added to a row."""
+    return {"added_by": row["added_by"], "changed_by": row["changed_by"]}

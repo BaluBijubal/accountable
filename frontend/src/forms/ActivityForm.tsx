@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FileText, Mail, Phone } from 'lucide-react';
 import { useEditActivity, useLogActivity } from '../api/activities';
+import { useTeamUtcOffset } from '../api/teamClock';
 import type { Activity, ActivityType, RecordRef } from '../api/types';
 import { FormDialog } from '../components/FormDialog';
 import { nowInput, toDateTimeInput } from '../lib/format';
@@ -26,6 +27,7 @@ type Props = {
 export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
   const log = useLogActivity();
   const edit = useEditActivity();
+  const teamUtcOffset = useTeamUtcOffset();
   const form = useForm<ActivityFormValues, unknown, ActivityFormOutput>({
     resolver: zodResolver(activitySchema),
     defaultValues: { type: 'note', description: '', occurred_at: '', follow_up_date: '', done: false },
@@ -38,7 +40,8 @@ export function ActivityForm({ open, onOpenChange, record, activity }: Props) {
     reset({
       type: activity?.type ?? 'note',
       description: activity?.description ?? '',
-      occurred_at: activity ? toDateTimeInput(activity.occurred_at) : nowInput(),
+      // When is the team's time, as every time shown is, so it starts at the team's now (concern 23).
+      occurred_at: activity ? toDateTimeInput(activity.occurred_at) : nowInput(teamUtcOffset),
       follow_up_date: activity?.follow_up_date ?? '',
       done: activity?.done ?? false,
     }),

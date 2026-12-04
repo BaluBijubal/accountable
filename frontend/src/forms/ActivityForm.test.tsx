@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -94,8 +95,30 @@ describe('the activity form (AC1)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter a description');
     expect(screen.getByLabelText(/^Description/)).toHaveAttribute('aria-invalid', 'true');
-    expect(requests).toEqual([]);
+    expect(requests.filter((r) => r.method !== 'GET')).toEqual([]);
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("starts at the team's now, wherever this browser is (concern 23)", async () => {
+    // The tests' browser is in Los Angeles, 8 hours behind the team in London.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T10:20:00Z'));
+    const user = userEvent.setup({ delay: null });
+    fakeApi({ 'GET /api/config': { supabase_url: null, supabase_publishable_key: null, utc_offset: 0 } });
+    function LogActivity() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Log</button>
+          <ActivityForm open={open} onOpenChange={setOpen} record={maya} />
+        </>
+      );
+    }
+    const { client } = renderWithApp(<LogActivity />);
+    await waitFor(() => expect(client.getQueryData(['config'])).toBeDefined());
+    await user.click(screen.getByRole('button', { name: 'Log' }));
+    expect(screen.getByLabelText(/^When/)).toHaveValue('2026-12-01T10:20');
+    vi.useRealTimers();
   });
 
   it('offers Done once there is a follow-up date, and clearing the date clears Done', async () => {

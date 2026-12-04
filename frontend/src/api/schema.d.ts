@@ -30,7 +30,8 @@ export interface paths {
         };
         /**
          * App Config
-         * @description Supabase's address and publishable key for the built app's sign-in. Null in local mode.
+         * @description Supabase's address and publishable key for the built app's sign-in, null in local mode, and
+         *     how far the team's clock is ahead of UTC.
          */
         get: operations["app_config_api_config_get"];
         put?: never;
@@ -553,13 +554,18 @@ export interface components {
         };
         /**
          * AppConfig
-         * @description What the built app's sign-in needs. Both are null in local mode.
+         * @description What the built app's sign-in needs, null in local mode, and the team's clock.
          */
         AppConfig: {
             /** Supabase Url */
             supabase_url: string | null;
             /** Supabase Publishable Key */
             supabase_publishable_key: string | null;
+            /**
+             * Utc Offset
+             * @description Minutes the team's clock is ahead of UTC, so a form can start at the team's now (concern 23)
+             */
+            utc_offset: number;
         };
         /** BoardFigures */
         BoardFigures: {

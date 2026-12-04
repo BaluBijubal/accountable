@@ -39,21 +39,32 @@ export class SignedOutError extends Error {
   }
 }
 
-type SessionConnection = {
+/** One sign-in, as requests see it: they carry its token, and a 401 tells it. */
+export type SignIn = {
   token: () => Promise<string | null>;
-  /** Called on a 401. */
+  /** Called on a 401 to a request that went out under this sign-in. */
   onSignedOut: () => void;
 };
 
-const noSession: SessionConnection = { token: async () => null, onSignedOut: () => {} };
-let session = noSession;
+let current: SignIn | null = null;
 
-/** The session provider connects the session here. Returns the way to disconnect it. */
-export function connectSession(connection: SessionConnection): () => void {
-  session = connection;
+/**
+ * Requests from now on go out under `signIn`. The session provider starts one each time someone
+ * signs in. Returns the way to end it, which does nothing once another has started.
+ */
+export function startSignIn(signIn: SignIn): () => void {
+  current = signIn;
   return () => {
-    if (session === connection) session = noSession;
+    if (current === signIn) current = null;
   };
+}
+
+/**
+ * The sign-in requests go out under now, or null. Work that outlives a request, such as a change
+ * waiting on its reply, keeps the one it started under, and leaves the next person's alone.
+ */
+export function currentSignIn(): SignIn | null {
+  return current;
 }
 
 /** Does the backend answer? Used when a reply is a bare server error, and by the notice's checks. */
@@ -96,7 +107,10 @@ async function readError(reply: Response): Promise<Error> {
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const token = await session.token();
+  // The sign-in this request goes out under, so a 401 that comes back after the next person has
+  // signed in ends nothing of theirs.
+  const signIn = current;
+  const token = signIn === null ? null : await signIn.token();
   if (token !== null) headers.Authorization = `Bearer ${token}`;
   let reply: Response;
   try {
@@ -110,7 +124,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new BackendDownError();
   }
   if (reply.status === 401) {
-    session.onSignedOut();
+    signIn?.onSignedOut();
     throw new SignedOutError();
   }
   if (!reply.ok) throw await readError(reply);

@@ -33,7 +33,7 @@
           "session"
         ],
         "summary": "App Config",
-        "description": "Supabase's address and publishable key for the built app's sign-in. Null in local mode.",
+        "description": "Supabase's address and publishable key for the built app's sign-in, null in local mode, and\nhow far the team's clock is ahead of UTC.",
         "operationId": "app_config_api_config_get",
         "responses": {
           "200": {
@@ -2421,15 +2421,21 @@
               }
             ],
             "title": "Supabase Publishable Key"
+          },
+          "utc_offset": {
+            "type": "integer",
+            "title": "Utc Offset",
+            "description": "Minutes the team's clock is ahead of UTC, so a form can start at the team's now (concern 23)"
           }
         },
         "type": "object",
         "required": [
           "supabase_url",
-          "supabase_publishable_key"
+          "supabase_publishable_key",
+          "utc_offset"
         ],
         "title": "AppConfig",
-        "description": "What the built app's sign-in needs. Both are null in local mode."
+        "description": "What the built app's sign-in needs, null in local mode, and the team's clock."
       },
       "BoardFigures": {
         "properties": {

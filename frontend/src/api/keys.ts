@@ -25,5 +25,6 @@ export const keys = {
   dashboard: ['dashboard'] as const,
 
   me: ['me'] as const,
+  config: ['config'] as const,
   search: (q: string) => ['search', q] as const,
 };

@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useId, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { PowerOff } from 'lucide-react';
+import { CloudOff, PowerOff, type LucideIcon } from 'lucide-react';
 import { backendAnswers } from '../api/client';
 import { useBackendStatus } from '../lib/useBackendStatus';
 import { Mark } from './Mark';
@@ -28,6 +28,35 @@ const WORDS = {
   },
 };
 
+/** A card over the whole page, with Accountable's mark and what's out of reach in its corner. */
+function Cover({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div
+      className={s.cover}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-body`}
+    >
+      <div className={s.card}>
+        <div className={s.icons}>
+          <Mark size={36} />
+          <span className={s.off}>
+            <Icon size={18} aria-hidden="true" />
+          </span>
+        </div>
+        <h1 id={`${id}-title`} className={s.title}>
+          {title}
+        </h1>
+        <div id={`${id}-body`} className={s.body}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * When the backend can't be reached, this covers the page (SH5). Under `npm run dev` it says
  * Accountable has stopped and how to start it again; in the built app, to check the internet
@@ -40,27 +69,23 @@ export function BackendDown({ local = import.meta.env.DEV }: { local?: boolean }
   if (!down) return null;
   const words = local ? WORDS.local : WORDS.built;
   return (
-    <div
-      className={s.cover}
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="backend-down-title"
-      aria-describedby="backend-down-body"
-    >
-      <div className={s.card}>
-        <div className={s.icons}>
-          <Mark size={36} />
-          <span className={s.off}>
-            <PowerOff size={18} aria-hidden="true" />
-          </span>
-        </div>
-        <h1 id="backend-down-title" className={s.title}>
-          {words.title}
-        </h1>
-        <div id="backend-down-body" className={s.body}>
-          {words.body}
-        </div>
-      </div>
-    </div>
+    <Cover title={words.title} icon={PowerOff}>
+      {words.body}
+    </Cover>
+  );
+}
+
+/**
+ * In the built app, when Accountable opens with a session from an earlier visit whose token ran
+ * out and Supabase doesn't answer to renew it, this covers the page in place of the sign-in
+ * screen, since the person is still signed in (concern 20). The session asks again every few
+ * seconds, and this goes once Supabase answers.
+ */
+export function SignInServiceDown() {
+  return (
+    <Cover title="Accountable can't reach its sign-in service" icon={CloudOff}>
+      <p>You're still signed in, and your data is safe. Check your internet connection.</p>
+      <p className={s.waiting}>This page carries on by itself once the sign-in service answers.</p>
+    </Cover>
   );
 }

@@ -1,10 +1,10 @@
 from typing import Any
 
 from fastapi import APIRouter, Query, Response
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import Select, delete, func, insert, select, update
 
 from .. import clock
-from ..auth import who
+from ..auth import with_who
 from ..db import contacts, deals, organizations
 from ..listing import deal_summary, in_order, nocase, options, organization_page
 from ..rules import NotFound
@@ -25,11 +25,15 @@ from . import By, Conn, must_exist
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
 
-def read_organization(conn: Conn, organization_id: int) -> dict[str, Any]:
-    row = conn.execute(select(organizations).where(organizations.c.id == organization_id)).mappings().first()
+def find_organization(conn: Conn, organization_id: int, query: Select) -> Any:
+    row = conn.execute(query.where(organizations.c.id == organization_id)).mappings().first()
     if row is None:
         raise NotFound("Organization")
-    return dict(row)
+    return row
+
+
+def read_organization(conn: Conn, organization_id: int) -> dict[str, Any]:
+    return dict(find_organization(conn, organization_id, select(organizations)))
 
 
 @router.get("", response_model=OrganizationPage)
@@ -69,7 +73,7 @@ def create_organization(body: OrganizationCreate, conn: Conn, by: By) -> dict[st
 
 @router.get("/{organization_id}", response_model=OrganizationDetail)
 def get_organization(organization_id: int, conn: Conn) -> dict[str, Any]:
-    org = read_organization(conn, organization_id) | who(conn, organizations, organization_id)
+    org = dict(find_organization(conn, organization_id, with_who(select(organizations), organizations)))
     today = clock.today()
     figures = conn.execute(
         select(

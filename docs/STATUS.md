@@ -442,6 +442,29 @@ Built. Its first gate run failed four axe scans, fixed below; the final run is u
 3. In Chrome under `npm run dev`, with the console open, every screen by eye in both themes, the sign-in screen included; the search and the menu with the keyboard; and on System, switch Windows between light and dark (Settings, Personalization, Colors) and watch Accountable follow.
 4. Once merged and deployed: on the onrender.com address, sign in, make a change and see your name on it, and open it again after it has slept.
 
+### After the finish: the independent review's Important findings
+
+`docs/INDEPENDENT_REVIEW.md` found twelve Important problems. All are fixed, and each fix but `render.yaml`'s has tests. For findings 2, 4 and 9, and the install check's line endings, the new tests were also run without the fix and failed. The spec and `plan.md` now describe the fixes, and the plan notes each departure.
+
+1. **Two starts at once could erase records.** `upgrade` now decides whether the database is new again under the write lock. It fills a new one with the sample data in the same transaction as its migrations (`seed.fill`). A start that waited for another's leaves the data alone. A start cut short leaves no tables, so the next start fills them. This also fixes the first "left for later" item above.
+2. **A key Supabase revoked was trusted for good.** PyJWT's cache of single keys is gone. The key set is kept for 5 minutes (`KEYS_LIFESPAN`).
+3. **`PYTHON_VERSION` was `3.12`, which Render refuses.** It's gone from `render.yaml`, so Render takes 3.12's latest patch from `.python-version`. Not tried on Render yet: the first deploy will show it.
+4. **A 401 or a failed save from before a sign-out reached the next person.** `api/client.ts` now has `startSignIn`, and a request's 401 ends only the sign-in it went out under. A change also keeps the sign-in it started under. It drops its rollback, message and refetch if it answers under another.
+5. **Full storage left the browser signed in after Sign out.** The marker is now best-effort, and the tab remembers its own sign-out in memory.
+6. **An existing install didn't get `@supabase/supabase-js`.** `npm run dev` now installs unless `package-lock.json` is the one it last installed from, line endings aside (`scripts/installed.mjs`). This was checked by hand in a temporary worktree. `npm ci` from `main` left no `@supabase`. With this branch's package files, `dev.mjs --install-only` installed it, and a second run installed nothing.
+7. **With `/api/me` failing, Sign out was gone.** A person icon named "Your account" takes the initials' place, and `useMe` asks again every 10 seconds until it answers. This also fixes the second "left for later" item above.
+8. **A changed name waited up to an hour for the next renewal.** The token kept from the last visit is renewed as Accountable opens. Requests wait up to 5 seconds for it, then go with the kept token.
+9. **A record deleted while its page was read gave a 500.** Each detail route reads the record and both names in one query (`auth.with_who`).
+10. **An activity logged from another time zone was stored an hour or more out.** This takes another route from the review's suggestion: everything already shows and edits in the team's time (concern 23), so the form keeps doing that. It starts at the team's now, using `utc_offset` from `GET /api/config`. The backend stores any time sent with an offset as the team's time it names (`clock.team_time`). Showing each person their own browser's time would change every timeline and form, which is a decision for the project owner, not a review fix.
+11. **FastAPI's `/docs`, `/redoc` and `/openapi.json` were served in the built app.** They're off outside local mode, so they show the sign-in screen. This also fixes the third "left for later" item above.
+12. **A Supabase outage on reload showed the password form.** The session now says `unreachable`, and a notice, "Accountable can't reach its sign-in service", covers the page until Supabase answers. The session's tests now run Supabase's own client over a faked network (`src/test/fakeSupabase.ts`), as the review asked.
+
+`npm run check` passes every part: Vitest 657 tests, pytest 350, the scripts' tests 20 (2 skipped on Windows) and Playwright 83, with unit test coverage of 99.5% of the frontend's statements and 98% of the backend's. The run before failed only on ruff's import order in `test_who_added.py` and two ty errors: FastAPI's documentation settings passed as a spread dict, and an offset that could be None in `test_people.py`. All three are fixed. After that, the Stop hook's `npm run check:quick` failed once on time alone: `test_a_postgres_url_gets_psycopg_and_a_ping`, which this work didn't touch, took 3.30s. Run again on its own, pytest passed all 350, that test taking 0.16s. Since `npm run dev` now runs `npm install` once on an install it has no record of, git may show `package-lock.json` as changed. Only its line endings differ, and git's diff is empty.
+
+Not fixed: the review's non-blocking test finding, that `test_an_unchanged_person_isnt_written_again` can't fail because the clock is frozen. It's the fourth "left for later" item above.
+
+To check by hand once deployed: the Python version in Render's build log (3). Then, after the token has run out (an hour after the last visit), block the Supabase project's address in Chrome DevTools' network request blocking and reload: the notice should show in place of the sign-in screen, and go once the block is lifted (12).
+
 ## Next
 
 - **The hand check (criterion 9).** Passing tests isn't enough: before the MVP is called done, a person uses it in Chrome the way a salesperson would, with the console open, following the 12 steps under "The hand check" in `docs/changes/mvp/plan.md`, and checks each screen by eye against mockup 4 and the spec.

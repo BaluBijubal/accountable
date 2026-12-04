@@ -54,7 +54,7 @@ The end-to-end tests run only on your own computer, in `npm run check`, so a run
 
 The tests run in local mode and use their own database, in a temporary folder, chosen through `ACCOUNTABLE_DB`. The end-to-end tests start their own servers on other ports (8001 and 5174), so they never touch your data and can run while `npm run dev` is running. Playwright uses the installed Chrome (`channel: "chrome"`), one worker, and a 1520×1000 window.
 
-No test reads `.env` or reaches Supabase, so they pass the same with or without the settings in `.env`, and CI needs no secrets. The tests of the built app's sign-in give the backend its settings themselves, and sign their tokens with a key pair made for the test. They fake the network where Supabase's keys list would come from, so PyJWT's own client keeps and fetches the keys as it would. The frontend's tests put a stand-in in place of Supabase's client.
+No test reads `.env` or reaches Supabase, so they pass the same with or without the settings in `.env`, and CI needs no secrets. The tests of the built app's sign-in give the backend its settings themselves, and sign their tokens with a key pair made for the test. They fake the network where Supabase's keys list would come from, so PyJWT's own client keeps and fetches the keys as it would. The frontend's tests run Supabase's own client too, with only its network faked (`src/test/fakeSupabase.ts`): it answers the password and refresh-token grants and sign-out, gives no answer or a 503 for an outage, and refuses a renewal as Supabase does for a person removed there.
 
 Every unit test runs in under a second on the development computer, since CI's machine is much slower. Vitest's `testTimeout` and a hook in `backend/tests/conftest.py` fail a unit test that takes a second or more. On CI, where `CI` is set, pytest leaves the limit out and Vitest allows 5 seconds.
 
@@ -67,22 +67,33 @@ Every unit test runs in under a second on the development computer, since CI's m
   - search, sort, filter and paging for each table;
   - every dashboard figure, against hand-worked data;
   - validation and the error shapes, 401 and 503 included;
-  - the host check, in local mode and the built app;
+  - the host check, in local mode and the built app; FastAPI's description of the API, kept in local mode and turned off in the built app;
+  - a record deleted while its page is read, shown as it was read rather than failing;
+  - an activity's When sent with another zone's offset, stored as the team's time; `GET /api/config` giving the team's offset from UTC;
   - that every route but health and config refuses without a token, found by walking the app's own routes, so a new route can't be left open;
-  - the token check: a good token, and ones that are expired, for another audience or issuer, signed with another key, malformed or missing; a token from a clock a little ahead accepted; a key fetched again when a token names a new one, but tokens naming made-up keys fetching the keys no more than once in the 30 seconds' wait; keys out of reach a 503, not a sign-out; the stand-in's tokens refused outside local mode;
+  - the token check: a good token, and ones that are expired, for another audience or issuer, signed with another key, malformed or missing; a token from a clock a little ahead accepted; a key fetched again when a token names a new one, but tokens naming made-up keys fetching the keys no more than once in the 30 seconds' wait; a key Supabase revokes refused once the keys are fetched again; keys out of reach a 503, not a sign-out; the stand-in's tokens refused outside local mode;
   - the mode: the built app won't start without its three settings, and names the missing one;
   - people: written on `GET /api/me` and on a change, a name or email updated, a missing display name falling back to the email;
   - who added and changed every kind of record, through each route and each rule, automatic entries and the contact made a customer included, and nothing in a request able to set them;
   - the top bar's search: each kind, part of a name in any case, accented letters, names that start with the text first, at most 5 of each;
-  - the migrations: a new database gets the tables and the sample data, an empty one stays empty, a database made before migrations keeps its data and is brought up to date, the migrations give the tables `db.py` describes, and they render as Postgres SQL, with row level security on every table;
+  - the migrations: a new database gets the tables and the sample data, in the same transaction, so a start cut short leaves none and the next start fills them; a start that waited for another's leaves its data alone; an empty one stays empty, a database made before migrations keeps its data and is brought up to date, the migrations give the tables `db.py` describes, and they render as Postgres SQL, with row level security on every table;
   - that the API's types are up to date (`test_openapi.py`). Coverage is paused while FastAPI builds the description, which runs only FastAPI's own code: its tracer made the build five times slower, too near the one-second limit;
   - that the sample data keeps its promises (SD2 to SD5, SD8), that a reset works with another connection open, and that the database survives a restart.
 - **Frontend unit tests (Vitest),** run in `America/Los_Angeles` to catch dates off by a day. They sit beside the code and draw each piece the way a user sees it, with the backend replaced by `src/test/fakeApi.ts`:
   - formatting of money, dates and follow-ups; expected revenue and its rounding; the pager's figures; the delete dialog's wording;
   - the API client's errors, each query and change, and the instant updates and their undoing when a save fails;
-  - the shared components, the four forms (checks, what's sent, keeping what's typed) and the pickers;
+  - the shared components, the four forms (checks, what's sent, keeping what's typed, the activity form starting at the team's now) and the pickers;
   - the theme: Light, Dark and System in the menu, the tick, switching, what's stored, System following the device and its changes, and that switching still works when the browser won't store the choice;
-  - signing in: the sign-in screen's messages, the built app's sign-in against a stand-in for Supabase's client, the stand-in sign-in, the token on every request, a 401 showing the sign-in screen, a token Supabase can't renew for want of a connection failing the request with a message rather than signing out, a session Supabase's client ends itself, as when Supabase refuses to renew the token, showing SI5's message, even to a listener that comes later, while signing out, in this tab or another, shows none, and signing out clearing the cached data;
+  - signing in:
+    - the sign-in screen's messages, and the stand-in sign-in;
+    - the built app's sign-in, through Supabase's own client over a faked network;
+    - the token on every request, and a 401 showing the sign-in screen;
+    - the token kept from the last visit renewed as Accountable opens, so a changed name shows, with the wait for it cut short when Supabase doesn't answer;
+    - a token Supabase can't renew for want of a connection failing the request with a message rather than signing out, and, as Accountable opens, a notice in place of the sign-in screen until Supabase answers;
+    - a session Supabase's client ends itself, as when Supabase refuses to renew the token, showing SI5's message, even to a listener that comes later, while signing out, in this tab or another, shows none;
+    - signing out clearing the cached data, and working when Supabase doesn't answer or local storage is full;
+    - a 401 or a failed save from before the person signed out leaving the next person's session alone;
+    - the menu keeping Sign out when `GET /api/me` fails;
   - the top bar: the search's groups, details, order and keys, and the menu's initials, name, email and Sign out;
   - who added a record or an entry, and "Sample data";
   - the color tokens (`styles/tokens.test.ts`): no raw color outside `tokens.css`, every `var(--…)` defined there, dark mode setting only tokens light mode has, the select's arrow matching `--ink-muted`, and the text and background pairs of QA3 at 4.5:1 or more in both modes;
@@ -93,6 +104,8 @@ Every unit test runs in under a second on the development computer, since CI's m
   - a run rewrites its file, even after it was taken as stale, and removes it when it stops;
   - a run writes its file before it installs; when the install fails it runs no part and exits with 1; and on Mac and Linux, Ctrl+C ends it and takes its file;
   - the hook lets Claude stop without a check while a run is in progress, and at once when it was already sent back.
+
+  `scripts/installed.test.mjs` tests when `npm run dev` installs: with nothing installed, over packages it has no record of installing, as after an upgrade, and after `package-lock.json` changes, but not again while the lock file is the one it installed, even when git has changed its line endings.
 
   `scripts/reviewer-read-only.test.mjs` runs the reviewer's shell hook as Claude Code does, with a command line on its input. It lets `sed -n` print lines, and blocks `sed` that writes, edits in place, runs a command, reads another file or reads `.env`. It still lets git's reading commands run and blocks the rest, and a refusal tells the reviewer it may print lines with `sed -n`.
 - **End-to-end tests (Playwright).** Every test fails on a console error or warning, or on a request that leaves the computer. The tests reset their data with the seed command. They run in local mode, and each page starts signed in as a stand-in person, stored before it loads, as the theme is, except where a test signs in itself. A second backend on port 8002, on the same database file, proves that a new process sees every saved change. The first nine files are numbered after the MVP's nine success criteria, which is why their comments say "Criterion 1" and so on. Later files carry on the numbering:

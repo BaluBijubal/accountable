@@ -523,24 +523,31 @@ def _insert(conn: Connection, table, rows: list[dict[str, Any]], chunk: int = 20
         conn.execute(insert(table), rows[start : start + chunk])
 
 
+def fill(conn: Connection, large: bool = False) -> dict[str, int]:
+    """Add the sample data to empty tables, in the caller's transaction.
+
+    The rows carry their own ids, so on Postgres the id sequences then move past them, or the
+    next record anyone adds would collide with the first sample one.
+    """
+    data = generate(clock.today(), large=large)
+    _insert(conn, organizations, clean(data.orgs))
+    _insert(conn, contacts, clean(data.contacts))
+    _insert(conn, deals, clean(data.deals))
+    _insert(conn, activities, clean(data.activities))
+    reset_id_sequences(conn)
+    return counts(conn)
+
+
 def load(engine: Engine, large: bool = False) -> dict[str, int]:
     """Replace every row with the sample data, people included, in one transaction.
 
     It deletes rows rather than the file, because Windows won't delete a file the running app
-    has open, and so the running app sees the reset at its next request. The rows carry their
-    own ids, so on Postgres the id sequences then move past them, or the next record anyone
-    adds would collide with the first sample one.
+    has open, and so the running app sees the reset at its next request.
     """
-    data = generate(clock.today(), large=large)
     with transaction(engine, write=True) as conn:
         for table in (activities, deals, contacts, organizations, people):
             conn.execute(delete(table))
-        _insert(conn, organizations, clean(data.orgs))
-        _insert(conn, contacts, clean(data.contacts))
-        _insert(conn, deals, clean(data.deals))
-        _insert(conn, activities, clean(data.activities))
-        reset_id_sequences(conn)
-        return counts(conn)
+        return fill(conn, large=large)
 
 
 def plural(n: int, one: str, many: str) -> str:

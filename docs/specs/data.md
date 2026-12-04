@@ -99,7 +99,7 @@ A record read on its own carries `added_by` and `changed_by`, and each timeline 
 | Method and path | Purpose |
 |---|---|
 | `GET /api/health` | Is the backend up (SH5). Needs no token. |
-| `GET /api/config` | `{supabase_url, supabase_publishable_key}`, for the built app's sign-in. Needs no token. Both are null in local mode. |
+| `GET /api/config` | `{supabase_url, supabase_publishable_key, utc_offset}`. The first two are for the built app's sign-in, and both are null in local mode. `utc_offset` is the minutes the team's clock is ahead of UTC, so the activity form can start at the team's now (concern 23). Needs no token. |
 | `GET /api/me` | The signed-in person, `{name, email}`, for the menu (SH10). It also brings their name and email in `people` up to date (PE1). |
 | `GET /api/search?q=` | The top bar's search (SH9): `{organizations, contacts, deals}`, each a list of up to 5 with `id` and `name`, plus `industry` for organizations, `organization_name` for contacts, and `organization_name` and `stage` for deals |
 | `GET /api/organizations?q=&sort=&dir=&page=` | One page of the table: `{items, total, page, page_size}`. Rows include the number of contacts, open deals and open value. A page past the end returns the last page. |
@@ -113,6 +113,6 @@ A record read on its own carries `added_by` and `changed_by`, and each timeline 
 | `POST`, `GET/PATCH/DELETE /api/deals/{id}`, `.../delete-impact` | As above; a PATCH that changes the stage applies the stage rules. Delete impact is `{activities}`. |
 | `POST /api/deals/{id}/move` | `{stage, after_id}` (`after_id` empty = top; otherwise a deal at that stage). Returns `{deal, changes}`, so the message can say what changed (PL4). |
 | `GET /api/{organizations,contacts,deals}/{id}/timeline?offset=` | `{items, has_more}`, 50 at a time, newest first by `occurred_at` then `id`. Each item names the record it was logged on. |
-| `POST /api/activities`, `PATCH/DELETE /api/activities/{id}` | Log, edit, delete; ticking done is a PATCH |
+| `POST /api/activities`, `PATCH/DELETE /api/activities/{id}` | Log, edit, delete; ticking done is a PATCH. A When sent with an offset, such as `Z`, is stored as the team's time it names (`clock.team_time`); one without is taken as the team's time already (concern 23). |
 | `GET /api/pipeline` | Six columns of cards with their figures, and the board's figures. Won and Lost hold the last 30 days, with `expected` null. |
 | `GET /api/dashboard` | Every dashboard figure in one reply |

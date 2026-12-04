@@ -1,6 +1,8 @@
 """The people behind the records: written on GET /api/me and on a change, names kept up to date
 (PE1), and /api/config for the built app's sign-in."""
 
+from datetime import timedelta
+
 from accountable.app import create_app
 from accountable.db import people, transaction
 from conftest import NOW, ROBIN, SAM, bearer
@@ -8,6 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import insert, select
 
 ROBIN_ID = f"local:{ROBIN}"
+# How far the frozen clock's zone is ahead of UTC, worked out here rather than by `clock`.
+TEAM_OFFSET = int((NOW.astimezone().utcoffset() or timedelta(0)).total_seconds() // 60)
 
 
 def person(engine, person_id: str) -> dict | None:
@@ -63,7 +67,16 @@ def test_an_unchanged_person_isnt_written_again(client, engine, fixed_clock):
 
 
 def test_config_is_null_in_local_mode(client):
-    assert client.get("/api/config", headers={}).json() == {"supabase_url": None, "supabase_publishable_key": None}
+    assert client.get("/api/config", headers={}).json() == {
+        "supabase_url": None,
+        "supabase_publishable_key": None,
+        "utc_offset": TEAM_OFFSET,
+    }
+
+
+def test_config_gives_the_teams_clock(client):
+    # The backend's own time zone is the team's (concern 23): here, this computer's at the frozen now.
+    assert client.get("/api/config", headers={}).json()["utc_offset"] == TEAM_OFFSET
 
 
 def test_config_gives_the_built_apps_settings(monkeypatch, engine, db_file):
@@ -75,4 +88,5 @@ def test_config_gives_the_built_apps_settings(monkeypatch, engine, db_file):
         assert client.get("/api/config").json() == {
             "supabase_url": "https://project.supabase.example",
             "supabase_publishable_key": "sb_publishable_example",
+            "utc_offset": TEAM_OFFSET,
         }

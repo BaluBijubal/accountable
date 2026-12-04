@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
+from .. import clock
 from ..auth import remember
 from ..schemas import AppConfig, Me
 from . import SignedIn, WriteConn
@@ -15,11 +16,15 @@ router = APIRouter(tags=["session"])
 
 @open_router.get("/config", response_model=AppConfig)
 def app_config(request: Request) -> dict[str, Any]:
-    """Supabase's address and publishable key for the built app's sign-in. Null in local mode."""
+    """Supabase's address and publishable key for the built app's sign-in, null in local mode, and
+    how far the team's clock is ahead of UTC."""
     settings = request.app.state.settings
-    if settings is None:
-        return {"supabase_url": None, "supabase_publishable_key": None}
-    return {"supabase_url": settings.supabase_url, "supabase_publishable_key": settings.supabase_publishable_key}
+    sign_in = (
+        {"supabase_url": None, "supabase_publishable_key": None}
+        if settings is None
+        else {"supabase_url": settings.supabase_url, "supabase_publishable_key": settings.supabase_publishable_key}
+    )
+    return sign_in | {"utc_offset": clock.utc_offset()}
 
 
 @router.get("/me", response_model=Me)

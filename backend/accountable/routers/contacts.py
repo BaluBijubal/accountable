@@ -1,10 +1,10 @@
 from typing import Any
 
 from fastapi import APIRouter, Query, Response
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import Select, delete, func, insert, select, update
 
 from .. import clock
-from ..auth import who
+from ..auth import who_of, with_who
 from ..db import activities, contacts, deals, organizations
 from ..listing import contact_page, contact_select, deal_summary, in_order, options, to_contact
 from ..rules import NotFound, RuleError
@@ -25,11 +25,15 @@ from . import By, Conn, exists, must_exist
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 
 
-def read_contact(conn: Conn, contact_id: int) -> dict[str, Any]:
-    row = conn.execute(contact_select().where(contacts.c.id == contact_id)).mappings().first()
+def find_contact(conn: Conn, contact_id: int, query: Select) -> Any:
+    row = conn.execute(query.where(contacts.c.id == contact_id)).mappings().first()
     if row is None:
         raise NotFound("Contact")
-    return to_contact(row)
+    return row
+
+
+def read_contact(conn: Conn, contact_id: int) -> dict[str, Any]:
+    return to_contact(find_contact(conn, contact_id, contact_select()))
 
 
 def check_organization(conn: Conn, organization_id: int | None) -> None:
@@ -64,7 +68,8 @@ def create_contact(body: ContactCreate, conn: Conn, by: By) -> dict[str, Any]:
 
 @router.get("/{contact_id}", response_model=ContactDetail)
 def get_contact(contact_id: int, conn: Conn) -> dict[str, Any]:
-    contact = read_contact(conn, contact_id) | who(conn, contacts, contact_id)
+    row = find_contact(conn, contact_id, with_who(contact_select(), contacts))
+    contact = to_contact(row) | who_of(row)
     today = clock.today()
     contact["deals"] = [
         deal_summary(r, today)

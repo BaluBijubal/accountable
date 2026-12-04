@@ -12,7 +12,7 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
   - Below 1360px wide, the navigation rail shrinks to its icons, with the section names as tooltips, so the pipeline's six columns keep their width.
   - Below 1200px wide, the dashboard's headline panels go two by two, the search boxes can shrink, and the board's spacing tightens.
 - **SH4.** Opening a record that no longer exists shows "This deal no longer exists" (or "organization" or "contact") with a link back to its section. An unknown address shows "Page not found" with a link to the Dashboard.
-- **SH5.** If the backend can't be reached, a message says so, and there's never a blank screen. Under `npm run dev` it says Accountable has stopped and to start it again with `npm run dev`. In the built app it says Accountable can't be reached and to check the internet connection. While the message shows, Accountable checks for the backend every 3 seconds. Once it answers, the message goes and every screen fetches its data again.
+- **SH5.** If the backend can't be reached, a message says so, and there's never a blank screen. Under `npm run dev` it says Accountable has stopped and to start it again with `npm run dev`. In the built app it says Accountable can't be reached and to check the internet connection. While the message shows, Accountable checks for the backend every 3 seconds. Once it answers, the message goes and every screen fetches its data again. The built app has a second message of the same kind, for when its sign-in service can't be reached as it opens (SI4).
 - **SH6.** If a save fails, the screen goes back to how it was and says what went wrong. Nothing looks saved when it isn't.
 - **SH7.** The theme is Light, Dark or System, chosen in the menu (SH10).
   - A new browser starts on System. System follows the device's light or dark setting, and switches as soon as the device does.
@@ -30,7 +30,7 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
   - the theme: Light, Dark and System, with a tick beside the current one (SH7),
   - Sign out (SI4).
 
-  It works with the keyboard like everything else (QA2). The initials' button carries your name, as its label for screen readers and as a tooltip.
+  It works with the keyboard like everything else (QA2). The initials' button carries your name, as its label for screen readers and as a tooltip. If the backend can't say who you are, such as when its database is out of reach, a person icon named "Your account" takes the initials' place, and its menu holds the theme and Sign out. Accountable asks again every 10 seconds, and your initials show once it answers.
 
 ## Design
 
@@ -44,7 +44,7 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
   - The search is a cmdk list inside a Radix popover, like the pickers. Its box is a plain input inside cmdk's `Command`, rather than cmdk's own input, which always says its list is open: here the list is there only while the results show.
   - It asks `GET /api/search` 200ms after the last key, and never for blank text. Each text keeps its own answer, so an answer for older text never replaces a newer one, and the last answer stays on screen while the next is on its way. The first result is picked each time the results open.
   - The list is as tall as its results need, and scrolls only in a window too short for them.
-  - The menu is Radix's dropdown menu, with the theme as a radio group. It's modal, as Radix's menus are: while it's open, the page behind is hidden from screen readers and Tab stays in the menu. The initials show once the backend has said who you are (`GET /api/me`). They're an image named after you inside the button, as an avatar is, so the button takes your name from it: as the button's own label, your name would hide its visible text from speech input, which axe checks (WCAG 2.5.3).
+  - The menu is Radix's dropdown menu, with the theme as a radio group. It's modal, as Radix's menus are: while it's open, the page behind is hidden from screen readers and Tab stays in the menu. The initials show once the backend has said who you are (`GET /api/me`), and nothing shows before it answers. If it fails, `useMe` asks again every 10 seconds (`ASK_AGAIN_EVERY` in `api/me.ts`) while the menu opens from lucide's `User` icon in the same circle. They're an image named after you inside the button, as an avatar is, so the button takes your name from it: as the button's own label, your name would hide its visible text from speech input, which axe checks (WCAG 2.5.3).
 
 ### Screens
 
