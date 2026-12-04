@@ -1,0 +1,4 @@
+/* With the spaces either side, about 0.4em between the dot and the text on each side. */
+.dot {
+  margin-inline: 0.2em;
+}

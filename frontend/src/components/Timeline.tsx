@@ -16,6 +16,7 @@ import { dateTime, daysUntil, followUpLabel, personName } from '../lib/format';
 import { entryLook } from '../lib/stages';
 import { Button, IconButton } from './Button';
 import { useConfirmDelete } from './ConfirmDelete';
+import { Dot } from './Dot';
 import { EmptyState } from './EmptyState';
 import { Panel } from './Panel';
 import s from './Timeline.module.css';
@@ -78,7 +79,10 @@ const Entry = memo(function Entry({ entry, showWhere, onEdit, onDelete, onTick }
             <time className={s.when} dateTime={entry.occurred_at}>
               {dateTime(entry.occurred_at)}
             </time>
-            <span className={s.by}> · {personName(entry.added_by)}</span>
+            <span className={s.by}>
+              {' '}
+              <Dot /> {personName(entry.added_by)}
+            </span>
           </span>
           {showWhere && <WhereLogged record={entry.record} />}
         </div>

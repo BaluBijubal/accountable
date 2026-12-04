@@ -129,8 +129,11 @@ for (const mode of ['light', 'dark'] as const) {
         for (const width of [1520, 1280]) {
           await page.setViewportSize({ width, height: 1000 });
           await page.goto('/');
-          await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+          const title = page.getByRole('heading', { level: 1, name: 'Sign in' });
+          await expect(title).toBeVisible();
           await expectMode(page, mode);
+          // The sign-in screen is a panel, and panels have no shadow.
+          await expect(title.locator('..')).toHaveCSS('box-shadow', 'none');
           await page.screenshot({ path: `test-results/screens/${width}-sign-in${suffix}.png` });
         }
         await page.getByLabel('Email').fill('');

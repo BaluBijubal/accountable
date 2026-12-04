@@ -3,7 +3,7 @@
  * people make the changes: Robin Voss and Tess Marsh have display names, sam@example.com has none,
  * so their email shows. The sample data has no person behind it. The menu shows each one's initials.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { ContactDetail, OrganizationDetail, OrganizationPage } from '../frontend/src/api/types';
 import { expect, ROBIN, SAM, TESS, test } from './fixtures';
 import { API, apiClient, reseed, uniqueName } from './helpers';
@@ -53,6 +53,60 @@ test('a timeline entry and Recent activity show who added each entry (AC2, DB6)'
   const recent = page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first();
   await expect(recent).toContainText(description);
   await expect(recent).toContainText('· Tess Marsh');
+});
+
+/**
+ * The room, in pixels, on each side of the "·" in an element: from the end of the text before it to
+ * the dot, and from the dot to the start of the text after it.
+ */
+const roomAroundDot = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const glyphs: { text: string; left: number; right: number }[] = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? '';
+      for (let i = 0; i < text.length; i++) {
+        if (!text[i].trim()) continue;
+        const range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const box = range.getBoundingClientRect();
+        glyphs.push({ text: text[i], left: box.left, right: box.right });
+      }
+    }
+    const dot = glyphs.findIndex((glyph) => glyph.text === '·');
+    return [glyphs[dot].left - glyphs[dot - 1].right, glyphs[dot + 1].left - glyphs[dot].right];
+  });
+
+test('the dot between a name and its date or time has room on both sides (PE3)', async ({ page }) => {
+  const robin = await apiClient();
+  const tess = await apiClient(API, TESS);
+  const contact = await robin.post<ContactDetail>('/contacts', { name: uniqueName('Ines Moreau') });
+  const description = uniqueName('Sent the proposal');
+  await tess.post('/activities', { type: 'email', description, contact_id: contact.id });
+  await robin.dispose();
+  await tess.dispose();
+  // Instrument Sans' own space is about 2.5px here, too little to read beside the dot.
+  const ROOM = 4;
+
+  await page.goto(`/contacts/${contact.id}`);
+  for (const line of [detail(page, 'Added'), entry(page, description).locator('time').locator('..')]) {
+    await expect(line).toContainText('·');
+    for (const room of await roomAroundDot(line)) expect(room).toBeGreaterThanOrEqual(ROOM);
+  }
+
+  await page.goto('/');
+  const recent = page
+    .getByRole('region', { name: 'Recent activity' })
+    .getByRole('listitem')
+    .filter({ hasText: description })
+    .locator('time');
+  await expect(recent).toBeVisible();
+  // The spec's own time, short enough that the name stays beside it on any day.
+  await recent.evaluate((element) => {
+    element.textContent = 'Dec 1, 2026 at 3:20 PM';
+  });
+  for (const room of await roomAroundDot(recent.locator('..'))) expect(room).toBeGreaterThanOrEqual(ROOM);
 });
 
 test.describe('signed in as a person with no display name', () => {

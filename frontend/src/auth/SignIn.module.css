@@ -12,7 +12,6 @@
   max-width: 100%;
   background: var(--panel);
   border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-card);
   padding: 32px;
   display: flex;
   flex-direction: column;

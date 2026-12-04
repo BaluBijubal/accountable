@@ -373,6 +373,10 @@ Built. Its first gate run failed four axe scans, fixed below; the final run is u
   - the `.env` hook stopped shell commands that only wrote about `.env` into docs (three times): change such files with the Edit or Write tool.
 
   The review's Critical, the open Data API, is now caught by a test of every table. `docs/IMPROVE.md` now says how to find hook blocks and the person's answers in the transcripts.
+- **A second ui-check, after the finish,** of every page signed in, in both modes at 1520×1000. It found two problems this change caused, both now fixed, each with an end-to-end test that failed first. `npm run check` then passed every part on the first run, with Playwright at 83 tests:
+  - The sign-in panel had the cards' shadow, but panels have none (`visual-design.md`). `SignIn.module.css` drops it, and `07-screens` checks it in both modes.
+  - The dot between a name and its date or time read as jammed, as in "8:22 PM·Sample data", in Recent activity, timelines and the details' Added and Last changed rows. Phase 3 set this aside because the space was there. Measured again, the space is 2.4px and the dot 1.2px at 12px in Instrument Sans, too little to read beside the mono time. The new `components/Dot.tsx` gives the dot 0.2em of its own on each side, so with the space there's about 5px either side of it. A new test in `13-people` measures at least 4px either side in all three places. `people.md` and `plan.md` now say so.
+  - Its other two findings were already there before this change, so they're left alone. The Organizations and Contacts tables cut long industries and emails short with an ellipsis. "Page not found" ends with a text link, while a missing record's page ends with a button.
 - **For the project owner to decide:** a person can change their own display name through Supabase's client, so could show as a colleague (PE1 keeps names in user metadata, which its user can edit; `app_metadata` is admin-only).
 
 **Still by hand**, and only a person can do it:

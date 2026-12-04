@@ -1,5 +1,6 @@
 /** Recent activity (DB6): the 10 latest entries up to now, automatic ones included, each linking to its record. */
 import type { RecentActivity as Entry } from '../../api/types';
+import { Dot } from '../../components/Dot';
 import { EmptyState } from '../../components/EmptyState';
 import { Panel } from '../../components/Panel';
 import { EntryIcon, WhereLogged } from '../../components/Timeline';
@@ -26,7 +27,9 @@ export function RecentActivity({ entries }: { entries: Entry[] }) {
               </div>
               <p className={s.actWhen}>
                 <time dateTime={entry.occurred_at}>{dateTime(entry.occurred_at)}</time>{' '}
-                <span className={s.actBy}>· {personName(entry.added_by)}</span>
+                <span className={s.actBy}>
+                  <Dot /> {personName(entry.added_by)}
+                </span>
               </p>
             </li>
           ))}

@@ -156,6 +156,7 @@ The intent allows a new dependency only if the plan makes the case for it. There
 - `frontend/src/test/records.ts`, `frontend/src/test/dashboard.tsx` (1): the fixtures gain `added_by` and `changed_by`.
 - `frontend/src/api/activities.ts` (1): an activity shows the signed-in person's name the moment it's logged, from `useMe`'s cached reply, before the server answers.
 - `frontend/src/components/Timeline.module.css`, `frontend/src/screens/Dashboard/Dashboard.module.css` (1, finish): the name's style. `RecordPage.module.css` needed no change: the two rows use the details' own. At the finish, ui-check found Recent activity breaking a name between its words after a long time, so `RecentActivity.tsx` and its styles keep the name in one box, which moves under the time when there's no room beside it.
+- `frontend/src/components/Dot.tsx`, `Dot.module.css` (after the finish, new): the dot between a name and its date or time, with 0.2em of room either side, used by `AddedAndChanged.tsx`, `Timeline.tsx` and `RecentActivity.tsx`. A later ui-check found the dot jammed against the time and the name, since Instrument Sans' space is only about 2.5px there. No part listed these files.
 - Tests beside each file above.
 
 **Uses:** the regenerated types (Part B).

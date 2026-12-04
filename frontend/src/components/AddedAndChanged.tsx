@@ -1,4 +1,5 @@
 import { longDate, personName } from '../lib/format';
+import { Dot } from './Dot';
 
 type Stamped = { added_by: string | null; changed_by: string | null; created_at: string; updated_at: string };
 
@@ -11,11 +12,11 @@ export function AddedAndChanged({ record }: { record: Stamped }) {
     <>
       <dt>Added</dt>
       <dd>
-        {personName(record.added_by)} · {longDate(record.created_at)}
+        {personName(record.added_by)} <Dot /> {longDate(record.created_at)}
       </dd>
       <dt>Last changed</dt>
       <dd>
-        {personName(record.changed_by)} · {longDate(record.updated_at)}
+        {personName(record.changed_by)} <Dot /> {longDate(record.updated_at)}
       </dd>
     </>
   );
