@@ -23,4 +23,7 @@ export const keys = {
 
   pipeline: ['pipeline'] as const,
   dashboard: ['dashboard'] as const,
+
+  me: ['me'] as const,
+  search: (q: string) => ['search', q] as const,
 };

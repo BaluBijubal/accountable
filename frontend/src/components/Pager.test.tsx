@@ -29,7 +29,7 @@ describe('Pager (TB4)', () => {
   });
 
   it('goes to the page whose number is pressed, and to the previous and next pages', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onPage, pager } = renderPager(10, 2340);
     await user.click(within(pager).getByRole('button', { name: 'Page 94' }));
     await user.click(within(pager).getByRole('button', { name: 'Previous' }));

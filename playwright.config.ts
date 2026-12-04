@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 // The end-to-end tests use a database of their own in the system temp folder, and their own
-// ports, so they never touch your data and can run while `npm run dev` is running.
+// ports, so they never touch your data and can run while `npm run dev` is running. The backend
+// runs in local mode, as under `npm run dev`: SQLite and the stand-in sign-in, never Supabase.
 // The runner sets the path once; the workers it starts inherit it.
 if (!process.env.ACCOUNTABLE_E2E_DB) {
   process.env.ACCOUNTABLE_E2E_DB = path.join(os.tmpdir(), `accountable-e2e-${process.pid}-${Date.now()}.db`);
@@ -34,7 +35,7 @@ export default defineConfig({
     {
       command: `uv run uvicorn accountable.app:app --host 127.0.0.1 --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
-      env: { ACCOUNTABLE_DB: db },
+      env: { ACCOUNTABLE_DB: db, ACCOUNTABLE_MODE: 'local' },
       reuseExistingServer: false,
       timeout: 120_000,
       stdout: 'ignore',

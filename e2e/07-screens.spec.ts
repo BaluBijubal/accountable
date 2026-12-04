@@ -1,7 +1,8 @@
 /**
- * Criterion 7: a screenshot of every screen at 1520px and 1280px, in light and dark mode, saved to
- * test-results/screens/ to compare by eye with mockup 4 and the spec's dark colors. The rail and its
- * toggle shrink below 1360px, and nothing overlaps at 1024px.
+ * Criterion 7: a screenshot of every screen at 1520px and 1280px, in light and dark mode, the sign-in
+ * screen, the top bar's search results and the open menu included, saved to test-results/screens/
+ * to compare by eye with mockup 4 and the spec's dark colors. The rail shrinks below 1360px, and
+ * nothing overlaps at 1024px.
  */
 import type { Page } from '@playwright/test';
 import type { DealPage } from '../frontend/src/api/types';
@@ -77,42 +78,90 @@ for (const mode of ['light', 'dark'] as const) {
           else await screen.ready(page);
           await expectMode(page, mode);
           await page.waitForTimeout(300);
-          // The page scrolls inside <main>; grow the window to the content for one picture of the whole screen.
-          const height = await page.evaluate(() =>
-            Math.max(1000, (document.querySelector('main') as HTMLElement).scrollHeight),
-          );
+          // The page scrolls inside <main>, under the top bar; grow the window to the content for one
+          // picture of the whole screen.
+          const height = await page.evaluate(() => {
+            const main = document.querySelector('main') as HTMLElement;
+            return Math.max(1000, Math.ceil(main.getBoundingClientRect().top + main.scrollHeight));
+          });
           await page.setViewportSize({ width, height: screen.name === 'pipeline' ? 1000 : height });
           await page.screenshot({ path: `test-results/screens/${width}-${screen.name}${suffix}.png` });
           await page.setViewportSize({ width, height: 1000 });
         }
       });
     }
+
+    test("the top bar's search results, at both widths", async ({ page }) => {
+      for (const width of [1520, 1280]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.goto('/');
+        await expect(page.getByRole('img', { name: /^Sales funnel/ })).toBeVisible();
+        await expectMode(page, mode);
+        await page.getByRole('combobox', { name: 'Search' }).fill('an');
+        await expect(page.getByRole('listbox', { name: 'Search results' })).toBeVisible();
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `test-results/screens/${width}-search${suffix}.png` });
+      }
+      await page.getByRole('combobox', { name: 'Search' }).fill('zzqx');
+      await expect(page.getByText('No matches for "zzqx"')).toBeVisible();
+      await page.screenshot({ path: `test-results/screens/1280-search-no-matches${suffix}.png` });
+    });
+
+    test('the open menu, at both widths', async ({ page }) => {
+      for (const width of [1520, 1280]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.goto('/');
+        await expect(page.getByRole('img', { name: /^Sales funnel/ })).toBeVisible();
+        await expectMode(page, mode);
+        await page.getByRole('banner').getByRole('button', { name: 'Robin Voss' }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        // The menu fades in.
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `test-results/screens/${width}-menu${suffix}.png` });
+      }
+    });
+
+    test.describe('signed out', () => {
+      test.use({ signedInAs: null });
+
+      test('the sign-in screen, at both widths and with its messages', async ({ page }) => {
+        for (const width of [1520, 1280]) {
+          await page.setViewportSize({ width, height: 1000 });
+          await page.goto('/');
+          await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+          await expectMode(page, mode);
+          await page.screenshot({ path: `test-results/screens/${width}-sign-in${suffix}.png` });
+        }
+        await page.getByLabel('Email').fill('');
+        await page.getByLabel('Password').fill('');
+        await page.getByRole('button', { name: 'Sign in' }).click();
+        await expect(page.getByText('Enter your password')).toBeVisible();
+        await page.screenshot({ path: `test-results/screens/1280-sign-in-missing${suffix}.png` });
+      });
+    });
   });
 }
 
-test('the rail shrinks to its icons below 1360px, with the names as tooltips, the toggle too', async ({ page }) => {
+test('the rail shrinks to its icons below 1360px, with the names as tooltips', async ({ page }) => {
   await page.setViewportSize({ width: 1520, height: 900 });
   await page.goto('/');
   const rail = page.locator('aside');
-  const toggle = rail.getByRole('button', { name: 'Dark mode' });
+  const sections = page.getByRole('navigation', { name: 'Sections' });
   expect((await rail.boundingBox())!.width).toBe(216);
   await expect(page.getByRole('link', { name: 'Organizations' }).getByText('Organizations')).toBeVisible();
-  await expect(toggle.getByText('Dark mode')).toBeVisible();
 
   await page.setViewportSize({ width: 1359, height: 900 });
   await expect.poll(async () => (await rail.boundingBox())!.width).toBe(72);
-  const link = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Organizations' });
-  await link.hover();
+  await sections.getByRole('link', { name: 'Organizations' }).hover();
   await expect(page.getByRole('tooltip', { name: 'Organizations' })).toBeVisible();
 
-  // The toggle shrinks to its icon, the same size as the sections', with its name as a tooltip (SH7).
-  expect((await toggle.boundingBox())!.width).toBe((await link.boundingBox())!.width);
-  // Off the section first: jumped to in one move, Radix takes the pointer as still heading for the
-  // open tooltip and opens no other.
-  await page.mouse.move(700, 450);
+  // Off the section first, in steps: jumped from in one move, Radix takes the pointer as still
+  // heading for the open tooltip and opens no other.
+  await page.mouse.move(700, 450, { steps: 10 });
   await expect(page.getByRole('tooltip')).toHaveCount(0);
-  await toggle.hover();
-  await expect(page.getByRole('tooltip', { name: 'Dark mode' })).toBeVisible();
+  await sections.getByRole('link', { name: 'Pipeline' }).hover();
+  await expect(page.getByRole('tooltip', { name: 'Pipeline' })).toBeVisible();
 });
 
 test('nothing overlaps at 1024px', async ({ page }) => {

@@ -3,7 +3,7 @@ import { api } from './client';
 import { keys } from './keys';
 import { temporaryId, useInstantMutation } from './mutations';
 import { prependToTimeline, updateTimelines } from './timeline';
-import type { Activity, ActivityCreate, ActivityUpdate, Dashboard, RecordRef } from './types';
+import type { Activity, ActivityCreate, ActivityUpdate, Dashboard, Me, RecordRef } from './types';
 
 export function useLogActivity() {
   return useInstantMutation<{ body: ActivityCreate; record: RecordRef }, Activity>({
@@ -23,6 +23,8 @@ export function useLogActivity() {
         contact_id: body.contact_id ?? null,
         deal_id: body.deal_id ?? null,
         record,
+        // The signed-in person adds it, so their name shows at once.
+        added_by: qc.getQueryData<Me>(keys.me)?.name ?? null,
         created_at: now,
         updated_at: now,
       };

@@ -91,7 +91,7 @@ Area files put their requirements, with their IDs (such as PL4), under Requireme
 
 | File | What it holds |
 |---|---|
-| [concerns.md](specs/concerns.md) | The concerns, numbered 1 to 28, which the other files cite by number (as in "concern 3"), and the smaller rules |
+| [concerns.md](specs/concerns.md) | The concerns, numbered 1 to 29, which the other files cite by number (as in "concern 3"), and the smaller rules |
 | [shell.md](specs/shell.md) | The app shell (SH1 to SH10): navigation, addresses, screen widths, errors, the theme, and the top bar with its search and menu. Also how the theme switches, the rail and messages. |
 | [people.md](specs/people.md) | Signing in (SI1 to SI6) and who added and changed each record (PE1 to PE3). Also the mode, the token check, the stand-in sign-in, the session in the frontend and the sign-in screen. |
 | [records.md](specs/records.md) | Organizations, contacts and deals: their tables (TB1 to TB8), adding and editing (FM1 to FM10), deleting (DE1 to DE4) and record pages (RP1 to RP5). Also the rules for a deal's organization and main contact, and for deleting, and the tables, forms and record pages in the frontend and on screen. |

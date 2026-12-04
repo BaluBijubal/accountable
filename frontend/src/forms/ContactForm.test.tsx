@@ -33,7 +33,7 @@ const saved = (requests: FakeRequest[], method: string) =>
 
 describe('the contact form (FM1, FM3)', () => {
   it('adds a contact, as a Lead to start with', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'POST /api/contacts': { ...maya, id: 12, name: 'Ade Okafor' } });
     const onOpenChange = vi.fn();
     renderWithApp(<ContactForm open onOpenChange={onOpenChange} />);
@@ -59,7 +59,7 @@ describe('the contact form (FM1, FM3)', () => {
   });
 
   it("starts with the organization whose page it's added on", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'POST /api/contacts': { ...maya, id: 12, name: 'Ade Okafor' } });
     renderWithApp(<ContactForm open onOpenChange={vi.fn()} organization={{ id: 2, name: 'Halden Freight' }} />);
     expect(screen.getByLabelText('Organization')).toHaveTextContent('Halden Freight');
@@ -72,7 +72,7 @@ describe('the contact form (FM1, FM3)', () => {
   });
 
   it('checks that an email looks like one', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({});
     renderWithApp(<ContactForm open onOpenChange={vi.fn()} />);
     await user.type(screen.getByLabelText(/^Name/), 'Ade Okafor');
@@ -85,7 +85,7 @@ describe('the contact form (FM1, FM3)', () => {
   });
 
   it('edits a contact, starting with what they have', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations/options': organizations,
       'PATCH /api/contacts/5': { ...maya, organization_id: 2, status: 'customer' },
@@ -116,7 +116,7 @@ describe('the contact form (FM1, FM3)', () => {
   });
 
   it('can take a contact out of their organization', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations/options': organizations,
       'PATCH /api/contacts/5': { ...maya, organization_id: null, organization: null },

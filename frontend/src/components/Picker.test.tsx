@@ -53,7 +53,7 @@ const search = (noun: string) => screen.getByPlaceholderText(`Search ${noun}s`);
 
 describe('the organization picker (FM7)', () => {
   it('puts focus in its search box as it opens', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/organizations/options': organizations });
     renderWithApp(<OrganizationField />);
     await user.click(field('Organization'));
@@ -61,7 +61,7 @@ describe('the organization picker (FM7)', () => {
   });
 
   it('searches as you type, and shows the one chosen', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations/options': organizations,
       'GET /api/organizations/options?q=hal': [organizations[1]],
@@ -81,7 +81,7 @@ describe('the organization picker (FM7)', () => {
   });
 
   it('can be used with the keyboard alone (QA2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/organizations/options': organizations });
     renderWithApp(<OrganizationField />);
     await user.tab();
@@ -93,7 +93,7 @@ describe('the organization picker (FM7)', () => {
   });
 
   it('starts afresh each time it opens', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/organizations/options': organizations });
     renderWithApp(<OrganizationField />);
     await user.click(field('Organization'));
@@ -106,7 +106,7 @@ describe('the organization picker (FM7)', () => {
   });
 
   it('says when there are none yet', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/organizations/options': [] });
     renderWithApp(<OrganizationField />);
     await user.click(field('Organization'));
@@ -114,7 +114,7 @@ describe('the organization picker (FM7)', () => {
   });
 
   it('offers to clear the choice', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/organizations/options': organizations });
     renderWithApp(<OrganizationField start={organizations[0]} />);
     expect(field('Organization')).toHaveTextContent('Brightwater Clinics');
@@ -124,7 +124,7 @@ describe('the organization picker (FM7)', () => {
   });
 
   it('adds an organization with just the name typed, and chooses it', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations/options': [],
       'POST /api/organizations': (req: { body: { name: string } }) => ({ id: 9, name: req.body.name }),
@@ -139,7 +139,7 @@ describe('the organization picker (FM7)', () => {
   });
 
   it("doesn't offer to add a name it already has, whatever its capitals", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({
       'GET /api/organizations/options': organizations,
       'GET /api/organizations/options?q=halden+freight': [organizations[1]],
@@ -159,7 +159,7 @@ describe('the main contact picker (FM4, FM7)', () => {
   });
 
   it("offers the organization's contacts", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/contacts/options': [{ id: 5, name: 'Maya Chen' }] });
     renderWithApp(<ContactField organizationId={1} />);
     await user.click(field('Main contact'));
@@ -169,7 +169,7 @@ describe('the main contact picker (FM4, FM7)', () => {
   });
 
   it('adds a contact at the organization', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/contacts/options': [],
       'POST /api/contacts': { id: 12, name: 'Ade Okafor', organization_id: 1 },
@@ -184,7 +184,7 @@ describe('the main contact picker (FM4, FM7)', () => {
   });
 
   it("says when it couldn't add the contact, and keeps the search", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({
       'GET /api/contacts/options': [],
       'POST /api/contacts': reply(500, { detail: 'Something broke' }),
@@ -225,7 +225,7 @@ describe('a picker that only chooses', () => {
   }
 
   it('says when nothing matches, and offers no Add', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<OnlyChooses options={[]} />);
     await user.click(field('Organization'));
     expect(screen.getByText('No organizations yet')).toBeInTheDocument();

@@ -10,11 +10,14 @@ function testDb(): string {
   return db;
 }
 
+/** The test backend's settings: local mode, on the test database. */
+const localMode = () => ({ ...process.env, ACCOUNTABLE_DB: testDb(), ACCOUNTABLE_MODE: 'local' });
+
 /** Reset the test database to the sample data with the seed command, as a person would (RN4). */
 export function reseed({ large = false }: { large?: boolean } = {}): string {
   const args = ['run', 'python', '-m', 'accountable.seed', '--yes', ...(large ? ['--large'] : [])];
   const result = spawnSync(IS_WINDOWS ? ['uv', ...args].join(' ') : 'uv', IS_WINDOWS ? [] : args, {
-    env: { ...process.env, ACCOUNTABLE_DB: testDb() },
+    env: localMode(),
     shell: IS_WINDOWS,
     encoding: 'utf8',
     timeout: 120_000,
@@ -30,9 +33,14 @@ export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now().toString(36).slice(-5)}${counter}`;
 }
 
-/** Calls to the test backend, for setting things up and checking them. */
-export async function apiClient(base = API) {
-  const ctx: APIRequestContext = await playwrightRequest.newContext();
+/**
+ * Calls to the test backend, for setting things up and checking them, signed in as the stand-in
+ * `as`: Robin Voss unless told otherwise.
+ */
+export async function apiClient(base = API, as = 'robin@example.com') {
+  const ctx: APIRequestContext = await playwrightRequest.newContext({
+    extraHTTPHeaders: { Authorization: `Bearer local:${as}` },
+  });
   const call = async <T>(method: string, path: string, data?: unknown): Promise<T> => {
     const reply = await ctx.fetch(`${base}${path}`, { method, data });
     if (!reply.ok()) throw new Error(`${method} ${path}: ${reply.status()} ${await reply.text()}`);
@@ -66,7 +74,7 @@ export async function delayApi(page: Page, ms: number, methods = ['POST', 'PATCH
 export async function secondBackend(): Promise<{ url: string; stop: () => void }> {
   const args = ['run', 'uvicorn', 'accountable.app:app', '--host', '127.0.0.1', '--port', '8002'];
   const child: ChildProcess = spawn(IS_WINDOWS ? ['uv', ...args].join(' ') : 'uv', IS_WINDOWS ? [] : args, {
-    env: { ...process.env, ACCOUNTABLE_DB: testDb() },
+    env: localMode(),
     shell: IS_WINDOWS,
     stdio: 'ignore',
     detached: !IS_WINDOWS,

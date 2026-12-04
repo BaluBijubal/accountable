@@ -137,7 +137,7 @@ function serve(board: Board, id = 1, changes?: StageChanges | ReturnType<typeof 
 }
 
 async function showBoard() {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const app = renderWithApp(
     <>
       <Pipeline />

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reportBackendUp, useBackendStatus } from '../lib/useBackendStatus';
 import { fakeApi, reply, type FakeRequest } from '../test/fakeApi';
-import { api, ApiError, BackendDownError, backendAnswers, query } from './client';
+import { api, ApiError, BackendDownError, backendAnswers, connectSession, query, SignedOutError } from './client';
 
 const HEALTHY = { status: 'ok', app: 'accountable' };
 const GENERAL = 'Something went wrong in Accountable.';
@@ -58,6 +58,71 @@ describe('requests', () => {
   it('returns nothing for a reply with no content', async () => {
     fakeApi({ 'DELETE /api/deals/3': undefined });
     await expect(api.delete('/deals/3')).resolves.toBeUndefined();
+  });
+});
+
+describe('the session (SI5)', () => {
+  /** The headers each request was sent with. */
+  function headersSent() {
+    fakeApi({ 'GET /api/deals/3': { id: 3 }, 'POST /api/deals': { id: 4 }, 'DELETE /api/deals/3': undefined });
+    return () => vi.mocked(fetch).mock.calls.map(([, init]) => (init?.headers ?? {}) as Record<string, string>);
+  }
+
+  it('sends every request with the token', async () => {
+    const sent = headersSent();
+    const disconnect = connectSession({ token: async () => 'local:robin@example.com', onSignedOut: () => {} });
+    await api.get('/deals/3');
+    await api.post('/deals', { name: 'Harbor renewal' });
+    await api.delete('/deals/3');
+    disconnect();
+    expect(sent().map((h) => h.Authorization)).toEqual(Array(3).fill('Bearer local:robin@example.com'));
+    expect(sent()[1]['Content-Type']).toBe('application/json');
+  });
+
+  it('sends no token when signed out, or once the session is disconnected', async () => {
+    const sent = headersSent();
+    await api.get('/deals/3');
+    connectSession({ token: async () => 'old', onSignedOut: () => {} })();
+    await api.get('/deals/3');
+    expect(sent()).toEqual([{}, {}]);
+  });
+
+  it('turns a 401 into SignedOutError and ends the session', async () => {
+    fakeApi({ 'GET /api/deals/3': reply(401, { detail: 'Sign in to continue' }) });
+    const onSignedOut = vi.fn();
+    const disconnect = connectSession({ token: async () => 'expired', onSignedOut });
+    const error = await failure(api.get('/deals/3'));
+    disconnect();
+    expect(error).toBeInstanceOf(SignedOutError);
+    expect(error.message).toBe('Your session has ended. Sign in again.');
+    expect(onSignedOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails a request with the session's own error when it can't give a token, sending nothing and staying signed in", async () => {
+    fakeApi({ 'GET /api/deals/3': { id: 3 } });
+    const onSignedOut = vi.fn();
+    const unreachable = new ApiError(503, "Accountable can't reach its sign-in service. Try again in a minute.");
+    const disconnect = connectSession({
+      token: async () => {
+        throw unreachable;
+      },
+      onSignedOut,
+    });
+    const error = await failure(api.get('/deals/3'));
+    disconnect();
+    expect(error).toBe(unreachable);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(onSignedOut).not.toHaveBeenCalled();
+  });
+
+  it('keeps a newer session connected when an older one disconnects', async () => {
+    const sent = headersSent();
+    const older = connectSession({ token: async () => 'older', onSignedOut: () => {} });
+    const newer = connectSession({ token: async () => 'newer', onSignedOut: () => {} });
+    older();
+    await api.get('/deals/3');
+    newer();
+    expect(sent()[0].Authorization).toBe('Bearer newer');
   });
 });
 

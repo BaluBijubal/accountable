@@ -2,7 +2,7 @@
   "name": "accountable",
   "version": "0.1.0",
   "private": true,
-  "description": "Accountable: a sales CRM that runs on your own computer",
+  "description": "Accountable: a sales CRM for a small team, on the web",
   "workspaces": [
     "frontend"
   ],
@@ -11,6 +11,8 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "start": "node scripts/start.mjs",
+    "build": "npm run build --workspace frontend",
     "prepare": "lefthook install",
     "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",

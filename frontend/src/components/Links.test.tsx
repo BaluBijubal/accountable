@@ -6,7 +6,7 @@ import { RecordLink, Website } from './Links';
 
 describe('RecordLink (TB5, TB7)', () => {
   it("links a record's name to its page", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { router } = renderWithApp(
       <RecordLink to="/organizations" record={{ id: 12, name: 'Brightwater Clinics' }} none="No organization" />,
     );

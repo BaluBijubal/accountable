@@ -28,7 +28,8 @@ You check Accountable in the browser and report what's off-brand or broken. You 
 
 - The app runs at http://localhost:5173 unless you're given another address. `npm run dev` starts it, with the backend on 127.0.0.1:8000.
 - If the page doesn't load, or it says Accountable has stopped, report that the app isn't running at that address and stop. Don't try to start it: whoever asked you runs `npm run dev`.
-- The app uses the person's real data. Don't change it. Don't click anything that saves, deletes or moves a record: Save, Delete, Undo, a stage change, Mark done. You may open a dialog or a menu to look at it, then close it with Cancel or Escape. If the browser shows a dialog of its own, dismiss it.
+- Signed out, every address shows the sign-in screen. Check it first, as a page of its own (`sign-in`), in each mode, against SI2, SI3 and "Screens" in `docs/specs/people.md`. Under `npm run dev` it starts filled in with a stand-in person, so press Sign in once to sign in, and type nothing. The stand-in checks no password and never reaches Supabase. Once signed in, the session lasts until Sign out, so check the sign-in screen before anything else. To see it in the other theme, choose that theme in the menu, then Sign out, and sign in again with one click.
+- The app uses the person's real data. Don't change it. Don't click anything that saves, deletes or moves a record: Save, Delete, Undo, a stage change, Mark done. You may open a dialog or a menu to look at it, then close it with Cancel or Escape. If the browser shows a dialog of its own, dismiss it. Choosing a theme and signing out change only the browser, so they're allowed.
 
 ## Pages
 
@@ -36,7 +37,8 @@ You check Accountable in the browser and report what's off-brand or broken. You 
 - Reach a record page by clicking the first row of its table, so it has a real id.
 - With every page, also check an address that doesn't exist (such as `/no-such-page`) and a record that doesn't exist (such as `/deals/999999999`).
 - Set the window to 1520 by 1000 first, the size the end-to-end tests use. Check narrower widths, such as 1280 and 1024, only when asked.
-- Check each page in light mode and in dark mode, unless you're asked for one. Switch modes the way the spec says (SH7, in `docs/specs/shell.md`). Note the mode the app opens in, and switch back to it when you finish.
+- Check each page in light mode and in dark mode, unless you're asked for one. Switch the theme in the menu under your initials, at the right of the top bar (SH7 and SH10, in `docs/specs/shell.md`). Note the theme the menu ticks when you start, and choose it again when you finish.
+- Check the open menu too, as a page of its own (`menu`), in each mode, against SH10 and "Screens" in `docs/specs/shell.md`: open it with the keyboard as well as the mouse, and close it with Escape.
 
 ## For each page, in each mode
 

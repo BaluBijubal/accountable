@@ -1,4 +1,8 @@
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router';
+import { useMe } from './api/me';
+import { useSession } from './auth/SessionProvider';
+import { SignIn } from './auth/SignIn';
+import { BackendDown } from './components/BackendDown';
 import { Shell } from './components/Shell';
 import { Dashboard } from './screens/Dashboard/Dashboard';
 import { Organizations } from './screens/Organizations';
@@ -30,6 +34,23 @@ export const routes: RouteObject[] = [
 
 const router = createBrowserRouter(routes);
 
-export function App() {
+/** Signed in: the person, for the menu, and the shell at the address asked for. */
+function SignedIn() {
+  useMe();
   return <RouterProvider router={router} />;
+}
+
+/**
+ * The sign-in screen until there's a session (SI1). The address stays as it was, so signing in
+ * shows the page asked for. The shell has its own backend notice; before it, this one.
+ */
+export function App() {
+  const { status } = useSession();
+  if (status === 'signed-in') return <SignedIn />;
+  return (
+    <>
+      {status === 'signed-out' && <SignIn />}
+      <BackendDown />
+    </>
+  );
 }

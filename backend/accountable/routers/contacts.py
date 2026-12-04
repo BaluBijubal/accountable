@@ -4,6 +4,7 @@ from fastapi import APIRouter, Query, Response
 from sqlalchemy import delete, func, insert, select, update
 
 from .. import clock
+from ..auth import who
 from ..db import activities, contacts, deals, organizations
 from ..listing import contact_page, contact_select, deal_summary, in_order, options, to_contact
 from ..rules import NotFound, RuleError
@@ -19,7 +20,7 @@ from ..schemas import (
 )
 from ..stages import STAGES
 from ..timeline import on_contact, timeline
-from . import Conn, exists, must_exist
+from . import By, Conn, exists, must_exist
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 
@@ -50,18 +51,20 @@ def contact_options(conn: Conn, q: str = "", organization_id: int | None = None)
 
 
 @router.post("", response_model=Contact, status_code=201)
-def create_contact(body: ContactCreate, conn: Conn) -> dict[str, Any]:
+def create_contact(body: ContactCreate, conn: Conn, by: By) -> dict[str, Any]:
     check_organization(conn, body.organization_id)
     now = clock.now()
     new_id = conn.execute(
-        insert(contacts).values(**body.model_dump(), created_at=now, updated_at=now).returning(contacts.c.id)
+        insert(contacts)
+        .values(**body.model_dump(), created_at=now, updated_at=now, created_by=by, updated_by=by)
+        .returning(contacts.c.id)
     ).scalar_one()
     return read_contact(conn, new_id)
 
 
 @router.get("/{contact_id}", response_model=ContactDetail)
 def get_contact(contact_id: int, conn: Conn) -> dict[str, Any]:
-    contact = read_contact(conn, contact_id)
+    contact = read_contact(conn, contact_id) | who(conn, contacts, contact_id)
     today = clock.today()
     contact["deals"] = [
         deal_summary(r, today)
@@ -75,13 +78,15 @@ def get_contact(contact_id: int, conn: Conn) -> dict[str, Any]:
 
 
 @router.patch("/{contact_id}", response_model=Contact)
-def update_contact(contact_id: int, body: ContactUpdate, conn: Conn) -> dict[str, Any]:
+def update_contact(contact_id: int, body: ContactUpdate, conn: Conn, by: By) -> dict[str, Any]:
     read_contact(conn, contact_id)
     values = body.model_dump(exclude_unset=True)
     if "organization_id" in values:
         check_organization(conn, values["organization_id"])
     if values:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values, updated_at=clock.now()))
+        conn.execute(
+            update(contacts).where(contacts.c.id == contact_id).values(**values, updated_at=clock.now(), updated_by=by)
+        )
     return read_contact(conn, contact_id)
 
 

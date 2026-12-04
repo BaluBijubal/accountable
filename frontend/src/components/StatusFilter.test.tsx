@@ -20,7 +20,7 @@ describe('StatusFilter (TB6)', () => {
   });
 
   it('chooses a status, or All, when pressed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onChange = vi.fn();
     render(<StatusFilter value="lead" counts={counts} onChange={onChange} />);
     await user.click(screen.getByRole('radio', { name: /Customer/ }));

@@ -74,7 +74,7 @@ describe('the status filter (TB6)', () => {
   });
 
   it('asks for the chosen status with the search, from the first page', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/contacts': contactPage([maya], 1, counts) });
     const { router } = renderWithApp(<Contacts />, '/contacts?q=chen&page=2');
     await rowOf('Maya Chen');
@@ -96,7 +96,7 @@ describe('the status filter (TB6)', () => {
 
 describe('searching and sorting (TB2, TB3, TB8)', () => {
   it('sorts by organization when its heading is clicked', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/contacts': contactPage([maya, tom], 2, counts) });
     renderWithApp(<Contacts />, '/contacts');
     await rowOf('Maya Chen');
@@ -115,7 +115,7 @@ describe('searching and sorting (TB2, TB3, TB8)', () => {
   });
 
   it('says there are no contacts yet, and offers Add contact', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/contacts': contactPage([], 0, none) });
     renderWithApp(<Contacts />, '/contacts');
 
@@ -127,7 +127,7 @@ describe('searching and sorting (TB2, TB3, TB8)', () => {
 
 describe('adding, editing and deleting a contact (TB5, DE1, FM8)', () => {
   it("Edit opens the contact's form with their details filled in", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/contacts': contactPage([maya, tom], 2, counts) });
     renderWithApp(<Contacts />, '/contacts');
 
@@ -139,7 +139,7 @@ describe('adding, editing and deleting a contact (TB5, DE1, FM8)', () => {
   });
 
   it('Delete asks first, says what happens to their deals and activities, then takes them off the table', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let rows: Contact[] = [maya, tom];
     const requests = fakeApi({
       'GET /api/contacts': () => contactPage(rows, rows.length, counts),
@@ -163,7 +163,7 @@ describe('adding, editing and deleting a contact (TB5, DE1, FM8)', () => {
   });
 
   it('shows a new contact at the top of the table at once, and links to them once saved', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let rows: Contact[] = [maya];
     fakeApi({
       'GET /api/contacts': () => contactPage(rows, rows.length, counts),

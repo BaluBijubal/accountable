@@ -6,17 +6,17 @@ import pytest
 from accountable import rules
 from accountable.db import transaction
 from accountable.stages import PROBABILITY
-from conftest import NOW, TODAY
+from conftest import NOW, TODAY, as_robin
 
 
 def move(engine, deal_id, stage, after_id=None):
     with transaction(engine) as c:
-        return rules.move_deal(c, deal_id, stage, after_id)
+        return rules.move_deal(c, deal_id, stage, after_id, by=as_robin(c))
 
 
 def edit(engine, deal_id, **values):
     with transaction(engine) as c:
-        return rules.update_deal(c, deal_id, values)
+        return rules.update_deal(c, deal_id, values, by=as_robin(c))
 
 
 # ------------------------------------------------------------------ probability (ST1)

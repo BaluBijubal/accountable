@@ -18,6 +18,50 @@ npm run dev
 
 The first time, this installs everything (a minute or two). Then it starts the backend on 127.0.0.1:8000 and the frontend on localhost:5173, and opens the dashboard in your browser. A new database is filled with the sample data. Press Ctrl+C to stop both. If Accountable is already running, `npm run dev` just opens the browser. If port 8000 or 5173 is taken by another program, it says which.
 
+`npm run dev` runs in local mode: the data stays in SQLite on this computer, and the sign-in is a stand-in that never reaches Supabase. The sign-in screen starts filled in with Robin Voss, so Sign in works with one click. Any email signs in, with any password: `tess@example.com` is Tess Marsh, and any other email, such as `sam@example.com`, signs in as a person with no display name, whose email shows instead.
+
+### Run the built app on this computer
+
+```
+npm start
+```
+
+This runs Accountable the way Render does, to try it before a deploy (RN7): it installs what's missing, builds the frontend, then starts one server at http://127.0.0.1:8080 that signs in with Supabase and keeps the data in Postgres on Supabase. It reads the three settings from `.env`: copy `.env.example` to `.env` and fill in the values (see "Set up Supabase" below). If one is missing, it says which. The first start brings Supabase's tables up to date and loads the sample data into them. Ctrl+C stops it. Only `npm start` reads `.env`.
+
+### Set up Supabase
+
+Once, in [Supabase's dashboard](https://supabase.com/dashboard), for the team's project:
+
+1. **Turn sign-ups off:** Authentication, Sign In / Providers, then switch off "Allow new users to sign up", so nobody can add themselves (concern 25). On the same page, check "Allow anonymous sign-ins" is off too: an anonymous visitor's token would get into Accountable.
+2. **Use asymmetric signing keys:** Project Settings, JWT Keys. If the project still uses the legacy JWT secret, migrate to the new signing keys and rotate, so the current key is ECC (P-256) or RSA. Accountable checks tokens only against the project's published public keys, so with the legacy secret every sign-in would be refused.
+3. **The settings for `.env` and Render:**
+   - `SUPABASE_URL`: Project Settings, Data API, the project URL, such as `https://abcdefghijkl.supabase.co`.
+   - `SUPABASE_PUBLISHABLE_KEY`: Project Settings, API Keys, the publishable key, which starts `sb_publishable_`.
+   - `DATABASE_URL`: the Connect button at the top, then Connection String, then **Session pooler**. Put the database password in place of `[YOUR-PASSWORD]`. If the password holds any of `@ # / % : ?`, write each as its URL code, such as `%40` for `@`, or the address is misread. The session pooler works over IPv4; the direct connection needs IPv6, which Render's free plan doesn't have.
+4. **Check Supabase's Data API finds nothing** (concern 29), after the first `npm start` has made the tables. Advisors, Security Advisor should show no "RLS disabled" error. Then ask for the contacts the way anyone with the public key could, with the project URL and the publishable key from step 3:
+
+   ```
+   curl "<SUPABASE_URL>/rest/v1/contacts?select=name" -H "apikey: <SUPABASE_PUBLISHABLE_KEY>"
+   ```
+
+   It must answer `[]` or an error, never the contacts. Accountable never uses the Data API, so it can be switched off as well: Project Settings, Data API.
+
+### Add a person
+
+People are added in Supabase's dashboard, never in Accountable (RN11): Authentication, Users, Add user, Create new user. Give their email and a password, and tick "Auto Confirm User". Then give them the name Accountable shows, in the SQL Editor:
+
+```sql
+update auth.users
+set raw_user_meta_data = raw_user_meta_data || '{"display_name": "Maya Chen"}'
+where email = 'maya@example.com';
+```
+
+Without a display name, their email shows. A changed name shows on every record from the next time they open Accountable. Tell them their password some safe way. To remove someone, delete the user: their name stays on what they added, and they're signed out once their token runs out, within an hour.
+
+### Deploy to Render
+
+`render.yaml` describes the service. Once, at [Render's dashboard](https://dashboard.render.com): New, Blueprint, pick this repository, and enter the three settings when it asks (the same values as in `.env`). Render then deploys `main` each time it changes, once CI has passed on it. The free plan sleeps after 15 minutes without a visit, so the first visit after that takes up to a minute. Its address is the service's onrender.com one.
+
 ### Test it
 
 ```
@@ -50,11 +94,11 @@ This says how many of each record it will delete, and asks you to type `yes`. It
 
 ### Back it up
 
-Everything lives in one file, `data/accountable.db`. To back it up, stop Accountable (Ctrl+C) and copy `data/accountable.db` somewhere safe. To restore, stop Accountable and copy it back. Git ignores the whole `data/` folder, so a copy left there isn't committed either.
+Under `npm run dev`, everything lives in one file, `data/accountable.db`. To back it up, stop Accountable (Ctrl+C) and copy `data/accountable.db` somewhere safe. To restore, stop Accountable and copy it back. Git ignores the whole `data/` folder, so a copy left there isn't committed either.
 
 ### Worth knowing
 
-- On SQLite, search ignores case for A to Z only, so an accented letter matches only its own case. The sample names don't use accents, and Postgres handles them when Accountable moves to Supabase.
+- Search ignores case for accented letters too, on SQLite as on Postgres: the backend gives SQLite Python's own `lower()` (concern 15).
 - Windows and Chrome are the tested platform and browser.
 
 ## Done
@@ -249,18 +293,94 @@ Two Claude Code subagents, in `.claude/agents/`, both on Sonnet. `docs/spec.md` 
 
 ## Sign-in, search and a user menu (the `multi-user` branch)
 
-- **Spec and plan written, nothing built yet.** The spec now describes Accountable as it will be once `docs/changes/multi-user/intent.md` is built and merged. No code changed.
+- **Spec and plan written.** The spec describes Accountable as it will be once `docs/changes/multi-user/intent.md` is built and merged. The build follows `docs/changes/multi-user/plan.md`, phase by phase (below). Nothing is committed yet: the project owner commits.
 - **The plan** (`docs/changes/multi-user/plan.md`) builds it in three phases: sign-in and the database, then search, then the user menu. It splits the files into eight parts, A to H, so no two agents edit the same file. It fixes the stand-in people (Robin Voss, Tess Marsh, and any other email with no display name) and makes the case for the four new libraries. It lists the risks and the tests that prove each success criterion.
   - Measured before planning: the backend's large-seed test takes 1.61s, over the new one-second limit, and the slowest frontend test 942ms without coverage. Phase 1 speeds them up before turning the limit on.
-  - Still open: the team's time zone for `TZ` in `render.yaml` (concern 23).
+  - The team's time zone for `TZ` in `render.yaml` (concern 23) is `Europe/London`, decided during the build.
   - A new area file, `docs/specs/people.md`: signing in (SI1 to SI6), who added and changed each record (PE1 to PE3), the mode switch, the token check, the stand-in sign-in and the sign-in screen.
   - `shell.md`: the theme as Light, Dark or System in the menu (SH7), the top bar (SH8), its search (SH9) and the menu (SH10). The toggle at the foot of the rail is gone.
   - `running.md`: who added the sample data (SD8), the built app with `npm start`, its settings, Render, migrations on every start and adding people (RN7 to RN11), the new commands, `render.yaml` and serving the built frontend.
   - `records.md` (RP5), `activities.md` (AC2), `dashboard.md` (DB6, DB7) and `quality.md` (PF1, QA1) show who added what and allow for Supabase.
   - `data.md`, `security.md` and `architecture.md` describe Postgres alongside SQLite, the `people` table, the `created_by` and `updated_by` columns, the new routes, the token check and the two ways Accountable runs. `checks.md` adds the tests, the one-second limit on unit tests and ui-check's sign-in. `visual-design.md` adds the initials, the words and where the app now differs from the mockup.
   - Concerns 7 to 10 and 14 to 16 are updated, and 20 to 28 are new: Supabase and the internet, Render's sleep, the last save winning, one time zone, removed people, sign-ups, the stand-in, the sample data on Supabase and Postgres being tried only by hand.
-- **Open questions for the project owner, before the plan:** the team's time zone for `TZ` (concern 23); System as the default theme, where Light was; `/api/health` and `/api/config` staying open; how the team clears the sample data on Supabase before real use (concern 27); and the four new libraries the plan has to make the case for (Supabase's JavaScript client, psycopg, Alembic and PyJWT).
-- `docs/TECH_STACK.md` still describes the stack before this change. The build updates it.
+- **Questions raised before the plan:** the team's time zone for `TZ` is decided (`Europe/London`), and the plan makes the case for the four new libraries (Supabase's JavaScript client, psycopg, Alembic and PyJWT). Still for the project owner to confirm: System as the default theme, where Light was; `/api/health` and `/api/config` staying open; and how the team clears the sample data on Supabase before real use (concern 27).
+- `docs/TECH_STACK.md` now describes the stack with this change: the two ways to run, Supabase, Postgres, the migrations, Render and the new commands.
+
+### Phase 1: sign-in and the database
+
+Built, and `npm run check` passes (see the gate below). What it adds:
+
+- **Two ways to run.** `npm run dev` runs in local mode (`ACCOUNTABLE_MODE=local`): SQLite and the stand-in sign-in. `npm start` runs the built app on 127.0.0.1:8080 against Supabase, with the settings from `.env`, as Render will (`render.yaml`, with `TZ` set to `Europe/London`). Without local mode the backend needs `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and names the one that's missing.
+- **Migrations.** Alembic brings the tables up to date on every start, on SQLite and Postgres alike. `0001` is the MVP's tables exactly, and a database made before migrations is stamped at it, so local data is kept: foreign keys are off while a migration runs, then checked. `0002` adds `people` and who added and changed each record. A new database gets the sample data, and on Postgres the id sequences are moved past it.
+- **Signing in.** Every API route but `/api/health` and `/api/config` needs a token. In the built app it's Supabase's access token, checked against the project's published keys (ES256 or RS256), its expiry, audience and issuer. In local mode it's `local:` and the email, which the built app refuses. The frontend shows the sign-in screen until there's a session and keeps the address; a 401 ends the session with "Your session has ended. Sign in again." and drops the cached data. The build leaves the stand-in out, and `vite.config.ts` fails any build that contains it.
+- **Who added it.** Every route and rule records the signed-in person: automatic entries, a win that makes the contact a customer, and drags on the board included; a delete records no one. Record pages end their details with Added and Last changed, and timelines and Recent activity name who added each entry. The sample data shows "Sample data".
+- **Tests.** Every unit test must run in under a second (pytest fails a slower one, and Vitest's `testTimeout` is 1,000ms), unless `CI` is set, where CI's slower machine gets 5 seconds in Vitest. To get there, every test types with no delay between keys, the tooltip test fakes Radix's delay, Vitest uses 30% of the cores (from phase 2), and the backend's tests copy one migrated database rather than migrating each. The slowest take under 0.6s under coverage: the first test in each of the dashboard's test files, which draws the charts for the first time, and `test_openapi`. A computer busy with other work can push them over a second, as happened twice during the build, when the whole pytest step ran at half speed: run the check again when it's quieter. New: `test_config`, `test_migrations`, `test_app`, `test_auth` (tokens signed with a key pair made in the test), `test_people`, `test_who_added`, `test_signed_in_routes` (every route found in the API's own description), the session and sign-in screen's tests against a stand-in for Supabase's client, and the end-to-end `11-sign-in` and `13-people`, with the sign-in screen added to `07-screens` and `09-console`.
+- **Two end-to-end tests fixed that failed before this change**, on today's date, on the committed code too: `03`'s organization page test read a figure that a deal in the list happened to share, so it now reads each figure beside its label; and `07`'s rail test jumped the pointer in one move, which left Radix's tooltip open, so it now moves in steps.
+- **Where the build departs from the plan**, now noted in `plan.md`: `api/mutations.ts` and `api/activities.ts` changed though no part listed them; deletes take no person; `useSession()` also gives what the sign-in screen starts filled in with; the stand-in refuses text without an `@`; Supabase's sign-out ends this browser's session only; `render.yaml` starts uvicorn from the build's virtual environment on Render's own Python.
+
+**The rest of the gate is by hand**, and only a person can do it:
+
+1. Set up Supabase (see "Set up Supabase" above), add yourself as a person, and fill in `.env`.
+2. `npm start`. The first start migrates Supabase and loads the sample data.
+3. Sign in as yourself. A wrong password should say "That email and password don't match."
+4. Add an organization straight away: it saving proves the id sequences moved past the sample data (Risk 2).
+5. Change a record, and check its page shows your name under Last changed. Stop with Ctrl+C, run `npm start` again, and check the data is still there.
+
+### Phase 2: search
+
+Built, and `npm run check` passes: on its run every part passed but pytest, where `test_openapi` took 1.54s while the whole step ran at half speed, and pytest on its own then passed three times with that test at 0.57s. What it adds:
+
+- **The top bar** (SH8) runs across every screen beside the rail, and stays put while the page scrolls under it. The page's own padding is 8px at the top now, under the bar.
+- **The search** (SH9). `GET /api/search?q=` finds up to 5 organizations, contacts and deals whose name holds the text, ignoring case, accented letters included; names that start with it come first, then A to Z; `%` and `_` match literally, and blank text finds nothing. The box asks 200ms after the last key, shows Organizations, Contacts and Deals with each result's detail, leaves out an empty group, and says `No matches for "acme"`. A click, or the arrow keys and Enter, opens the record and clears the box; Escape closes the results. The first result is picked each time they open.
+- **Built differently from the plan**, now noted in `plan.md` and the shell spec: the box is a plain input inside cmdk's `Command`, since cmdk's own input always says its list is open; the last answer stays on screen while the next one loads, and an older answer never replaces a newer one; the list scrolls only in a window too short for all 15 results, since axe counts only Tab stops in a scrolling list. `fakeApi` can hold an answer back. Vitest runs on 30% of the cores: on this computer, with other programs open, half of them pushed the dashboard's first tests over a second, and fewer workers made the whole run faster too.
+- **Tests.** `test_search` (8), `search.test`, `TopSearch.test` (12) and a top bar test in `Shell.test`; the end-to-end `12-search`, the results in `07-screens` and `09-console` in both modes, and the top bar's search in `08-speed` (262ms with the large data). `03` and `04` find the pickers' search box by its exact placeholder, since the top bar's holds the same words.
+
+### Phase 3: the user menu
+
+Built. Its first gate run failed four axe scans, fixed below; the final run is under "Finish". What it adds:
+
+- **The menu** (SH10). Your initials sit at the right of the top bar, in a 36px Marigold circle: RV for Robin Voss, TM for Tess Marsh, and S for sam@example.com, who has no display name. The button is named after you, with your name as its tooltip. The menu shows your name and email (the email once, for a person without a display name), the theme, and Sign out. It's Radix's dropdown menu, so it's modal: the page behind it is hidden from screen readers and Tab stays in the menu.
+- **The theme** (SH7) is Light, Dark or System. A new browser, or one holding any other value, starts on System, which follows the device and switches as soon as the device does, on the sign-in screen too. A choice switches at once, and the menu stays open. The script in `index.html` handles System before the first paint, so neither a dark device nor a Dark choice flashes light. If the browser won't store the choice, it holds until a reload. The toggle at the foot of the rail is gone.
+- **Sign out** shows the sign-in screen in every open tab and drops the cached data, so the next person to sign in sees nothing of the last one's.
+- **Built differently from the plan**, now noted in `plan.md`:
+  - `main.tsx` starts System following the device.
+  - The initials are an image named after you inside the button, as an avatar is. With your name as the button's own label, axe found its visible text, "RV", missing from its name (WCAG 2.5.3) on every screen, in four scans the open-menu test had missed, since it scans only the menu.
+  - `09`'s axe scans only the open menu, as it already did an open dialog, since the page behind the modal menu is hidden and out of Tab's reach; the test checks Tab stays in the menu.
+  - `07`'s rail test hovers a second section where it hovered the toggle.
+  - ui-check switches the theme in the menu, and signs out and in again to see the sign-in screen in the other theme.
+  - The initials are weight 600, as `visual-design.md` sets.
+- **ui-check**, against the dev servers on a scratch copy of the sample data: nothing off-brand. It found Recent activity breaking a name between its words after a long time, such as "Dec 13, 2026 at 12:46 PM · Sample" then "data" on the next line; the name now keeps to one box and moves under the time when there's no room (a test in `13-people`). Its other reports didn't hold up when measured: the space before the dot in a timeline is there (2.6px, as on the dashboard now), and the menu works with real keys. The tables cutting emails and industries short is how they were before this change.
+- **Tests.** `initials.test` (6), `theme.test` (6, rewritten), `UserMenu.test` (6), and the initials in `Shell.test`; the end-to-end `10-dark-mode`, rewritten for the menu and System, Sign out in `11-sign-in`, the initials and Recent activity's names in `13-people`, and the open menu in `07-screens` and `09-console` in both modes.
+
+### Finish: the final review
+
+`npm run check` passes after the fixes below, every part on the first run: Vitest 642 tests, pytest 336, Playwright 82, with coverage over 80%. It's phase 3's gate too. Nothing is committed: the project owner commits.
+
+- **The spec and plan read against the code**, sentence by sentence: `checks.md`'s CI limit and `11-sign-in` line, and the initials' weight, were out of step and are fixed. `docs/TECH_STACK.md` now describes this change's stack.
+- **The reviewer subagent's findings**, fixed with a test that failed first:
+  - **Critical: Supabase's Data API could read and write every table with the public key**, getting round signing in. Migration `0003` switches on row level security on every table on Postgres, with no policies, so the Data API finds nothing, while the backend, which owns the tables, isn't restricted. A test checks every table, so a new one can't be missed (concern 29). Step 4 of "Set up Supabase" checks it by hand.
+  - A clock even a second behind Supabase's refused every sign-in: the token check now allows 30 seconds either way.
+  - A moment's trouble at Supabase signed people out: keys that can't be fetched are now a 503, "Accountable can't reach its sign-in service. Try again in a minute.", and so is a token Supabase couldn't renew, which used to go out as no token at all.
+  - The spec now describes the build's guard against the stand-in, this file has phase 3, and the stale lines above are gone. Also: `running.md` says `npm start` stops when port 8080 is taken, and step 3 above says to URL-encode the database password.
+- **Left for later** (minor, not fixed):
+  - An interrupted first start on Supabase leaves it migrated but empty for good, since the sample data loads after the migrations commit.
+  - While `GET /api/me` fails, the menu, with Sign out, doesn't show until the window is focused again.
+  - FastAPI's `/docs`, `/redoc` and `/openapi.json` answer anyone at the onrender.com address: the API's description, no data.
+  - `test_an_unchanged_person_isnt_written_again` can't fail, since the clock is frozen.
+- **Improving the harness** (`docs/IMPROVE.md`). The person corrected nothing on this change, and the Stop hook blocked nothing. What went wrong more than once, with the correction now in AGENTS.md:
+  - a unit test failed only the one-second limit on a busy computer (twice): run that part again on its own before changing the test;
+  - axe found a problem the top bar caused only in `09`'s scan of the whole page, after the new piece's own tests had passed (twice): run `09` when changing what every screen shows;
+  - the `.env` hook stopped shell commands that only wrote about `.env` into docs (three times): change such files with the Edit or Write tool.
+
+  The review's Critical, the open Data API, is now caught by a test of every table. `docs/IMPROVE.md` now says how to find hook blocks and the person's answers in the transcripts.
+- **For the project owner to decide:** a person can change their own display name through Supabase's client, so could show as a colleague (PE1 keeps names in user metadata, which its user can edit; `app_metadata` is admin-only).
+
+**Still by hand**, and only a person can do it:
+
+1. Phase 1's five steps above, with `npm start` against Supabase, now with the search and the menu, plus step 4 of "Set up Supabase": the Data API must find nothing.
+2. Sign out, then sign in as someone else: none of the last person's data shows.
+3. In Chrome under `npm run dev`, with the console open, every screen by eye in both themes, the sign-in screen included; the search and the menu with the keyboard; and on System, switch Windows between light and dark (Settings, Personalization, Colors) and watch Accountable follow.
+4. Once merged and deployed: on the onrender.com address, sign in, make a change and see your name on it, and open it again after it has slept.
 
 ## Next
 

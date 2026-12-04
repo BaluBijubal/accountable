@@ -1,8 +1,8 @@
 /**
- * Criterion 9's automated part: every screen, form and dialog opens with no console errors or
- * warnings (QA1); axe finds no serious or critical problems on any screen, contrast included
- * (QA3); and no request goes beyond the computer (RN6, checked by the fixture on every test).
- * Both tests run in light and dark mode (SH7).
+ * Criterion 9's automated part: every screen, form and dialog, the sign-in screen, the top bar's
+ * search results and the open menu open with no console errors or warnings (QA1); axe finds no serious or critical
+ * problems on any of them, contrast included (QA3); and no request goes beyond the computer (RN6,
+ * checked by the fixture on every test). Each test runs in light and dark mode (SH7).
  * The rest of criterion 9 is a person using Accountable end to end: see docs/STATUS.md.
  */
 import AxeBuilder from '@axe-core/playwright';
@@ -27,11 +27,15 @@ async function records() {
   return deal;
 }
 
-/** axe on the page, or only on the open dialog: the page behind a dialog is dimmed and inert. */
+/**
+ * axe on the page, or only on the open dialog or menu. The page behind a dialog is dimmed and inert,
+ * and the page behind the menu is hidden from screen readers with the keys kept in the menu, so
+ * axe would count its links as hidden but focusable. Each is checked on its own without them.
+ */
 async function axe(page: Page, where: string) {
   let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
-  const dialogs = await page.locator('[role=dialog], [role=alertdialog]').count();
-  if (dialogs) builder = builder.include('[role=dialog], [role=alertdialog]');
+  const over = '[role=dialog], [role=alertdialog], [role=menu]';
+  if (await page.locator(over).count()) builder = builder.include(over);
   const results = await builder.analyze();
   const serious = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -143,5 +147,48 @@ for (const mode of ['light', 'dark'] as const) {
     test.use({ mode });
     test('every screen opens cleanly and passes axe', ({ page }) => everyScreen(page, mode));
     test('every form and dialog opens cleanly and passes axe', ({ page }) => everyDialog(page, mode));
+
+    test("the top bar's search results open cleanly and pass axe, with no matches too", async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('img', { name: /^Sales funnel/ })).toBeVisible();
+      await expectMode(page, mode);
+      await page.getByRole('combobox', { name: 'Search' }).fill('an');
+      await expect(page.getByRole('listbox', { name: 'Search results' })).toBeVisible();
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(250);
+      await axe(page, 'the search results');
+      await page.getByRole('combobox', { name: 'Search' }).fill('zzqx');
+      await expect(page.getByText('No matches for "zzqx"')).toBeVisible();
+      await axe(page, 'the search with no matches');
+    });
+
+    test('the menu opens cleanly and passes axe', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('img', { name: /^Sales funnel/ })).toBeVisible();
+      await expectMode(page, mode);
+      await page.getByRole('banner').getByRole('button', { name: 'Robin Voss' }).click();
+      await expect(page.getByRole('menu')).toBeVisible();
+      await axe(page, 'the open menu');
+      // axe sees only the menu: the page behind it is out of reach, since Tab stays in the menu.
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('menu')).toBeVisible();
+      expect(await page.evaluate(() => document.activeElement?.closest('[role=menu]') !== null)).toBe(true);
+    });
+
+    test.describe('signed out', () => {
+      test.use({ signedInAs: null });
+
+      test('the sign-in screen opens cleanly and passes axe, with its messages too', async ({ page }) => {
+        await page.goto('/deals');
+        await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+        await expectMode(page, mode);
+        await axe(page, 'the sign-in screen');
+        await page.getByLabel('Email').fill('');
+        await page.getByLabel('Password').fill('');
+        await page.getByRole('button', { name: 'Sign in' }).click();
+        await expect(page.getByText('Enter your email')).toBeVisible();
+        await axe(page, 'the sign-in screen with its messages');
+      });
+    });
   });
 }

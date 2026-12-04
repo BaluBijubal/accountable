@@ -1,0 +1,121 @@
+/* 64px high, on the page background with no line under it, lined up with the page's padding (SH8). */
+.bar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 36px;
+}
+
+/* ------------------------------------------------------------------ the search (SH9) */
+
+.search {
+  width: 360px;
+  min-width: 0;
+}
+
+.box {
+  position: relative;
+}
+
+.icon {
+  position: absolute;
+  left: 13px;
+  top: 12px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0 14px 0 38px;
+  color: var(--ink);
+}
+
+.input:hover {
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+
+.input::placeholder {
+  color: var(--placeholder);
+}
+
+.results {
+  width: var(--radix-popover-trigger-width);
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  z-index: 50;
+  overflow: hidden;
+  animation: fade var(--move) var(--ease-out);
+}
+
+/* As tall as the 15 results need, so it scrolls only in a window too short for them. */
+.list {
+  max-height: calc(var(--radix-popover-content-available-height) - 12px);
+  overflow: auto;
+  padding: 6px;
+}
+
+.group [cmdk-group-heading] {
+  padding: 10px 10px 4px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hit {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.hit[data-selected='true'] {
+  background: var(--hover);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  color: var(--ink-muted);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+/* Narrower below 1200px, as the page's padding is. */
+@media (max-width: 1199px) {
+  .bar {
+    padding: 0 24px;
+  }
+  .search {
+    width: 280px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

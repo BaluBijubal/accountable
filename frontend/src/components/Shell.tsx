@@ -6,8 +6,8 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { BackendDown } from './BackendDown';
 import { Mark } from './Mark';
 import { Messages } from './Messages';
-import { ThemeToggle } from './ThemeToggle';
 import { Tooltip } from './Tooltip';
+import { TopBar } from './TopBar';
 import s from './Shell.module.css';
 
 export const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
@@ -18,7 +18,10 @@ export const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/pipeline', label: 'Pipeline', icon: SquareKanban },
 ];
 
-/** The Midnight rail, with the light and dark toggle at its foot, and the page beside it (SH1, SH3, SH7). */
+/**
+ * The Midnight rail, and beside it the top bar with the page under it (SH1, SH3, SH8). The page
+ * scrolls; the top bar stays.
+ */
 export function Shell() {
   // Below 1360px the rail shrinks to its icons, and the names become tooltips.
   const narrow = useMediaQuery('(max-width: 1359px)');
@@ -39,13 +42,13 @@ export function Shell() {
               ))}
             </ul>
           </nav>
-          <div className={s.foot}>
-            <ThemeToggle narrow={narrow} />
-          </div>
         </aside>
-        <main className={s.main} id="main">
-          <Outlet />
-        </main>
+        <div className={s.side}>
+          <TopBar />
+          <main className={s.main} id="main">
+            <Outlet />
+          </main>
+        </div>
       </div>
       {/* Outside the grid, so they never take a row of it. */}
       <Messages />

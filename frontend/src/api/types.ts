@@ -8,6 +8,13 @@ export type RecordRef = S['RecordRef'];
 export type Option = S['Option'];
 export type FieldError = S['FieldError'];
 
+export type AppConfig = S['AppConfig'];
+export type Me = S['Me'];
+export type SearchResults = S['SearchResults'];
+export type OrganizationHit = S['OrganizationHit'];
+export type ContactHit = S['ContactHit'];
+export type DealHit = S['DealHit'];
+
 export type Organization = S['Organization'];
 export type OrganizationRow = S['OrganizationRow'];
 export type OrganizationPage = S['OrganizationPage'];
@@ -26,6 +33,7 @@ export type ContactImpact = S['ContactImpact'];
 export type StatusCounts = S['StatusCounts'];
 
 export type Deal = S['Deal'];
+export type DealDetail = S['DealDetail'];
 export type DealPage = S['DealPage'];
 export type DealSummary = S['DealSummary'];
 export type DealCreate = S['DealCreate'];

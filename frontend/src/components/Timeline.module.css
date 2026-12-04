@@ -82,6 +82,11 @@
   color: var(--ink-muted);
 }
 
+/* Who added the entry, after the time, in the same muted ink (PE3). */
+.by {
+  color: var(--ink-muted);
+}
+
 .where {
   color: var(--info-text);
   text-decoration: none;

@@ -110,7 +110,7 @@ def test_recent_activity_is_the_10_latest_up_to_now(client, make_contact, log_ac
     recent = dashboard(client)["recent"]
     assert [r["id"] for r in recent] == entries[:10]
     assert recent[0]["record"] == {"kind": "contact", "id": maya, "name": "Maya Chen"}
-    assert set(recent[0]) == {"id", "type", "kind", "description", "occurred_at", "record"}
+    assert set(recent[0]) == {"id", "type", "kind", "description", "occurred_at", "record", "added_by"}
 
 
 def test_a_win_shows_this_month(client, data):

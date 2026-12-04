@@ -6,7 +6,7 @@ import { PageNotFound } from './PageNotFound';
 
 describe('an unknown address (SH4)', () => {
   it('says the page was not found, with a link to the Dashboard', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { router } = renderWithApp(<PageNotFound />, '/nowhere');
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();

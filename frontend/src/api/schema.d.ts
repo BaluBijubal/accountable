@@ -21,6 +21,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App Config
+         * @description Supabase's address and publishable key for the built app's sign-in. Null in local mode.
+         */
+        get: operations["app_config_api_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description The signed-in person, for the menu. It also brings their name and email in `people` up to date (PE1).
+         */
+        get: operations["me_api_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations": {
         parameters: {
             query?: never;
@@ -398,6 +438,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Search
+         * @description The top bar's search (SH9): up to 5 of each kind whose name holds `q`, ignoring case.
+         */
+        get: operations["get_search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -432,6 +492,11 @@ export interface components {
             /** Deal Id */
             deal_id: number | null;
             record: components["schemas"]["RecordRef"];
+            /**
+             * Added By
+             * @description Who added it, by name, or null for the sample data
+             */
+            added_by: string | null;
             /**
              * Created At
              * Format: date-time
@@ -485,6 +550,16 @@ export interface components {
             follow_up_date?: string | null;
             /** Done */
             done?: boolean;
+        };
+        /**
+         * AppConfig
+         * @description What the built app's sign-in needs. Both are null in local mode.
+         */
+        AppConfig: {
+            /** Supabase Url */
+            supabase_url: string | null;
+            /** Supabase Publishable Key */
+            supabase_publishable_key: string | null;
         };
         /** BoardFigures */
         BoardFigures: {
@@ -547,6 +622,10 @@ export interface components {
         };
         /** ContactDetail */
         ContactDetail: {
+            /** Added By */
+            added_by: string | null;
+            /** Changed By */
+            changed_by: string | null;
             /** Id */
             id: number;
             /** Name */
@@ -577,6 +656,15 @@ export interface components {
             updated_at: string;
             /** Deals */
             deals: components["schemas"]["DealSummary"][];
+        };
+        /** ContactHit */
+        ContactHit: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Organization Name */
+            organization_name: string | null;
         };
         /** ContactImpact */
         ContactImpact: {
@@ -704,6 +792,64 @@ export interface components {
             /** Close Date */
             close_date?: string | null;
         };
+        /** DealDetail */
+        DealDetail: {
+            /** Added By */
+            added_by: string | null;
+            /** Changed By */
+            changed_by: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Organization Id */
+            organization_id: number | null;
+            organization: components["schemas"]["Ref"] | null;
+            /** Contact Id */
+            contact_id: number | null;
+            contact: components["schemas"]["Ref"] | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
+            /** Value */
+            value: number;
+            /** Probability */
+            probability: number;
+            /** Close Date */
+            close_date: string | null;
+            /** Position */
+            position: number;
+            /** Expected */
+            expected: number;
+            /** Is Late */
+            is_late: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DealHit */
+        DealHit: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Organization Name */
+            organization_name: string | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
+        };
         /** DealImpact */
         DealImpact: {
             /** Activities */
@@ -811,6 +957,16 @@ export interface components {
             /** App */
             app: string;
         };
+        /**
+         * Me
+         * @description The signed-in person. `name` is the display name, or the email without one (PE1).
+         */
+        Me: {
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+        };
         /** Missing */
         Missing: {
             /** Detail */
@@ -897,6 +1053,10 @@ export interface components {
         };
         /** OrganizationDetail */
         OrganizationDetail: {
+            /** Added By */
+            added_by: string | null;
+            /** Changed By */
+            changed_by: string | null;
             /** Id */
             id: number;
             /** Name */
@@ -927,6 +1087,15 @@ export interface components {
             contacts: components["schemas"]["ContactSummary"][];
             /** Deals */
             deals: components["schemas"]["DealSummary"][];
+        };
+        /** OrganizationHit */
+        OrganizationHit: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Industry */
+            industry: string | null;
         };
         /** OrganizationImpact */
         OrganizationImpact: {
@@ -1034,6 +1203,11 @@ export interface components {
              */
             occurred_at: string;
             record: components["schemas"]["RecordRef"];
+            /**
+             * Added By
+             * @description Who added it, by name, or null for the sample data
+             */
+            added_by: string | null;
         };
         /**
          * RecordRef
@@ -1059,6 +1233,18 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /**
+         * SearchResults
+         * @description The top bar's search (SH9): up to 5 of each kind, names that start with the text first.
+         */
+        SearchResults: {
+            /** Organizations */
+            organizations: components["schemas"]["OrganizationHit"][];
+            /** Contacts */
+            contacts: components["schemas"]["ContactHit"][];
+            /** Deals */
+            deals: components["schemas"]["DealHit"][];
         };
         /**
          * StageChanges
@@ -1148,6 +1334,73 @@ export interface operations {
             };
         };
     };
+    app_config_api_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppConfig"];
+                };
+            };
+        };
+    };
+    me_api_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrors"];
+                };
+            };
+        };
+    };
     list_organizations_api_organizations_get: {
         parameters: {
             query?: {
@@ -1169,6 +1422,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1213,6 +1475,15 @@ export interface operations {
                     "application/json": components["schemas"]["Organization"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1253,6 +1524,15 @@ export interface operations {
                     "application/json": components["schemas"]["Option"][];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1289,6 +1569,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1331,6 +1620,15 @@ export interface operations {
                     "application/json": components["schemas"]["OrganizationDetail"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1368,6 +1666,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -1413,6 +1720,15 @@ export interface operations {
                     "application/json": components["schemas"]["Organization"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1451,6 +1767,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationImpact"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1493,6 +1818,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimelinePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1539,6 +1873,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContactPage"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1579,6 +1922,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Contact"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1622,6 +1974,15 @@ export interface operations {
                     "application/json": components["schemas"]["Option"][];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1662,6 +2023,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContactDetail"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1699,6 +2069,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -1744,6 +2123,15 @@ export interface operations {
                     "application/json": components["schemas"]["Contact"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1782,6 +2170,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactImpact"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1824,6 +2221,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimelinePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1869,6 +2275,15 @@ export interface operations {
                     "application/json": components["schemas"]["DealPage"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1911,6 +2326,15 @@ export interface operations {
                     "application/json": components["schemas"]["Deal"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1948,7 +2372,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Deal"];
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -1988,6 +2421,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -2031,6 +2473,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Deal"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -2077,6 +2528,15 @@ export interface operations {
                     "application/json": components["schemas"]["MoveResult"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2115,6 +2575,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DealImpact"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */
@@ -2159,6 +2628,15 @@ export interface operations {
                     "application/json": components["schemas"]["TimelinePage"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2201,6 +2679,15 @@ export interface operations {
                     "application/json": components["schemas"]["Activity"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2238,6 +2725,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -2283,6 +2779,15 @@ export interface operations {
                     "application/json": components["schemas"]["Activity"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2321,6 +2826,15 @@ export interface operations {
                     "application/json": components["schemas"]["Pipeline"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2357,6 +2871,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrors"];
+                };
+            };
+        };
+    };
+    get_search_api_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Missing"];
                 };
             };
             /** @description Not Found */

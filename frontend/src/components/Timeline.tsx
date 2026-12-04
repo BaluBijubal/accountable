@@ -1,7 +1,7 @@
 /**
  * A record's timeline, newest first (AC2 to AC6). Each entry has an icon for its type (automatic
- * entries have their own), the description and when, its follow-up with a tick box, and where it
- * was logged when that's another record. Every entry can be edited and deleted.
+ * entries have their own), the description, when and who added it (PE3), its follow-up with a
+ * tick box, and where it was logged when that's another record. Every entry can be edited and deleted.
  */
 import { memo, useState } from 'react';
 import { Link } from 'react-router';
@@ -12,7 +12,7 @@ import { useTimeline } from '../api/timeline';
 import type { Activity, RecordRef } from '../api/types';
 import { ActivityForm } from '../forms/ActivityForm';
 import { activityDeleteText } from '../lib/deleteText';
-import { dateTime, daysUntil, followUpLabel } from '../lib/format';
+import { dateTime, daysUntil, followUpLabel, personName } from '../lib/format';
 import { entryLook } from '../lib/stages';
 import { Button, IconButton } from './Button';
 import { useConfirmDelete } from './ConfirmDelete';
@@ -74,9 +74,12 @@ const Entry = memo(function Entry({ entry, showWhere, onEdit, onDelete, onTick }
       <div className={s.body}>
         <p className={s.description}>{entry.description}</p>
         <div className={s.meta}>
-          <time className={s.when} dateTime={entry.occurred_at}>
-            {dateTime(entry.occurred_at)}
-          </time>
+          <span>
+            <time className={s.when} dateTime={entry.occurred_at}>
+              {dateTime(entry.occurred_at)}
+            </time>
+            <span className={s.by}> · {personName(entry.added_by)}</span>
+          </span>
           {showWhere && <WhereLogged record={entry.record} />}
         </div>
         {entry.follow_up_date && (

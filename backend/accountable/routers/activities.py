@@ -8,7 +8,7 @@ from ..db import activities, contacts, deals
 from ..rules import NotFound, RuleError
 from ..schemas import Activity, ActivityCreate, ActivityUpdate
 from ..timeline import activity_select, to_activity
-from . import Conn, exists
+from . import By, Conn, exists
 
 router = APIRouter(prefix="/activities", tags=["activities"])
 
@@ -26,7 +26,7 @@ def local(moment):
 
 
 @router.post("", response_model=Activity, status_code=201)
-def log_activity(body: ActivityCreate, conn: Conn) -> dict[str, Any]:
+def log_activity(body: ActivityCreate, conn: Conn, by: By) -> dict[str, Any]:
     """Logging one needs a description and exactly one of contact and deal. When starts at now."""
     values = body.model_dump()
     rules.check_activity(values)
@@ -37,13 +37,15 @@ def log_activity(body: ActivityCreate, conn: Conn) -> dict[str, Any]:
     now = clock.now()
     values["occurred_at"] = local(values["occurred_at"] or now)
     new_id = conn.execute(
-        insert(activities).values(**values, kind="logged", created_at=now, updated_at=now).returning(activities.c.id)
+        insert(activities)
+        .values(**values, kind="logged", created_at=now, updated_at=now, created_by=by, updated_by=by)
+        .returning(activities.c.id)
     ).scalar_one()
     return read_activity(conn, new_id)
 
 
 @router.patch("/{activity_id}", response_model=Activity)
-def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn) -> dict[str, Any]:
+def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn, by: By) -> dict[str, Any]:
     """Ticking Done is a PATCH. Clearing the follow-up date clears Done. The kind never changes."""
     current = conn.execute(select(activities).where(activities.c.id == activity_id)).mappings().first()
     if current is None:
@@ -55,7 +57,11 @@ def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn) -> dict[
         values["occurred_at"] = local(values["occurred_at"])
     rules.check_activity(dict(current, **values))
     if values:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now()))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**values, updated_at=clock.now(), updated_by=by)
+        )
     return read_activity(conn, activity_id)
 
 

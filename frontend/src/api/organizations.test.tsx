@@ -46,6 +46,8 @@ const harborDetail: OrganizationDetail = {
   notes: null,
   created_at: '2026-11-01T17:00:00Z',
   updated_at: '2026-11-01T17:00:00Z',
+  added_by: 'Robin Voss',
+  changed_by: 'Robin Voss',
   open_count: 2,
   open_value: 50_000,
   won_value: 18_500,

@@ -1,4 +1,9 @@
-"""The backend's rules (spec, Backend rules). They run inside the request's transaction."""
+"""The backend's rules (spec, Backend rules). They run inside the request's transaction.
+
+Every function that adds a row, or sets `updated_at`, takes `by`: the id of the signed-in person
+whose change it is. Everything a change does counts as theirs, automatic entries included (PE2).
+Renumbering a column sets no `updated_at`, so it records no one.
+"""
 
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -62,7 +67,7 @@ class Changes:
         return asdict(self)
 
 
-def _log(conn: Connection, *, description: str, kind: str, deal_id=None, contact_id=None) -> None:
+def _log(conn: Connection, *, description: str, kind: str, by: str, deal_id=None, contact_id=None) -> None:
     now = clock.now()
     conn.execute(
         insert(activities).values(
@@ -76,6 +81,8 @@ def _log(conn: Connection, *, description: str, kind: str, deal_id=None, contact
             contact_id=contact_id,
             created_at=now,
             updated_at=now,
+            created_by=by,
+            updated_by=by,
         )
     )
 
@@ -86,7 +93,7 @@ def check_close_date(stage: str, close_date: date | None) -> None:
         raise RuleError("close_date", "A won or lost deal can't close after today")
 
 
-def make_customer(conn: Connection, contact_id: int | None, deal_name: str) -> dict[str, Any] | None:
+def make_customer(conn: Connection, contact_id: int | None, deal_name: str, *, by: str) -> dict[str, Any] | None:
     """A win makes the main contact a customer, with an entry saying so (ST3).
 
     Returns {id, name} of the contact who became a customer, or None if nobody changed.
@@ -98,11 +105,16 @@ def make_customer(conn: Connection, contact_id: int | None, deal_name: str) -> d
     ).first()
     if contact is None or contact.status == "customer":
         return None
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer", updated_at=clock.now()))
+    conn.execute(
+        update(contacts)
+        .where(contacts.c.id == contact_id)
+        .values(status="customer", updated_at=clock.now(), updated_by=by)
+    )
     _log(
         conn,
         description=f"Became a customer when {deal_name} was won",
         kind="became_customer",
+        by=by,
         contact_id=contact_id,
     )
     return {"id": contact.id, "name": contact.name}
@@ -114,6 +126,8 @@ def change_stage(
     new_stage: str,
     probability: int | None = None,
     close_date: date | None = None,
+    *,
+    by: str,
 ) -> tuple[dict[str, Any], Changes]:
     """Apply ST1 to ST4 and ST7 to a deal moving to `new_stage`.
 
@@ -132,6 +146,7 @@ def change_stage(
         "probability": probability if probability is not None else PROBABILITY[new_stage],
         "furthest_stage": further(deal["furthest_stage"], new_stage),
         "updated_at": clock.now(),
+        "updated_by": by,
     }
     changes.stage_changed = True
     changes.from_stage = old_stage
@@ -148,10 +163,11 @@ def change_stage(
         conn,
         description=f"Moved from {STAGE_NAMES[old_stage]} to {STAGE_NAMES[new_stage]}",
         kind="stage_change",
+        by=by,
         deal_id=deal["id"],
     )
     if new_stage == "won":
-        changes.became_customer = make_customer(conn, deal.get("contact_id"), deal["name"])
+        changes.became_customer = make_customer(conn, deal.get("contact_id"), deal["name"], by=by)
     return values, changes
 
 
@@ -171,14 +187,14 @@ def new_deal_values(values: dict[str, Any]) -> dict[str, Any]:
     return filled
 
 
-def new_deal_effects(conn: Connection, deal: dict[str, Any]) -> Changes:
+def new_deal_effects(conn: Connection, deal: dict[str, Any], *, by: str) -> Changes:
     """After a new deal is saved: one added straight into Won makes its main contact a customer.
 
     It gets no stage-change entry, because nothing moved (ST5).
     """
     changes = Changes()
     if deal["stage"] == "won":
-        changes.became_customer = make_customer(conn, deal.get("contact_id"), deal["name"])
+        changes.became_customer = make_customer(conn, deal.get("contact_id"), deal["name"], by=by)
     if deal["stage"] in CLOSED_STAGES:
         changes.close_date_set = deal.get("close_date")
     return changes
@@ -261,7 +277,7 @@ def check_main_contact(conn: Connection, contact_id: int | None, organization_id
         raise RuleError("contact_id", "Choose a contact at this organization")
 
 
-def create_deal(conn: Connection, values: dict[str, Any]) -> tuple[int, Changes]:
+def create_deal(conn: Connection, values: dict[str, Any], *, by: str) -> tuple[int, Changes]:
     """Add a deal at the top of its column, applying ST5."""
     check_main_contact(conn, values.get("contact_id"), values.get("organization_id"))
     filled = new_deal_values(values)
@@ -269,12 +285,14 @@ def create_deal(conn: Connection, values: dict[str, Any]) -> tuple[int, Changes]
     filled["position"] = position_top(conn, filled["stage"])
     filled["created_at"] = now
     filled["updated_at"] = now
+    filled["created_by"] = by
+    filled["updated_by"] = by
     deal_id = conn.execute(insert(deals).values(**filled).returning(deals.c.id)).scalar_one()
-    changes = new_deal_effects(conn, dict(filled, id=deal_id))
+    changes = new_deal_effects(conn, dict(filled, id=deal_id), by=by)
     return deal_id, changes
 
 
-def update_deal(conn: Connection, deal_id: int, changes_in: dict[str, Any]) -> Changes:
+def update_deal(conn: Connection, deal_id: int, changes_in: dict[str, Any], *, by: str) -> Changes:
     """Edit a deal. A stage change applies the stage rules and puts it at the top of its new column.
 
     `changes_in` holds only the fields the request sets.
@@ -305,6 +323,7 @@ def update_deal(conn: Connection, deal_id: int, changes_in: dict[str, Any]) -> C
             new_stage,
             probability=values.get("probability"),
             close_date=values.get("close_date"),
+            by=by,
         )
         values.update(stage_values)
         values["position"] = position_top(conn, new_stage, exclude_id=deal_id)
@@ -314,21 +333,22 @@ def update_deal(conn: Connection, deal_id: int, changes_in: dict[str, Any]) -> C
 
     if values:
         values["updated_at"] = clock.now()
+        values["updated_by"] = by
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     return stage_changes
 
 
-def move_deal(conn: Connection, deal_id: int, stage: str, after_id: int | None) -> Changes:
+def move_deal(conn: Connection, deal_id: int, stage: str, after_id: int | None, *, by: str) -> Changes:
     """A drop on the board: a new place, and maybe a new stage.
 
     A move within the same column only changes the position: no entry, and no change of probability.
     """
     current = get_deal_row(conn, deal_id)
     position = position_after(conn, stage, after_id, moving_id=deal_id)
-    values: dict[str, Any] = {"position": position, "updated_at": clock.now()}
+    values: dict[str, Any] = {"position": position, "updated_at": clock.now(), "updated_by": by}
     changes = Changes()
     if stage != current["stage"]:
-        stage_values, changes = change_stage(conn, dict(current), stage)
+        stage_values, changes = change_stage(conn, dict(current), stage, by=by)
         values.update(stage_values)
     conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     return changes

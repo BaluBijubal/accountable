@@ -194,7 +194,7 @@ test("a deal added with a column's + starts at that stage, at the top", async ({
   await expect(form.getByLabel('Probability')).toHaveValue('25');
   await form.getByLabel(/^Name/).fill(name);
   await form.getByLabel(/^Organization/).click();
-  await page.getByPlaceholder('Search organizations').fill(org.name);
+  await page.getByPlaceholder('Search organizations', { exact: true }).fill(org.name);
   await page.getByRole('option', { name: org.name }).click();
   await form.getByLabel(/^Value/).fill('9,000');
   await form.getByRole('button', { name: 'Save' }).click();

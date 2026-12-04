@@ -1,9 +1,20 @@
 """The database itself enforces its rules: CHECKs, foreign keys, unlinking and cascades."""
 
 import pytest
-from accountable.db import activities, contacts, deals, organizations, transaction
+from accountable.db import (
+    activities,
+    contacts,
+    deals,
+    make_engine,
+    organizations,
+    reset_id_sequences,
+    sequence_reset,
+    transaction,
+    write_lock,
+)
 from conftest import NOW
-from sqlalchemy import delete, insert, text
+from sqlalchemy import delete, insert, select, text
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError
 
 
@@ -12,6 +23,47 @@ def test_foreign_keys_and_wal_are_on(engine):
         assert c.execute(text("PRAGMA foreign_keys")).scalar() == 1
         assert c.execute(text("PRAGMA journal_mode")).scalar() == "wal"
         assert c.execute(text("PRAGMA busy_timeout")).scalar() == 5000
+
+
+def test_lower_knows_accented_letters(engine, make_org):
+    """SQLite's own lower() only knows A to Z, so search would miss "Émile" (concern 15)."""
+    make_org("Émile Bakery")
+    make_org("Boulangerie ÉMILE")
+    make_org("Emile Plumbing")
+    with transaction(engine, write=False) as c:
+        found = c.execute(select(organizations.c.name).where(organizations.c.name.ilike("%émile%"))).scalars()
+        assert sorted(found) == ["Boulangerie ÉMILE", "Émile Bakery"]
+        assert c.execute(select(text("lower(NULL)"))).scalar() is None
+
+
+def test_writes_on_postgres_take_one_lock_first():
+    sql = str(write_lock().compile(dialect=postgresql.dialect()))
+    assert "pg_advisory_xact_lock" in sql
+
+
+def test_id_sequences_move_past_the_largest_id_on_postgres():
+    sql = str(sequence_reset(deals).compile(dialect=postgresql.dialect()))
+    assert "setval" in sql and "pg_get_serial_sequence" in sql and "max(deals.id)" in sql
+
+
+def test_resetting_id_sequences_does_nothing_on_sqlite(engine, make_org):
+    make_org()
+    with transaction(engine) as c:
+        reset_id_sequences(c)
+        new = c.execute(
+            insert(organizations).values(name="Next", created_at=NOW, updated_at=NOW).returning(organizations.c.id)
+        )
+        assert new.scalar_one() == 2
+
+
+@pytest.mark.parametrize(
+    "url", ["postgres://u:p@db.example:5432/postgres", "postgresql://u:p@db.example:5432/postgres"]
+)
+def test_a_postgres_url_gets_psycopg_and_a_ping(url):
+    engine = make_engine(url)
+    assert engine.url.drivername == "postgresql+psycopg"
+    assert engine.pool._pre_ping
+    engine.dispose()
 
 
 def deal_row(**values):

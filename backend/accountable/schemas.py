@@ -135,6 +135,30 @@ class StageCounts(BaseModel):
     value: int
 
 
+class WhoChanged(BaseModel):
+    """Who added a record and who last changed it: a person's name, or null for the sample data (PE3)."""
+
+    added_by: str | None
+    changed_by: str | None
+
+
+# ------------------------------------------------------------------ signing in
+
+
+class AppConfig(BaseModel):
+    """What the built app's sign-in needs. Both are null in local mode."""
+
+    supabase_url: str | None
+    supabase_publishable_key: str | None
+
+
+class Me(BaseModel):
+    """The signed-in person. `name` is the display name, or the email without one (PE1)."""
+
+    name: str
+    email: str
+
+
 # ------------------------------------------------------------------ organizations
 
 
@@ -196,7 +220,7 @@ class DealSummary(BaseModel):
     is_late: bool
 
 
-class OrganizationDetail(Organization):
+class OrganizationDetail(Organization, WhoChanged):
     open_count: int
     open_value: int
     won_value: int
@@ -258,7 +282,7 @@ class ContactPage(BaseModel):
     status_counts: StatusCounts
 
 
-class ContactDetail(Contact):
+class ContactDetail(Contact, WhoChanged):
     deals: list[DealSummary]
 
 
@@ -306,6 +330,10 @@ class Deal(BaseModel):
     is_late: bool
     created_at: datetime
     updated_at: datetime
+
+
+class DealDetail(Deal, WhoChanged):
+    pass
 
 
 class DealPage(BaseModel):
@@ -372,6 +400,7 @@ class Activity(BaseModel):
     contact_id: int | None
     deal_id: int | None
     record: RecordRef
+    added_by: str | None = Field(description="Who added it, by name, or null for the sample data")
     created_at: datetime
     updated_at: datetime
 
@@ -460,6 +489,7 @@ class RecentActivity(BaseModel):
     description: str
     occurred_at: datetime
     record: RecordRef
+    added_by: str | None = Field(description="Who added it, by name, or null for the sample data")
 
 
 class Dashboard(BaseModel):
@@ -471,6 +501,33 @@ class Dashboard(BaseModel):
     funnel: list[FunnelStage]
     follow_ups: FollowUps
     recent: list[RecentActivity]
+
+
+class OrganizationHit(BaseModel):
+    id: int
+    name: str
+    industry: str | None
+
+
+class ContactHit(BaseModel):
+    id: int
+    name: str
+    organization_name: str | None
+
+
+class DealHit(BaseModel):
+    id: int
+    name: str
+    organization_name: str | None
+    stage: StageName
+
+
+class SearchResults(BaseModel):
+    """The top bar's search (SH9): up to 5 of each kind, names that start with the text first."""
+
+    organizations: list[OrganizationHit]
+    contacts: list[ContactHit]
+    deals: list[DealHit]
 
 
 class Health(BaseModel):

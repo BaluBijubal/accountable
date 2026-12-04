@@ -76,7 +76,7 @@ describe('DataTable (TB1, TB3, TB5)', () => {
   });
 
   it('sorts by a column when its heading is pressed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSort, table } = renderTable({});
     await user.click(within(table).getByRole('button', { name: 'Value' }));
     await user.click(within(table).getByRole('button', { name: 'Name' }));

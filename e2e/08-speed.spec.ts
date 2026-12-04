@@ -1,6 +1,6 @@
 /**
  * Criterion 8: with a few thousand of each record, every screen shows its data within a second,
- * tables answer in under half a second, and changes show before the server replies (PF1 to PF3).
+ * tables and the top bar's search answer in under half a second, and changes show before the server replies (PF1 to PF3).
  *
  * These run against the development server, as people do with `npm run dev`. Each screen is
  * opened once first, so Vite's first build of a page isn't what gets timed.
@@ -133,6 +133,31 @@ test('search, sort and paging take under half a second', async ({ page }) => {
   expect(before).not.toBe('');
   for (const [what, ms] of Object.entries({ search, sort, paging, jump }))
     expect(ms, `${what} took ${ms}ms`).toBeLessThan(500);
+});
+
+test("the top bar's search answers in under half a second", async ({ page }) => {
+  await page.goto('/deals');
+  await expect(rows(page, 'Deals').first()).toBeVisible();
+  const box = page.getByRole('combobox', { name: 'Search' });
+  // Asked once first, so Vite's first build of the results isn't what gets timed. Emptying the box
+  // closes them, so the next ones show only once their own answer is in.
+  await box.fill('rollout');
+  await expect(page.getByRole('listbox', { name: 'Search results' })).toBeVisible();
+  await box.fill('');
+  await expect(page.getByRole('listbox', { name: 'Search results' })).toBeHidden();
+
+  // From the last key to the results, including the 200ms wait after typing.
+  const shown = () =>
+    page
+      .locator('[cmdk-item]')
+      .filter({ hasText: /renewal/i })
+      .count();
+  const ms = await timed(
+    () => box.fill('renewal'),
+    () => expect.poll(shown, { intervals: [20] }).toBeGreaterThan(0),
+  );
+  console.log({ topSearch: ms });
+  expect(ms, `the top bar's search took ${ms}ms`).toBeLessThan(500);
 });
 
 test('with the server slowed by 2 seconds, a drag, an edit and an add show at once', async ({ page }) => {

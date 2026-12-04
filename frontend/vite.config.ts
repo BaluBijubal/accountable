@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Vitest runs in a time zone behind UTC, so a date read as UTC midnight shows up as the day before.
@@ -9,8 +9,30 @@ if (process.env.VITEST) process.env.TZ = 'America/Los_Angeles';
 const apiPort = process.env.ACCOUNTABLE_API_PORT ?? '8000';
 const proxy = { '/api': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } };
 
+/**
+ * The stand-in sign-in checks no password, so it must never reach the built app (concern 26). It
+ * sits inside `import.meta.env.DEV`, which the build leaves out; this fails any build that still
+ * holds the key it keeps the session under, so a slip can't go unnoticed, on Render included.
+ */
+function noStandInInTheBuild(): Plugin {
+  const marker = 'accountable-local-session';
+  return {
+    name: 'accountable:no-stand-in-in-the-build',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        const text = file.type === 'chunk' ? file.code : new TextDecoder().decode(toBytes(file.source));
+        if (text.includes(marker)) this.error(`${file.fileName} holds the stand-in sign-in (${marker}).`);
+      }
+    },
+  };
+}
+
+const toBytes = (source: string | Uint8Array) =>
+  typeof source === 'string' ? new TextEncoder().encode(source) : source;
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), noStandInInTheBuild()],
   server: { proxy },
   preview: { proxy },
   // Bundle every library when the dev server starts, so the first visit to a screen never has
@@ -35,6 +57,7 @@ export default defineConfig({
       'sonner',
       'date-fns',
       'lucide-react',
+      '@supabase/supabase-js',
     ],
   },
   test: {
@@ -42,6 +65,12 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     // A test left as .only would quietly skip the rest: fail instead.
     allowOnly: false,
+    // Every test must take under a second here, since CI's machine is much slower. CI gets 5 seconds.
+    testTimeout: process.env.CI ? 5_000 : 1_000,
+    // Under a third of the cores: with more workers, jsdom and coverage crowd each other out. On 20
+    // cores, many of them slow, with other programs open: 10 workers took 63s and the slowest test
+    // 1,360ms; 6 workers took 59s and the slowest test 557ms.
+    maxWorkers: '30%',
     // Each test starts with the real globals, such as fetch, whatever the one before stubbed.
     unstubGlobals: true,
     css: { modules: { classNameStrategy: 'non-scoped' } },

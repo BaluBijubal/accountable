@@ -1,13 +1,20 @@
 """The FastAPI app. `create_app(db_path)` builds one; `app` is the one uvicorn runs.
 
-On startup it creates the tables and, if the database file is new, fills it with the sample data.
+As it starts, it reads the mode: local mode (`ACCOUNTABLE_MODE=local`) uses the local SQLite
+file, and the built app its settings, Postgres on Supabase included (RN8). Then it brings the
+tables up to date with the migrations and, if the database had no tables, fills it with the
+sample data (RN10). A path given to `create_app` is a SQLite file, whatever the mode.
 
-It answers only requests addressed to this computer (127.0.0.1 or localhost), so a web page
-can't reach it by pointing a domain of its own at 127.0.0.1 (DNS rebinding).
+It answers only requests addressed to this computer (127.0.0.1 or localhost) or, in the built
+app on Render, to the service's own onrender.com address, so a web page can't reach it by
+pointing a domain of its own at it (DNS rebinding). The built app also serves the built
+frontend from `frontend/dist/`.
 
-Errors come back in two shapes:
+Errors come back in these shapes:
+- no token, or one that fails its check, is 401, {"detail": "Sign in to continue"};
 - a missing record is 404, {"detail": "Deal not found"};
-- a failed check or a broken rule is 422, {"detail": [{"field": "value", "message": "Enter a value"}]}.
+- a failed check or a broken rule is 422, {"detail": [{"field": "value", "message": "Enter a value"}]};
+- a database out of reach is 503, {"detail": "Accountable can't reach its database. Try again in a minute."}.
 """
 
 from collections.abc import AsyncGenerator
@@ -15,21 +22,26 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.staticfiles import StaticFiles
+from starlette.types import Scope
 
-from . import config, seed
-from .db import create_tables, make_engine
-from .routers import activities, contacts, dashboard, deals, health, organizations, pipeline
+from . import config, migrations, seed
+from .db import make_engine
+from .routers import include_routers
 from .rules import NotFound, RuleError
 from .schemas import Missing, ValidationErrors, message_for
 
 ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": Missing}, 422: {"model": ValidationErrors}}
 
-# The host names a request may be addressed to. The port doesn't count.
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+UNREACHABLE = "Accountable can't reach its database. Try again in a minute."
+
+# The built files' names change with their contents, so they can be kept for good.
+FOREVER = "public, max-age=31536000, immutable"
 
 
 def field_errors(error: RequestValidationError) -> list[dict[str, str]]:
@@ -44,13 +56,51 @@ def field_errors(error: RequestValidationError) -> list[dict[str, str]]:
     return [{"field": field, "message": message} for field, message in out.items()]
 
 
+def database_target(db_path: Path | str | None, settings: config.Settings | None) -> Path | str:
+    if db_path is not None:
+        return db_path
+    if settings is not None:
+        return settings.database_url
+    return config.local_db_path()
+
+
+class BuiltFiles(StaticFiles):
+    """The built frontend's hashed files, cached for good."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = FOREVER
+        return response
+
+
+def serve_frontend(app: FastAPI, dist: Path) -> None:
+    """`/assets/` from the build, and `index.html` for every other address outside `/api`, so
+    React Router handles the address (SH2). An unknown address under `/api` stays a 404."""
+    app.mount("/assets", BuiltFiles(directory=dist / "assets", check_dir=False), name="assets")
+    root = dist.resolve()
+
+    @app.get("/{address:path}", include_in_schema=False)
+    def frontend(address: str) -> Response:
+        if address == "api" or address.startswith("api/"):
+            raise HTTPException(status_code=404)
+        file = (root / address).resolve()
+        if address and file.is_file() and file.is_relative_to(root):
+            return FileResponse(file)
+        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
+
+
 def create_app(db_path: Path | str | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-        engine = make_engine(db_path or config.db_path())
-        if create_tables(engine):
+        local = config.is_local()
+        settings = None if local else config.settings()
+        engine = make_engine(database_target(db_path, settings))
+        if migrations.upgrade(engine):
             seed.load(engine)
         app.state.engine = engine
+        app.state.local = local
+        app.state.settings = settings
         try:
             yield
         finally:
@@ -59,7 +109,7 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     app = FastAPI(
         title="Accountable",
         version="0.1.0",
-        description="The JSON API behind Accountable, a sales CRM that runs on your own computer.",
+        description="The JSON API behind Accountable, a sales CRM that a small team shares on the web.",
         lifespan=lifespan,
     )
 
@@ -75,11 +125,16 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     async def failed_check(_: Request, error: RequestValidationError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": field_errors(error)})
 
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+    @app.exception_handler(OperationalError)
+    @app.exception_handler(InterfaceError)
+    async def database_out_of_reach(_: Request, __: Exception) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": UNREACHABLE})
 
-    app.include_router(health.router, prefix="/api")
-    for router in (organizations, contacts, deals, activities, pipeline, dashboard):
-        app.include_router(router.router, prefix="/api", responses=ERRORS)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts())
+
+    include_routers(app, ERRORS)
+    if not config.is_local():
+        serve_frontend(app, config.DIST)
     return app
 
 

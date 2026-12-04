@@ -21,6 +21,7 @@ function entry(id: number): Activity {
     contact_id: null,
     deal_id: 3,
     record: { kind: 'deal', id: 3, name: 'Harbor renewal' },
+    added_by: 'Robin Voss',
     created_at: '2026-11-30T17:00:00Z',
     updated_at: '2026-11-30T17:00:00Z',
   };

@@ -40,7 +40,7 @@ describe('TableScreen (TB1 to TB8)', () => {
   });
 
   it('opens the form from Add, and pages with the pager', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = renderScreen();
     await user.click(screen.getByRole('button', { name: 'Add deal' }));
     expect(props.onAdd).toHaveBeenCalledTimes(1);
@@ -56,7 +56,7 @@ describe('TableScreen (TB1 to TB8)', () => {
   });
 
   it('says "No deals yet" with the Add button when there are none (TB8)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = renderScreen({ total: 0 });
     expect(screen.getByRole('heading', { name: 'No deals yet' })).toBeInTheDocument();
     expect(screen.queryByText('The deals table')).not.toBeInTheDocument();
@@ -72,7 +72,7 @@ describe('TableScreen (TB1 to TB8)', () => {
   });
 
   it('says "No deals match" the search, and offers Clear search (TB8)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = renderScreen({ total: 0, q: 'acme' });
     expect(screen.getByRole('heading', { name: 'No deals match "acme"' })).toBeInTheDocument();
     expect(screen.getByText('Try a shorter search, or check the spelling.')).toBeInTheDocument();

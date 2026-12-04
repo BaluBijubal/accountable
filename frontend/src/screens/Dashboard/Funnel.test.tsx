@@ -53,7 +53,7 @@ describe('the sales funnel (DB4)', () => {
   });
 
   it('shows the exact figures of a band on hover', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<Funnel stages={FUNNEL} />);
     await user.hover(band('Proposal'));
     expect(await within(funnel()).findByText('$301,000 in 22 deals reached this stage')).toBeInTheDocument();

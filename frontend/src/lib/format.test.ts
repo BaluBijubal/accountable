@@ -9,6 +9,7 @@ import {
   moneyShort,
   monthName,
   percent,
+  personName,
   plural,
   shortDate,
   today,
@@ -56,6 +57,14 @@ describe('dates and times', () => {
 
   it('writes the dashboard date line', () => {
     expect(fullDate(new Date(2026, 11, 1))).toBe('Tuesday, December 1, 2026');
+  });
+});
+
+describe('people (PE3, SD8)', () => {
+  it('names a person, or the sample data, which no one added', () => {
+    expect(personName('Maya Chen')).toBe('Maya Chen');
+    expect(personName('sam@example.com')).toBe('sam@example.com');
+    expect(personName(null)).toBe('Sample data');
   });
 });
 

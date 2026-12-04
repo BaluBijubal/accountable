@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Accountable",
-    "description": "The JSON API behind Accountable, a sales CRM that runs on your own computer.",
+    "description": "The JSON API behind Accountable, a sales CRM that a small team shares on the web.",
     "version": "0.1.0"
   },
   "paths": {
@@ -20,6 +20,80 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config": {
+      "get": {
+        "tags": [
+          "session"
+        ],
+        "summary": "App Config",
+        "description": "Supabase's address and publishable key for the built app's sign-in. Null in local mode.",
+        "operationId": "app_config_api_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "tags": [
+          "session"
+        ],
+        "summary": "Me",
+        "description": "The signed-in person, for the menu. It also brings their name and email in `people` up to date (PE1).",
+        "operationId": "me_api_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
                 }
               }
             }
@@ -106,6 +180,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -155,6 +239,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -212,6 +306,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -255,6 +359,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationErrors"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
                 }
               }
             }
@@ -310,6 +424,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -370,6 +494,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -414,6 +548,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -466,6 +610,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -528,6 +682,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -621,6 +785,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -670,6 +844,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -743,6 +927,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -795,6 +989,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -855,6 +1059,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -899,6 +1113,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -951,6 +1175,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1013,6 +1247,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1096,6 +1340,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -1146,6 +1400,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1174,7 +1438,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Deal"
+                  "$ref": "#/components/schemas/DealDetail"
                 }
               }
             }
@@ -1198,6 +1462,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -1259,6 +1533,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -1303,6 +1587,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1366,6 +1660,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1418,6 +1722,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1480,6 +1794,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1529,6 +1853,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationErrors"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
                 }
               }
             }
@@ -1595,6 +1929,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       },
@@ -1638,6 +1982,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1676,6 +2030,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationErrors"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
                 }
               }
             }
@@ -1720,6 +2084,80 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Get Search",
+        "description": "The top bar's search (SH9): up to 5 of each kind whose name holds `q`, ignoring case.",
+        "operationId": "get_search_api_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1801,6 +2239,18 @@
           "record": {
             "$ref": "#/components/schemas/RecordRef"
           },
+          "added_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By",
+            "description": "Who added it, by name, or null for the sample data"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -1824,6 +2274,7 @@
           "contact_id",
           "deal_id",
           "record",
+          "added_by",
           "created_at",
           "updated_at"
         ],
@@ -1946,6 +2397,39 @@
         },
         "type": "object",
         "title": "ActivityUpdate"
+      },
+      "AppConfig": {
+        "properties": {
+          "supabase_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supabase Url"
+          },
+          "supabase_publishable_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supabase Publishable Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supabase_url",
+          "supabase_publishable_key"
+        ],
+        "title": "AppConfig",
+        "description": "What the built app's sign-in needs. Both are null in local mode."
       },
       "BoardFigures": {
         "properties": {
@@ -2144,6 +2628,28 @@
       },
       "ContactDetail": {
         "properties": {
+          "added_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -2235,6 +2741,8 @@
         },
         "type": "object",
         "required": [
+          "added_by",
+          "changed_by",
           "id",
           "name",
           "email",
@@ -2248,6 +2756,36 @@
           "deals"
         ],
         "title": "ContactDetail"
+      },
+      "ContactHit": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "organization_name"
+        ],
+        "title": "ContactHit"
       },
       "ContactImpact": {
         "properties": {
@@ -2666,6 +3204,200 @@
         ],
         "title": "DealCreate"
       },
+      "DealDetail": {
+        "properties": {
+          "added_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ref"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ref"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "title": "Stage"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "probability": {
+            "type": "integer",
+            "title": "Probability"
+          },
+          "close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Date"
+          },
+          "position": {
+            "type": "number",
+            "title": "Position"
+          },
+          "expected": {
+            "type": "integer",
+            "title": "Expected"
+          },
+          "is_late": {
+            "type": "boolean",
+            "title": "Is Late"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added_by",
+          "changed_by",
+          "id",
+          "name",
+          "organization_id",
+          "organization",
+          "contact_id",
+          "contact",
+          "stage",
+          "value",
+          "probability",
+          "close_date",
+          "position",
+          "expected",
+          "is_late",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DealDetail"
+      },
+      "DealHit": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "title": "Stage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "organization_name",
+          "stage"
+        ],
+        "title": "DealHit"
+      },
       "DealImpact": {
         "properties": {
           "activities": {
@@ -2971,6 +3703,25 @@
         ],
         "title": "Health"
       },
+      "Me": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "email"
+        ],
+        "title": "Me",
+        "description": "The signed-in person. `name` is the display name, or the email without one (PE1)."
+      },
       "Missing": {
         "properties": {
           "detail": {
@@ -3224,6 +3975,28 @@
       },
       "OrganizationDetail": {
         "properties": {
+          "added_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -3304,6 +4077,8 @@
         },
         "type": "object",
         "required": [
+          "added_by",
+          "changed_by",
           "id",
           "name",
           "website",
@@ -3318,6 +4093,36 @@
           "deals"
         ],
         "title": "OrganizationDetail"
+      },
+      "OrganizationHit": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "industry"
+        ],
+        "title": "OrganizationHit"
       },
       "OrganizationImpact": {
         "properties": {
@@ -3636,6 +4441,18 @@
           },
           "record": {
             "$ref": "#/components/schemas/RecordRef"
+          },
+          "added_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By",
+            "description": "Who added it, by name, or null for the sample data"
           }
         },
         "type": "object",
@@ -3645,7 +4462,8 @@
           "kind",
           "description",
           "occurred_at",
-          "record"
+          "record",
+          "added_by"
         ],
         "title": "RecentActivity"
       },
@@ -3695,6 +4513,39 @@
         ],
         "title": "Ref",
         "description": "A linked record: its id and name."
+      },
+      "SearchResults": {
+        "properties": {
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationHit"
+            },
+            "type": "array",
+            "title": "Organizations"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactHit"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/DealHit"
+            },
+            "type": "array",
+            "title": "Deals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organizations",
+          "contacts",
+          "deals"
+        ],
+        "title": "SearchResults",
+        "description": "The top bar's search (SH9): up to 5 of each kind, names that start with the text first."
       },
       "StageChanges": {
         "properties": {

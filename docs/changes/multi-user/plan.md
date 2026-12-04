@@ -48,11 +48,12 @@ The intent allows a new dependency only if the plan makes the case for it. There
 - `backend/accountable/migrations/env.py` (1, new): Alembic's environment. It runs on the connection `upgrade` gives it, or offline to render Postgres SQL. It uses batch mode on SQLite, which can't alter a table in place.
 - `backend/accountable/migrations/versions/0001_tables.py` (1, new): the four tables exactly as the MVP made them, so a database made before migrations matches it.
 - `backend/accountable/migrations/versions/0002_people.py` (1, new): `people`, and `created_by` and `updated_by` on each table.
+- `backend/accountable/migrations/versions/0003_row_level_security.py` (finish, new): row level security on every table, on Postgres only, so Supabase's Data API finds nothing with the public key (concern 29). The final review found the tables open to it. `test_migrations.py` checks every table in the Postgres SQL.
 - `backend/accountable/app.py` (1): the lifespan reads the mode and settings, then runs the migrations and loads the sample data into a new database. It also holds the host check, the 503 for an unreachable database and serving the built frontend. It includes the routers through `include_routers` (Part B). The API's description stops saying "runs on your own computer".
 - `backend/accountable/seed.py` (1): `npm run seed` always uses the local file and never `DATABASE_URL` (RN4). It runs the migrations before a reset, and the reset clears `people` too. `load`, which also fills Supabase on the built app's first start, leaves `created_by` and `updated_by` empty on the sample rows (SD8) and calls `reset_id_sequences` after inserting.
 - `backend/tests/conftest.py` (1): local mode, no Supabase settings, a migrated template database, the stand-in's token and the one-second limit (see Gives).
 - `backend/tests/test_config.py` (1, new), `test_migrations.py` (1, new), `test_app.py` (1, new).
-- `backend/tests/test_db.py`, `test_health.py`, `test_seed.py`, `test_persistence.py` (1): moved onto the migrations. In `test_seed.py`, the large data set's test is cut to under a second (it takes 1.61s today) by checking the generated counts without writing them. `08-speed` still loads the large set for real.
+- `backend/tests/test_db.py`, `test_seed.py`, `test_persistence.py` (1): moved onto the migrations. `test_health.py` needed no change: it only asks `/api/health`, which needs no token. In `test_seed.py`, the large data set's test is cut to under a second (it takes 1.61s today) by checking the generated counts without writing them. `08-speed` still loads the large set for real.
 
 **Gives:**
 
@@ -70,7 +71,7 @@ The intent allows a new dependency only if the plan makes the case for it. There
 
 ### Part B: sign-in, people, who added it and search (backend API)
 
-- `backend/accountable/auth.py` (1, new): the token check, the stand-in people and the `people` table's writes.
+- `backend/accountable/auth.py` (1, new, finish): the token check, the stand-in people and the `people` table's writes. At the finish, after the final review, it allows 30 seconds of difference between Supabase's clock and the backend's, and answers 503 rather than 401 when Supabase's keys can't be fetched.
 - `backend/accountable/routers/__init__.py` (1, 2): `include_routers`, and the dependencies below. Phase 2 adds the search router to it.
 - `backend/accountable/routers/session.py` (1, new): `GET /api/config` with no token, and `GET /api/me`.
 - `backend/accountable/routers/organizations.py`, `contacts.py`, `deals.py`, `activities.py` (1): every write records the person. Each record read on its own names who added it and who last changed it. `GET /api/deals/{id}` now replies with `DealDetail`.
@@ -81,7 +82,8 @@ The intent allows a new dependency only if the plan makes the case for it. There
 - `frontend/openapi.json`, `frontend/src/api/schema.d.ts` (1, 2): regenerated with `npm run types`, never edited by hand.
 - `frontend/src/api/types.ts` (1, 2): short names for the new schemas.
 - `backend/tests/test_auth.py`, `test_people.py`, `test_who_added.py`, `test_signed_in_routes.py` (1, new), `test_search.py` (2, new).
-- The existing tests that call a rule directly pass `by=`, and `test_validation.py` covers the 401's shape (1).
+- The existing tests that call a rule directly pass `by=`, and `test_validation.py` covers the 401's shape (1). For them, Part B adds `as_robin(conn)` to Part A's `conftest.py`: it puts Robin in `people`, which the new foreign keys need, and returns his id.
+- `test_signed_in_routes.py` finds the routes in the app's own OpenAPI description, not `app.routes`: FastAPI 0.165 keeps an included router as one nested object there, so walking `app.routes` finds none of the API.
 
 **Gives:**
 
@@ -91,7 +93,7 @@ The intent allows a new dependency only if the plan makes the case for it. There
 - `auth.name_of(people_alias)`: the display name, or the email without one, for a query.
 - `routers.include_routers(app, responses)`: health and `session.open_router` with no token, and every other router with `Depends(current_person)`.
 - `routers.SignedIn`: the person, as an endpoint parameter.
-- `routers.By`: the person's id, after `remember` has run in the request's own transaction. Every write endpoint takes it.
+- `routers.By`: the person's id, after `remember` has run in the request's own transaction. Every endpoint that adds or changes a record takes it. A delete doesn't, since it records no one: the links it clears don't count as a change (PE2, DE4).
 - `routers.WriteConn`: a connection that takes the write lock even on a GET. `/api/me` uses it, because it can write.
 - The replies: `AppConfig {supabase_url, supabase_publishable_key}` (null in local mode) and `Me {name, email}`, where name falls back to the email. `added_by` and `changed_by` (string or null) go on `OrganizationDetail`, `ContactDetail` and the new `DealDetail`, and `added_by` goes on `Activity` and `RecentActivity`. In phase 2, `SearchResults {organizations, contacts, deals}` holds lists of `OrganizationHit {id, name, industry}`, `ContactHit {id, name, organization_name}` and `DealHit {id, name, organization_name, stage}`.
 - In `types.ts`: `AppConfig`, `Me`, `DealDetail`, `SearchResults`, `OrganizationHit`, `ContactHit` and `DealHit`.
@@ -101,24 +103,27 @@ The intent allows a new dependency only if the plan makes the case for it. There
 ### Part C: the session and the sign-in screen (frontend)
 
 - `frontend/package.json`, `package-lock.json` (1): `@supabase/supabase-js`.
-- `frontend/vite.config.ts` (1): Supabase's client in `optimizeDeps`. A Vitest `testTimeout` of 1,000ms, or 5,000ms where `CI` is set. A small plugin that fails a production build if any file in it contains `accountable-local-session`, so the stand-in can't reach the build unnoticed.
+- `frontend/vite.config.ts` (1, 2): Supabase's client in `optimizeDeps`. A Vitest `testTimeout` of 1,000ms, or 5,000ms where `CI` is set. A small plugin that fails a production build if any file in it contains `accountable-local-session`, so the stand-in can't reach the build unnoticed. In phase 2, Vitest's workers went from half the cores to 30%: with other programs open, half of this computer's 20 cores pushed the dashboard's first tests over a second, and fewer workers made the whole run faster too.
 - `frontend/src/auth/session.ts` (1, new): the one interface both kinds of session share.
 - `frontend/src/auth/localSession.ts` (1, new): the stand-in. It keeps the email under `accountable-local-session` and follows other tabs through the `storage` event. It's imported only inside `import.meta.env.DEV`.
-- `frontend/src/auth/supabaseSession.ts` (1, new): the built app's session. It's built around an auth client passed in, so the tests can pass a stand-in for Supabase's.
+- `frontend/src/auth/supabaseSession.ts` (1, new, finish): the built app's session. It's built around an auth client passed in, so the tests can pass a stand-in for Supabase's. At the finish, after the final review, a token Supabase couldn't renew for want of a connection fails the request with a message, rather than giving no token and so signing out.
 - `frontend/src/auth/SessionProvider.tsx` (1, new): picks the kind. In the built app it loads `GET /api/config` first. It clears TanStack Query's cache on sign-out and holds SI5's message.
 - `frontend/src/auth/SignIn.tsx`, `SignIn.module.css` (1, new): the sign-in screen (SI2, SI3, SI6, [Screens](../../specs/people.md#screens)).
 - `frontend/src/api/client.ts` (1): the token on every request, and a 401 becomes `SignedOutError`.
 - `frontend/src/api/me.ts` (1, new): `useMe()`.
 - `frontend/src/api/keys.ts` (1): `keys.me`, and `keys.search(q)` for Part D's phase 2.
 - `frontend/src/api/queryClient.ts` (1): a `SignedOutError` is never retried.
-- `frontend/src/App.tsx`, `main.tsx` (1): the sign-in screen until there's a session, keeping the address (SI1).
+- `frontend/src/api/mutations.ts` (1): a change that fails with `SignedOutError` is undone and says nothing, since the sign-in screen says why (Risk 12). No part listed this file; the 401 handling is Part C's.
+- `frontend/src/App.tsx`, `main.tsx` (1, 3): the sign-in screen until there's a session, keeping the address (SI1). In phase 3, `main.tsx` starts System following the device, so the sign-in screen follows it too. Until there's a session, `App` shows `BackendDown` itself, since the shell's isn't there yet, so the built app is never a blank page while `GET /api/config` can't be reached (SH5).
 - `frontend/src/components/BackendDown.tsx` (1): the built app's words (SH5).
 - `frontend/src/test/render.tsx` (1), `frontend/src/test/session.ts` (1, new): pieces render signed in by default.
 - Tests beside each file above, and `App.test.tsx`.
 
 **Gives:**
 
-- `useSession()` returns `{ status: 'loading' | 'signed-out' | 'signed-in', signIn(email, password), signOut(), message }`. `signIn` resolves to `'ok'`, `'wrong'` or `'unreachable'`.
+- `useSession()` returns `{ status: 'loading' | 'signed-out' | 'signed-in', signIn(email, password), signOut(), message, prefill }`. `signIn` resolves to `'ok'`, `'wrong'` or `'unreachable'`. `prefill` is what the sign-in screen starts filled in with: the stand-in's email and password in local mode, and nothing in the built app, which contains neither.
+- `SessionProvider` takes `choose`, which makes the session (by default the stand-in under `import.meta.env.DEV`, otherwise `builtSession()`), so the tests reach the built app's path. `BackendDown` takes `local` for the same reason.
+- The stand-in refuses text without an `@` as `'wrong'`, since the backend would refuse its token. Supabase's sign-out uses the `local` scope, which ends the session in this browser only, not on the person's other devices.
 - `useMe()`, a query of `GET /api/me`.
 - `SignedOutError`, from `api/client.ts`.
 - `fakeSession()` in `src/test/session.ts`. `renderWithApp(ui, path, { session })` wraps the piece in a signed-in fake session unless told otherwise.
@@ -128,13 +133,14 @@ The intent allows a new dependency only if the plan makes the case for it. There
 ### Part D: the top bar, search, menu and theme (frontend)
 
 - `frontend/src/api/search.ts` (2, new): `useSearch(text)`. It asks `GET /api/search?q=` 200ms after the last key (`useDebounced`), only for text that isn't blank once trimmed, under `keys.search(q)`.
-- `frontend/src/components/TopSearch.tsx` (2, new): a cmdk list in a Radix popover, as in SH9.
-- `frontend/src/components/TopBar.tsx`, `TopBar.module.css` (2, 3, new): the bar (SH8). Search comes in phase 2, and the initials in phase 3.
+- `frontend/src/components/TopSearch.tsx` (2, new): a cmdk list in a Radix popover, as in SH9. Its box is a plain input inside cmdk's `Command`, since cmdk's own input always says its list is open.
+- `frontend/src/components/TopBar.tsx`, `TopBar.module.css` (2, 3, new): the bar (SH8), and the search's styles too. Search comes in phase 2, and the initials in phase 3.
+- `frontend/src/test/fakeApi.ts` (2): a route's answer can be a promise, so a test can hold one back, as the search's test of an older answer arriving last does.
 - `frontend/src/components/Shell.tsx`, `Shell.module.css` (2, 3): the top bar above the page in phase 2. In phase 3, the rail's foot and the toggle go.
 - `frontend/src/lib/initials.ts` (3, new): `initials(name, email)` (SH10).
 - `frontend/src/lib/theme.ts` (3): `'light' | 'dark' | 'system'`, and System follows `prefers-color-scheme` as it changes (SH7).
 - `frontend/index.html` (3): the script before the app loads handles System too.
-- `frontend/src/components/UserMenu.tsx`, `UserMenu.module.css` (3, new): Radix's dropdown menu, with the theme as a radio group (SH10).
+- `frontend/src/components/UserMenu.tsx`, `UserMenu.module.css` (3, new): Radix's dropdown menu, with the theme as a radio group (SH10). It stays modal, as Radix's menus are. The initials are an image named after the person inside the button, as an avatar is, so axe's label-in-name check passes.
 - `frontend/src/components/ThemeToggle.tsx`, `ThemeToggle.test.tsx` (3): deleted.
 - Tests beside each file above, and `Shell.test.tsx`.
 
@@ -144,10 +150,12 @@ The intent allows a new dependency only if the plan makes the case for it. There
 
 - `frontend/src/lib/format.ts` (1): `personName(name: string | null)`, which gives "Sample data" for null.
 - `frontend/src/components/AddedAndChanged.tsx` (1, new): the Added and Last changed rows, such as "Robin Voss · Dec 1, 2026" (RP5).
-- `frontend/src/screens/OrganizationPage.tsx`, `ContactPage.tsx`, `DealPage.tsx`, `RecordPage.module.css` (1): the details end with those rows.
+- `frontend/src/screens/OrganizationPage.tsx`, `ContactPage.tsx`, `DealPage.tsx` (1): the details end with those rows.
 - `frontend/src/components/Timeline.tsx` (1), `frontend/src/screens/Dashboard/RecentActivity.tsx` (1): the name after the time, as in "Dec 1, 2026 at 3:20 PM · Robin Voss" (AC2, DB6).
 - `frontend/src/api/deals.ts` (1): the deal's own query holds a `DealDetail`.
 - `frontend/src/test/records.ts`, `frontend/src/test/dashboard.tsx` (1): the fixtures gain `added_by` and `changed_by`.
+- `frontend/src/api/activities.ts` (1): an activity shows the signed-in person's name the moment it's logged, from `useMe`'s cached reply, before the server answers.
+- `frontend/src/components/Timeline.module.css`, `frontend/src/screens/Dashboard/Dashboard.module.css` (1, finish): the name's style. `RecordPage.module.css` needed no change: the two rows use the details' own. At the finish, ui-check found Recent activity breaking a name between its words after a long time, so `RecentActivity.tsx` and its styles keep the name in one box, which moves under the time when there's no room beside it.
 - Tests beside each file above.
 
 **Uses:** the regenerated types (Part B).
@@ -155,11 +163,12 @@ The intent allows a new dependency only if the plan makes the case for it. There
 ### Part F: end-to-end tests
 
 - `playwright.config.ts` (1): the test backend runs with `ACCOUNTABLE_MODE=local`.
-- `e2e/fixtures.ts` (1): an option `signedInAs`, `robin@example.com` by default. It stores the stand-in's session before each page loads, the way the theme is stored, unless set to null.
+- `e2e/fixtures.ts` (1, 3): an option `signedInAs`, `robin@example.com` by default. It stores the stand-in's session before each page loads, the way the theme is stored, unless set to null. It also exports the stand-in emails, `ROBIN`, `TESS` and `SAM`. In phase 3 its comment says light mode is System on Playwright's light device.
 - `e2e/helpers.ts` (1): `apiClient` sends the stand-in's token, or another person's when asked. `secondBackend` and `reseed` run in local mode.
 - `e2e/11-sign-in.spec.ts` (1, 3, new), `e2e/13-people.spec.ts` (1, 3, new), `e2e/12-search.spec.ts` (2, new).
-- `e2e/07-screens.spec.ts`, `e2e/09-console.spec.ts` (1, 2, 3): the sign-in screen, then the search's results, then the open menu.
+- `e2e/07-screens.spec.ts`, `e2e/09-console.spec.ts` (1, 2, 3): the sign-in screen, then the search's results, then the open menu. In phase 3, `07`'s rail test hovers a second section where it hovered the toggle, and `09`'s axe scans only the open menu, as it does an open dialog: the modal menu hides the page behind it from screen readers and keeps Tab in the menu, which the test checks, so axe would count the page's links as hidden but focusable.
 - `e2e/08-speed.spec.ts` (2): the top bar's search under half a second (PF1).
+- `e2e/03-filters-and-links.spec.ts`, `e2e/04-pipeline.spec.ts` (2): the pickers' `getByPlaceholder('Search organizations')` gets `exact: true`, since the top bar's placeholder, "Search organizations, contacts and deals", holds it too. In phase 1, `03` also reads the organization page's figures beside their labels, and `07`'s rail test moves the pointer in steps: both failed before this change, on the date of the build.
 - `e2e/10-dark-mode.spec.ts` (3): rewritten for the menu and System.
 
 **Uses:** the words and labels the spec fixes: "Sign in", "Sign out", "Light", "Dark", "System", the search's placeholder and the initials' button named after the person.
@@ -169,9 +178,9 @@ The intent allows a new dependency only if the plan makes the case for it. There
 - `scripts/dev.mjs` (1): starts uvicorn with `ACCOUNTABLE_MODE=local`.
 - `scripts/start.mjs` (1, new): `npm start` (RN7). It installs what's missing and runs `npm run build`. Then it loads `.env` with `process.loadEnvFile()` and starts uvicorn on 127.0.0.1:8080 with no `ACCOUNTABLE_MODE`. It uses only what comes with Node.
 - `package.json` (1): `start` and `build` scripts, and a description that no longer says "on your own computer".
-- `render.yaml` (1, new): as in [Render](../../specs/running.md#render). Its `TZ` is the team's time zone (see Risks).
+- `render.yaml` (1, new): as in [Render](../../specs/running.md#render). Its `TZ` is the team's time zone, `Europe/London` (see Risks). Its build installs uv with pip, then runs `uv sync --locked --no-dev`, `npm ci` and `npm run build`. Its start command runs `.venv/bin/uvicorn` straight from the build's virtual environment, and `UV_PYTHON_DOWNLOADS=never` with `PYTHON_VERSION` makes uv use Render's own Python, which is still there when the service starts, where a Python uv downloaded during the build might not be.
 - `.env.example` (1, new): the three settings, with no values.
-- `.claude/agents/ui-check.md` (1): check the sign-in screen first, then sign in with one click, since the form starts filled in. From phase 3, open the menu as one more thing to check.
+- `.claude/agents/ui-check.md` (1, 3): check the sign-in screen first, then sign in with one click, since the form starts filled in. From phase 3, open the menu as one more thing to check, switch the theme there, and see the sign-in screen in the other theme by signing out and in again.
 
 ### Part H: docs
 
@@ -244,7 +253,7 @@ Each step lists what each part does. Parts in the same step work at the same tim
 6. **`GET /api/me` writes during a GET.** A read transaction that starts writing can fail on SQLite with "database is locked". On Postgres, two first requests from one person could both try to add them. Defence: `/api/me` uses `WriteConn`, which takes the write lock up front, so its writes run one at a time like every other write.
 7. **Connections dropped while Render sleeps.** Supabase's pooler closes idle connections, and Render's free plan sleeps after 15 minutes (concern 21), so the first request after waking could fail. Defence: `pool_pre_ping` on the Postgres engine. Any database error that remains becomes the 503 the spec describes, and the screen says so rather than going blank.
 8. **Render's build needs Node 24 or later and uv.** Render's native Python runtime may have neither. Defence: `render.yaml` installs uv in the build command and pins Node's version with `NODE_VERSION`. If that fails on the first deploy, a Dockerfile is the fallback, and this plan and `running.md` get corrected.
-9. **The team's time zone isn't decided yet.** `STATUS.md` lists it as open (concern 23), and `render.yaml` needs it. Defence: it's the one value this plan can't choose. Part G asks for it before writing `render.yaml`.
+9. **The team's time zone isn't decided yet.** `STATUS.md` lists it as open (concern 23), and `render.yaml` needs it. Defence: it's the one value this plan can't choose. Part G asks for it before writing `render.yaml`. Asked during the build: `Europe/London`.
 10. **Tests reaching Supabase.** The settings might be exported in a shell, or Vitest might load the real client. Defence:
     - `conftest.py` removes the three settings, the built-app tests set their own, and their tokens are signed with a key pair made during the test, never one saved in the repo, which gitleaks would flag anyway.
     - The frontend's tests pass a stand-in to `supabaseSession`. The end-to-end tests already fail any request that leaves the computer.
@@ -281,6 +290,7 @@ Every test below runs in `npm run check`, which proves success criterion 1. None
   - An unreachable database gives the 503 and its message.
   - The built frontend is served: `/assets/` with a long cache, `index.html` with no cache for any other address outside `/api`, and an unknown `/api` address is a 404 in JSON.
   - `/api/health` needs no token.
+  - Creating the app needs none of the built app's settings. `test_openapi.py` builds the API's description the way `npm run types` does, with no mode and no settings, so only one test pays for building it.
 - **`test_seed.py`, `test_persistence.py` (A):**
   - The sample data has no one recorded as adding or changing it (SD8).
   - A reset clears `people`.
@@ -373,7 +383,7 @@ Every test below runs in `npm run check`, which proves success criterion 1. None
 - **`07-screens`:** pictures of the sign-in screen, the search's results and the open menu, in both modes, as well as every screen as before.
 - **`09-console`:** no console errors or warnings, and no serious axe problems, on the sign-in screen, with the results open and with the menu open, in both modes.
 - **`08-speed`:** the top bar's search answers in under half a second with the large data (PF1).
-- **The existing files 01 to 06** pass unchanged, signed in as the stand-in. That proves "signed in, everything works as before" (criterion 2).
+- **The existing files 01 to 06** pass signed in as the stand-in, with only the changes Part F lists. That proves "signed in, everything works as before" (criterion 2).
 
 ### By hand
 

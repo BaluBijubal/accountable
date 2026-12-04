@@ -1,11 +1,11 @@
-"""The sample data keeps its promises (SD2 to SD7), and the reset command asks first (RN4)."""
+"""The sample data keeps its promises (SD2 to SD8), and the reset command asks first (RN4)."""
 
 from collections import Counter
 from datetime import date, datetime, timedelta
 
 import pytest
 from accountable import clock, seed
-from accountable.db import activities, contacts, deals, organizations, transaction
+from accountable.db import activities, contacts, deals, organizations, people, transaction
 from accountable.stages import OPEN_STAGES, PROGRESS, STAGE_NAMES, further
 from conftest import NOW, TODAY
 from sqlalchemy import insert, select
@@ -214,18 +214,29 @@ def test_another_day_gives_other_data():
     assert [o["name"] for o in a.orgs] != [o["name"] for o in b.orgs]
 
 
-def test_the_large_data_set_sizes(engine):
-    loaded = seed.load(engine, large=True)
-    assert loaded["organizations"] == 3000
-    assert loaded["contacts"] == 3000
-    assert 2900 <= loaded["deals"] <= 3100
-    assert 5000 <= loaded["activities"] <= 7000
-    all_deals = rows(engine, deals)
-    assert 950 <= sum(d["stage"] in OPEN_STAGES for d in all_deals) <= 1050
-    orgs = rows(engine, organizations)
-    assert len({o["name"] for o in orgs}) == 3000
-    people = rows(engine, contacts)
-    assert len({c["name"] for c in people}) == 3000
+def test_the_large_data_set_sizes():
+    """Counted as generated, without writing them: writing takes over a second. 08-speed loads it for real."""
+    large = seed.generate(TODAY, large=True)
+    assert len(large.orgs) == 3000
+    assert len(large.contacts) == 3000
+    assert 2900 <= len(large.deals) <= 3100
+    assert 5000 <= len(large.activities) <= 7000
+    assert 950 <= sum(d["stage"] in OPEN_STAGES for d in large.deals) <= 1050
+    assert len({o["name"] for o in large.orgs}) == 3000
+    assert len({c["name"] for c in large.contacts}) == 3000
+
+
+def test_nobody_added_or_changed_the_sample_data(seeded):
+    """It shows \"Sample data\" where a person's name would be (SD8)."""
+    for table in ("orgs", "contacts", "deals", "activities"):
+        assert all(r["created_by"] is None and r["updated_by"] is None for r in seeded[table]), table
+
+
+def test_a_reset_clears_the_people(engine):
+    with transaction(engine) as c:
+        c.execute(insert(people).values(id="local:robin@example.com", email="robin@example.com", updated_at=NOW))
+    seed.load(engine)
+    assert rows(engine, people) == []
 
 
 def test_resetting_works_with_another_connection_open(engine, make_org):
@@ -295,6 +306,21 @@ def test_with_no_terminal_and_no_yes_it_stops(engine, one_of_each):
 def test_an_empty_database_loads_without_asking(engine):
     code, asked, _ = run([], interactive=False)
     assert code == 0 and asked == []
+
+
+def test_it_resets_the_local_file_even_with_supabase_set(engine, monkeypatch):
+    """npm run seed never touches Supabase (RN4)."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:password@unreachable.invalid:5432/postgres")
+    code, _, _ = run(["--yes"], interactive=False)
+    assert code == 0
+    assert len(rows(engine, organizations)) == 30
+
+
+def test_it_brings_an_old_database_up_to_date_first(db_file):
+    """A new file gets its tables from the migrations before the reset."""
+    assert not db_file.exists()
+    code, _, _ = run(["--yes"], interactive=False)
+    assert code == 0 and db_file.exists()
 
 
 def test_activities_count_in_the_prompt(engine, one_of_each):

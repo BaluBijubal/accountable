@@ -27,6 +27,7 @@ function entry(id: number, description: string, more: Partial<Activity> = {}): A
     contact_id: null,
     deal_id: DEAL.id,
     record: DEAL,
+    added_by: 'Robin Voss',
     created_at: '2026-11-30T15:20:00',
     updated_at: '2026-11-30T15:20:00',
     ...more,
@@ -82,6 +83,17 @@ describe('Timeline (AC2 to AC6)', () => {
     ]);
   });
 
+  it('names who added each entry after the time, and the sample data where no one did (PE3)', async () => {
+    fakeBackend([
+      entry(2, 'Called Maya', { added_by: 'Tess Marsh' }),
+      entry(1, 'From the sample data', { added_by: null }),
+    ]);
+    renderTimeline();
+    await screen.findByText('Called Maya');
+    expect(entryFor('Called Maya')).toHaveTextContent('Nov 30, 2026 at 3:20 PM · Tess Marsh');
+    expect(entryFor('From the sample data')).toHaveTextContent('Nov 30, 2026 at 3:20 PM · Sample data');
+  });
+
   it('shows each entry with an icon for its type, the description and when it happened', async () => {
     fakeBackend([
       entry(5, 'Moved from Proposal to Negotiation', { kind: 'stage_change' }),
@@ -102,7 +114,7 @@ describe('Timeline (AC2 to AC6)', () => {
     expect(entryFor('Called Maya')).toHaveTextContent('Call');
     expect(entryFor('Emailed the contract')).toHaveTextContent('Email');
     expect(entryFor('Budget approved')).toHaveTextContent('Note');
-    expect(entryFor('Budget approved')).toHaveTextContent('Nov 2, 2026 at 9:05 AM');
+    expect(entryFor('Budget approved')).toHaveTextContent('Nov 2, 2026 at 9:05 AM · Robin Voss');
     expect(within(entryFor('Called Maya')).getByText('Nov 30, 2026 at 3:20 PM')).toHaveAttribute(
       'datetime',
       '2026-11-30T15:20:00',
@@ -158,7 +170,7 @@ describe('Timeline (AC2 to AC6)', () => {
   });
 
   it('ticks a follow-up as done at once, says so, and Undo reopens it (AC5)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeBackend([entry(9, 'Call Maya about the renewal', { follow_up_date: inDays(1) })]);
     renderTimeline();
     await user.click(await screen.findByRole('checkbox', { name: 'Mark follow-up done: Call Maya about the renewal' }));
@@ -186,7 +198,7 @@ describe('Timeline (AC2 to AC6)', () => {
   });
 
   it('reopens a ticked follow-up with no message', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeBackend([entry(9, 'Book the demo', { follow_up_date: inDays(-1), done: true })]);
     renderTimeline();
     await user.click(await screen.findByRole('checkbox', { name: 'Follow-up done: Book the demo' }));
@@ -197,7 +209,7 @@ describe('Timeline (AC2 to AC6)', () => {
   });
 
   it('deletes an entry after asking, and says so (AC4, DE1)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeBackend([entry(9, 'Called Maya'), entry(8, 'Sent the proposal')]);
     renderTimeline();
     await screen.findByText('Called Maya');
@@ -214,7 +226,7 @@ describe('Timeline (AC2 to AC6)', () => {
   });
 
   it('edits an entry, automatic ones included, in the activity form (AC4)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeBackend([entry(9, 'Moved from Proposal to Negotiation', { kind: 'stage_change' })]);
     renderTimeline();
     await screen.findByText('Moved from Proposal to Negotiation');
@@ -239,7 +251,7 @@ describe('Timeline (AC2 to AC6)', () => {
   });
 
   it('closes the activity form on Cancel, changing nothing', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeBackend([entry(9, 'Called Maya')]);
     renderTimeline();
     await screen.findByText('Called Maya');
@@ -262,7 +274,7 @@ describe('Timeline (AC2 to AC6)', () => {
   });
 
   it('shows 50 entries at first, then Show more brings the next ones (AC6)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const first = Array.from({ length: 50 }, (_, i) => entry(100 - i, `Entry ${100 - i}`));
     const requests = fakeApi({
       'GET /api/deals/3/timeline': { items: first, has_more: true },

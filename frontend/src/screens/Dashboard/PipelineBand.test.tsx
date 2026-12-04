@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithApp } from '../../test/render';
 import { PipelineBand } from './PipelineBand';
 import { dashboardReply, emptyDashboardReply } from '../../test/dashboard';
@@ -10,6 +10,8 @@ const legend = () =>
   within(screen.getByRole('list'))
     .getAllByRole('listitem')
     .map((item) => item.textContent);
+
+afterEach(() => vi.useRealTimers());
 
 describe('the open pipeline band (DB1)', () => {
   it('splits the pipeline across the open stages that have deals, naming each part', () => {
@@ -28,10 +30,13 @@ describe('the open pipeline band (DB1)', () => {
   });
 
   it('shows the exact figures of a part on hover', async () => {
-    const user = userEvent.setup();
+    // Tooltips wait a moment before they show. The test lets that moment pass at once.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ delay: null, advanceTimers: vi.advanceTimersByTime });
     renderWithApp(<PipelineBand open={dashboardReply().open} />);
     await user.hover(within(band()).getByRole('img', { name: 'Negotiation: $270,000 in 7 deals' }));
-    const tooltip = await screen.findByRole('tooltip', {}, { timeout: 2000 });
+    act(() => vi.advanceTimersByTime(1000));
+    const tooltip = await screen.findByRole('tooltip');
     expect(tooltip).toHaveTextContent('Negotiation: $270,000 in 7 deals');
   });
 

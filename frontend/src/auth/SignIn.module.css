@@ -1,0 +1,52 @@
+/* The sign-in screen: one panel in the middle of the page background, with no rail or top bar. */
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--page);
+}
+
+.panel {
+  width: 400px;
+  max-width: 100%;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 17px var(--sans);
+  letter-spacing: -0.01em;
+}
+
+.title {
+  font: 600 22px/1.25 var(--sans);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.problem {
+  color: var(--alert-text);
+  font-size: 14px;
+}
+
+.submit {
+  width: 100%;
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: 13px;
+}

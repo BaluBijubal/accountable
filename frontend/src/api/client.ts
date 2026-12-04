@@ -1,7 +1,8 @@
 /**
- * The `fetch` wrapper. An error reply becomes `ApiError`, which carries the field messages of
- * a 422. A connection failure becomes `BackendDownError`, and the "Accountable has stopped"
- * notice appears (SH5).
+ * The `fetch` wrapper. Every request carries the session's token. An error reply becomes
+ * `ApiError`, which carries the field messages of a 422. A 401 becomes `SignedOutError`, which
+ * ends the session (SI5). A connection failure becomes `BackendDownError`, and the "Accountable
+ * has stopped" notice appears (SH5).
  */
 import type { FieldError } from './types';
 import { reportBackendDown } from '../lib/useBackendStatus';
@@ -28,6 +29,31 @@ export class BackendDownError extends Error {
     super('Accountable has stopped');
     this.name = 'BackendDownError';
   }
+}
+
+/** The backend refused the token: the session has ended (SI5). */
+export class SignedOutError extends Error {
+  constructor() {
+    super('Your session has ended. Sign in again.');
+    this.name = 'SignedOutError';
+  }
+}
+
+type SessionConnection = {
+  token: () => Promise<string | null>;
+  /** Called on a 401. */
+  onSignedOut: () => void;
+};
+
+const noSession: SessionConnection = { token: async () => null, onSignedOut: () => {} };
+let session = noSession;
+
+/** The session provider connects the session here. Returns the way to disconnect it. */
+export function connectSession(connection: SessionConnection): () => void {
+  session = connection;
+  return () => {
+    if (session === connection) session = noSession;
+  };
 }
 
 /** Does the backend answer? Used when a reply is a bare server error, and by the notice's checks. */
@@ -68,16 +94,24 @@ async function readError(reply: Response): Promise<Error> {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = await session.token();
+  if (token !== null) headers.Authorization = `Bearer ${token}`;
   let reply: Response;
   try {
     reply = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     reportBackendDown();
     throw new BackendDownError();
+  }
+  if (reply.status === 401) {
+    session.onSignedOut();
+    throw new SignedOutError();
   }
   if (!reply.ok) throw await readError(reply);
   if (reply.status === 204) return undefined as T;

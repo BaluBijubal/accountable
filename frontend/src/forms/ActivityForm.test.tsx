@@ -21,6 +21,7 @@ const call: Activity = {
   contact_id: 5,
   deal_id: null,
   record: maya,
+  added_by: 'Robin Voss',
   created_at: '2026-11-20T09:30:00',
   updated_at: '2026-11-20T09:30:00',
 };
@@ -36,7 +37,7 @@ const done = () => screen.queryByRole('checkbox', { name: 'Done' });
 
 describe('the activity form (AC1)', () => {
   it('logs a note on a contact, now', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'POST /api/activities': { ...call, id: 8 } });
     const onOpenChange = vi.fn();
     const before = nowInput();
@@ -65,7 +66,7 @@ describe('the activity form (AC1)', () => {
   });
 
   it('logs a call on a deal, with a follow-up date', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'POST /api/activities': { ...call, id: 8 } });
     renderWithApp(<ActivityForm open onOpenChange={vi.fn()} record={renewal} />);
     await user.click(screen.getByRole('radio', { name: 'Call' }));
@@ -85,7 +86,7 @@ describe('the activity form (AC1)', () => {
   });
 
   it('needs a description', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({});
     const onOpenChange = vi.fn();
     renderWithApp(<ActivityForm open onOpenChange={onOpenChange} record={maya} />);
@@ -98,7 +99,7 @@ describe('the activity form (AC1)', () => {
   });
 
   it('offers Done once there is a follow-up date, and clearing the date clears Done', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<ActivityForm open onOpenChange={vi.fn()} record={maya} />);
     const followUp = screen.getByLabelText('Follow-up date');
 
@@ -113,7 +114,7 @@ describe('the activity form (AC1)', () => {
   });
 
   it('edits an entry, starting with what it has (AC4)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'PATCH /api/activities/7': call });
     renderWithApp(<ActivityForm open onOpenChange={vi.fn()} record={maya} activity={{ ...call, done: false }} />);
     expect(screen.getByRole('dialog', { name: 'Edit activity' })).toBeInTheDocument();
@@ -138,7 +139,7 @@ describe('the activity form (AC1)', () => {
   });
 
   it('keeps Done ticked when editing a follow-up that is done (AC4)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'PATCH /api/activities/7': call });
     renderWithApp(<ActivityForm open onOpenChange={vi.fn()} record={maya} activity={call} />);
     expect(done()).toBeChecked();
@@ -150,7 +151,7 @@ describe('the activity form (AC1)', () => {
   });
 
   it('edits an entry with no follow-up, without a Done', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'PATCH /api/activities/7': call });
     const note: Activity = { ...call, type: 'note', follow_up_date: null, done: false };
     renderWithApp(<ActivityForm open onOpenChange={vi.fn()} record={maya} activity={note} />);

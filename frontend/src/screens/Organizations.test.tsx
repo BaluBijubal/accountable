@@ -66,7 +66,7 @@ describe('searching, sorting and paging (TB2 to TB4)', () => {
   });
 
   it('sorts by open value when its heading is clicked, then the other way', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/organizations': tablePage([brightwater], 1, 1) });
     renderWithApp(<Organizations />, '/organizations');
     await rowOf('Brightwater Clinics');
@@ -78,7 +78,7 @@ describe('searching, sorting and paging (TB2 to TB4)', () => {
   });
 
   it('goes to the page whose number is clicked', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({
       'GET /api/organizations?sort=name&dir=asc&page=1': tablePage([brightwater], 60, 1),
       'GET /api/organizations?sort=name&dir=asc&page=3': tablePage([halden], 60, 3),
@@ -93,7 +93,7 @@ describe('searching, sorting and paging (TB2 to TB4)', () => {
   });
 
   it('says when nothing matches the search, and Clear search shows every organization again', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({
       'GET /api/organizations?q=zzz&sort=name&dir=asc&page=1': tablePage([], 0, 1),
       'GET /api/organizations': tablePage([brightwater, halden], 2, 1),
@@ -108,7 +108,7 @@ describe('searching, sorting and paging (TB2 to TB4)', () => {
   });
 
   it('says there are no organizations yet, and offers Add organization', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/organizations': tablePage([], 0, 1), ...industries });
     renderWithApp(<Organizations />, '/organizations');
 
@@ -120,7 +120,7 @@ describe('searching, sorting and paging (TB2 to TB4)', () => {
 
 describe('adding, editing and deleting an organization (TB5, DE1, FM8)', () => {
   it('Edit fetches the organization, then opens its form with the notes filled in', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations': tablePage([brightwater, halden], 2, 1),
       'GET /api/organizations/1': brightwaterDetail,
@@ -137,7 +137,7 @@ describe('adding, editing and deleting an organization (TB5, DE1, FM8)', () => {
   });
 
   it('Delete asks first, says what happens to its contacts and deals, then takes it off the table', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let rows: OrganizationRow[] = [brightwater, halden];
     const requests = fakeApi({
       'GET /api/organizations': () => tablePage(rows, rows.length, 1),
@@ -161,7 +161,7 @@ describe('adding, editing and deleting an organization (TB5, DE1, FM8)', () => {
   });
 
   it('shows a new organization at the top of the table at once, and links to it once it is saved', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let rows: OrganizationRow[] = [brightwater];
     fakeApi({
       'GET /api/organizations': () => tablePage(rows, rows.length, 1),

@@ -118,6 +118,7 @@ def recent(conn: Connection) -> list[dict[str, Any]]:
             "description": r["description"],
             "occurred_at": r["occurred_at"],
             "record": record_of(r),
+            "added_by": r["added_by"],
         }
         for r in conn.execute(query).mappings()
     ]

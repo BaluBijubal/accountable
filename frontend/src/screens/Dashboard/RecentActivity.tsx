@@ -3,7 +3,7 @@ import type { RecentActivity as Entry } from '../../api/types';
 import { EmptyState } from '../../components/EmptyState';
 import { Panel } from '../../components/Panel';
 import { EntryIcon, WhereLogged } from '../../components/Timeline';
-import { dateTime } from '../../lib/format';
+import { dateTime, personName } from '../../lib/format';
 import s from './Dashboard.module.css';
 
 export function RecentActivity({ entries }: { entries: Entry[] }) {
@@ -24,9 +24,10 @@ export function RecentActivity({ entries }: { entries: Entry[] }) {
                 <p className={s.actText}>{entry.description}</p>
                 <WhereLogged record={entry.record} />
               </div>
-              <time className={s.actWhen} dateTime={entry.occurred_at}>
-                {dateTime(entry.occurred_at)}
-              </time>
+              <p className={s.actWhen}>
+                <time dateTime={entry.occurred_at}>{dateTime(entry.occurred_at)}</time>{' '}
+                <span className={s.actBy}>· {personName(entry.added_by)}</span>
+              </p>
             </li>
           ))}
         </ol>

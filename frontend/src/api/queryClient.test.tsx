@@ -4,7 +4,7 @@ import { QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reportBackendUp } from '../lib/useBackendStatus';
 import { fakeApi, reply } from '../test/fakeApi';
-import { api, ApiError, BackendDownError } from './client';
+import { api, ApiError, BackendDownError, SignedOutError } from './client';
 import { makeQueryClient } from './queryClient';
 
 /** A reply that can't be read: neither an error from the server nor a stopped backend. */
@@ -41,6 +41,12 @@ describe('the query client', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(fetchDeals(makeQueryClient())).rejects.toBeInstanceOf(BackendDownError);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('never tries again when the session has ended', async () => {
+    const requests = fakeApi({ 'GET /api/deals': reply(401, { detail: 'Sign in to continue' }) });
+    await expect(fetchDeals(makeQueryClient())).rejects.toBeInstanceOf(SignedOutError);
+    expect(requests).toHaveLength(1);
   });
 
   it('never tries a change again', async () => {

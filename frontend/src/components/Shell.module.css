@@ -61,30 +61,29 @@
   font-weight: 600;
 }
 
-/* The light and dark toggle, at the foot of the rail. It looks like a section, never highlighted. */
-.foot {
-  margin-top: auto;
-}
-
-.toggle {
-  width: 100%;
-}
-
 .rail :focus-visible {
   outline-color: var(--primary);
+}
+
+/* Beside the rail: the top bar (SH8), then the page, which scrolls under it. */
+.side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
 }
 
 .main {
   min-width: 0;
   overflow: auto;
-  padding: 30px 36px 40px;
+  padding: 8px 36px 40px;
   position: relative;
 }
 
 /* Below 1360px: icons only. The names stay for screen readers and show as tooltips. */
 @media (max-width: 1199px) {
   .main {
-    padding: 28px 24px 32px;
+    padding: 8px 24px 32px;
   }
 }
 

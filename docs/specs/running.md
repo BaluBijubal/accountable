@@ -30,7 +30,7 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
 
 ### The built app and Render
 
-- **RN7.** `npm start` runs the built app on this computer the way Render runs it, to try it before a deploy. It installs whatever is missing, builds the frontend, and starts one server at `http://127.0.0.1:8080` that serves the frontend and the API. It signs in with Supabase and keeps the data in Postgres on Supabase, using the settings in `.env`. Like Render, it runs the migrations as it starts (RN10). Ctrl+C stops it.
+- **RN7.** `npm start` runs the built app on this computer the way Render runs it, to try it before a deploy. It installs whatever is missing, builds the frontend, and starts one server at `http://127.0.0.1:8080` that serves the frontend and the API. It signs in with Supabase and keeps the data in Postgres on Supabase, using the settings in `.env`. Like Render, it runs the migrations as it starts (RN10). If another program has port 8080, it says so and stops. Ctrl+C stops it.
 - **RN8.** The built app's settings are `DATABASE_URL` (Supabase's Postgres connection string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. On this computer they live in `.env`, which git ignores, and `.env.example` lists them with no values. On Render they're entered in the service's settings, never in `render.yaml`. If one is missing, the built app won't start, and says which.
 - **RN9.** Accountable runs on Render's free plan as one web service, described in `render.yaml`. FastAPI serves the built frontend and the API, and it answers at the service's onrender.com address. Render deploys `main` each time it changes, once CI has passed on it.
 - **RN10.** Every start of the backend, in local mode or the built app, brings the database's tables up to date with the migrations before it answers. A database with no tables gets them, then the sample data: a new local file, or Supabase on the first deploy. A local database made before migrations keeps its data and is brought up to date.
@@ -63,7 +63,7 @@ Only `npm start` reads `.env`, so `npm run dev`, `npm run seed`, `npm test` and 
 - Its build installs the packages as locked (`npm ci`, `uv sync --locked`) and runs `npm run build`.
 - Its start command runs uvicorn on `0.0.0.0` at Render's `$PORT`. The backend runs the migrations, then serves `frontend/dist/` and the API.
 - Its health check is `/api/health`.
-- It names `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` with `sync: false`, so Render asks for their values and the file holds none. It sets `TZ` to the team's time zone, which isn't a secret (concern 23).
+- It names `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` with `sync: false`, so Render asks for their values and the file holds none. It sets `TZ` to the team's time zone, `Europe/London`, which isn't a secret (concern 23).
 - `DATABASE_URL` is Supabase's session pooler connection string, which works over IPv4. Supabase's direct connection needs IPv6.
 
 ### Serving the built frontend

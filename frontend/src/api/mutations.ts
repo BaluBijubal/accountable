@@ -11,7 +11,7 @@
  */
 import { useMutation, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { sayError } from '../components/Messages';
-import { ApiError, BackendDownError } from './client';
+import { ApiError, BackendDownError, SignedOutError } from './client';
 
 type Saved = [QueryKey, unknown][];
 
@@ -61,8 +61,9 @@ export function useInstantMutation<V, R>(options: InstantOptions<V, R>) {
     onError: (error, vars, context) => {
       context?.saved.forEach(([key, data]) => qc.setQueryData(key, data));
       if (options.onError?.(error, vars)) return;
-      // When the backend has stopped, the full-page notice says so.
-      if (error instanceof BackendDownError) return;
+      // When the backend has stopped, the full-page notice says so. When the session has ended,
+      // the sign-in screen does (SI5), with no second message.
+      if (error instanceof BackendDownError || error instanceof SignedOutError) return;
       const what = typeof options.what === 'function' ? options.what(vars) : options.what;
       sayError(failureMessage(error, what));
     },

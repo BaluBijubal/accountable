@@ -7,7 +7,7 @@ import { Button, ButtonLink, IconButton } from './Button';
 
 describe('Button', () => {
   it("doesn't send the form it sits in unless it's the submit button", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
     const onCancel = vi.fn();
     renderWithApp(
@@ -35,7 +35,7 @@ describe('Button', () => {
 
 describe('ButtonLink', () => {
   it('looks like a button and goes to its address', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { router } = renderWithApp(
       <ButtonLink to="/deals" variant="primary" className="back" icon={<span aria-hidden="true">←</span>}>
         Go to Deals
@@ -53,7 +53,7 @@ describe('ButtonLink', () => {
 
 describe('IconButton', () => {
   it('is named by its label, which is also its tooltip, and is pressed like any button', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onClick = vi.fn();
     renderWithApp(
       <>

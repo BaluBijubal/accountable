@@ -8,7 +8,7 @@ import { fakeApi, reply, type FakeRequest } from '../test/fakeApi';
 import { renderWithApp } from '../test/render';
 import { DealPage } from './DealPage';
 import { Deals } from './Deals';
-import { asked, noTimeline, subscription, tablePage, tracking } from '../test/records';
+import { asked, noTimeline, subscription, tablePage, tracking, who } from '../test/records';
 
 /** The page at its real address, with the Deals table it goes back to. */
 function openAt(path: string) {
@@ -21,8 +21,11 @@ function openAt(path: string) {
   );
 }
 
-/** Serves `deal` as deal 3, as the server would. */
-const serve = (deal: Deal) => ({ 'GET /api/deals/3': deal, 'GET /api/deals/3/timeline': noTimeline });
+/** Serves `deal` as deal 3, as the server would, with who added it and last changed it. */
+const serve = (deal: Deal, people: typeof who | { added_by: null; changed_by: null } = who) => ({
+  'GET /api/deals/3': { ...deal, ...people },
+  'GET /api/deals/3/timeline': noTimeline,
+});
 
 /** A figure's label and what it shows: "Probability" gives its "50%". */
 const figure = (label: string) => screen.getByText(label).parentElement!;
@@ -58,8 +61,26 @@ describe("a deal's page (RP3)", () => {
     expect(details).toHaveTextContent('Proposal');
   });
 
+  it('ends its details with who added it and who last changed it, and when (RP5)', async () => {
+    fakeApi(serve({ ...subscription, updated_at: '2026-11-30T16:45:00' }));
+    openAt('/deals/3');
+
+    const details = await screen.findByRole('region', { name: 'Details' });
+    expect(within(details).getByText('Added').nextSibling).toHaveTextContent('Robin Voss · Nov 1, 2026');
+    expect(within(details).getByText('Last changed').nextSibling).toHaveTextContent('Tess Marsh · Nov 30, 2026');
+  });
+
+  it('names the sample data where a person would be (SD8)', async () => {
+    fakeApi(serve(subscription, { added_by: null, changed_by: null }));
+    openAt('/deals/3');
+
+    const details = await screen.findByRole('region', { name: 'Details' });
+    expect(within(details).getByText('Added').nextSibling).toHaveTextContent('Sample data · Nov 1, 2026');
+    expect(within(details).getByText('Last changed').nextSibling).toHaveTextContent('Sample data · Nov 1, 2026');
+  });
+
   it('says "No organization", "No contact" and None when they are missing', async () => {
-    fakeApi({ 'GET /api/deals/4': tracking, 'GET /api/deals/4/timeline': noTimeline });
+    fakeApi({ 'GET /api/deals/4': { ...tracking, ...who }, 'GET /api/deals/4/timeline': noTimeline });
     openAt('/deals/4');
 
     const details = await screen.findByRole('region', { name: 'Details' });
@@ -133,7 +154,7 @@ describe('the row of stages (RP3, ST1, ST2)', () => {
   });
 
   it("moves the deal to the stage that is clicked, with that stage's probability", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = serveMoves();
     openAt('/deals/3');
     await screen.findByRole('heading', { level: 1, name: 'Brightwater annual subscription' });
@@ -151,7 +172,7 @@ describe('the row of stages (RP3, ST1, ST2)', () => {
   });
 
   it('sets the close date to today when the deal is won', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     serveMoves();
     openAt('/deals/3');
     await screen.findByRole('heading', { level: 1, name: 'Brightwater annual subscription' });
@@ -168,7 +189,7 @@ describe('the row of stages (RP3, ST1, ST2)', () => {
 
 describe('logging and editing from the page (RP3)', () => {
   it('Log activity opens the activity form, and Cancel closes it', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi(serve(subscription));
     openAt('/deals/3');
 
@@ -179,7 +200,7 @@ describe('logging and editing from the page (RP3)', () => {
   });
 
   it("Edit opens the deal's form with its details", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi(serve(subscription));
     openAt('/deals/3');
 
@@ -193,7 +214,7 @@ describe('logging and editing from the page (RP3)', () => {
 
 describe('deleting from the page (DE1, DE3)', () => {
   it('asks first, then deletes it and goes back to the Deals table', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       ...serve(subscription),
       'GET /api/deals/3/delete-impact': { activities: 2 },

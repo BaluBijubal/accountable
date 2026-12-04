@@ -1,0 +1,99 @@
+/* Your initials in a 36px Marigold circle with Midnight text, in both modes, 13px at 600 (SH10). */
+.initials {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--on-bright);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.initials:hover,
+.initials[data-state='open'] {
+  box-shadow: 0 0 0 3px var(--field-line);
+}
+
+/* 240px wide, lined up with the initials' right edge, in the panel color on --shadow-pop. */
+.menu {
+  width: 240px;
+  padding: 6px;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  z-index: 50;
+  animation: fade var(--move) var(--ease-out);
+}
+
+.who {
+  padding: 8px 10px 10px;
+}
+
+.name,
+.email {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.email {
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.label {
+  padding: 8px 10px 4px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  outline: none;
+}
+
+.item svg {
+  color: var(--ink-muted);
+  flex: none;
+}
+
+.item[data-highlighted] {
+  background: var(--hover);
+}
+
+.tick {
+  margin-left: auto;
+  display: flex;
+}
+
+.item .tick svg {
+  color: var(--green-text);
+}
+
+.divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--line);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

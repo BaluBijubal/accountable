@@ -6,15 +6,39 @@ import { useBackendStatus } from '../lib/useBackendStatus';
 import { Mark } from './Mark';
 import s from './BackendDown.module.css';
 
+const WORDS = {
+  local: {
+    title: 'Accountable has stopped',
+    body: (
+      <>
+        <p>Your data is safe. To carry on, start Accountable again from the terminal:</p>
+        <code className={s.command}>npm run dev</code>
+        <p className={s.waiting}>This page reconnects by itself once it's running.</p>
+      </>
+    ),
+  },
+  built: {
+    title: "Accountable can't be reached",
+    body: (
+      <>
+        <p>Your data is safe. Check your internet connection.</p>
+        <p className={s.waiting}>This page reconnects by itself once Accountable answers.</p>
+      </>
+    ),
+  },
+};
+
 /**
- * When the backend can't be reached, this covers the page: Accountable has stopped, and how to
- * start it again (SH5). It checks every 3 seconds and goes once the backend answers.
+ * When the backend can't be reached, this covers the page (SH5). Under `npm run dev` it says
+ * Accountable has stopped and how to start it again; in the built app, to check the internet
+ * connection. It checks every 3 seconds and goes once the backend answers.
  */
-export function BackendDown() {
+export function BackendDown({ local = import.meta.env.DEV }: { local?: boolean }) {
   const qc = useQueryClient();
   const onBack = useCallback(() => void qc.invalidateQueries(), [qc]);
   const down = useBackendStatus(backendAnswers, onBack);
   if (!down) return null;
+  const words = local ? WORDS.local : WORDS.built;
   return (
     <div
       className={s.cover}
@@ -31,12 +55,10 @@ export function BackendDown() {
           </span>
         </div>
         <h1 id="backend-down-title" className={s.title}>
-          Accountable has stopped
+          {words.title}
         </h1>
         <div id="backend-down-body" className={s.body}>
-          <p>Your data is safe. To carry on, start Accountable again from the terminal:</p>
-          <code className={s.command}>npm run dev</code>
-          <p className={s.waiting}>This page reconnects by itself once it's running.</p>
+          {words.body}
         </div>
       </div>
     </div>

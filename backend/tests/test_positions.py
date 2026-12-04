@@ -6,11 +6,12 @@ from itertools import pairwise
 import pytest
 from accountable import rules
 from accountable.db import transaction
+from conftest import as_robin
 
 
 def move(engine, deal_id, stage, after_id=None):
     with transaction(engine) as c:
-        return rules.move_deal(c, deal_id, stage, after_id)
+        return rules.move_deal(c, deal_id, stage, after_id, by=as_robin(c))
 
 
 @pytest.fixture
@@ -97,7 +98,7 @@ def test_sixty_drops_into_the_same_gap_renumber_and_keep_the_order(engine, make_
 def test_a_stage_change_in_the_form_and_a_new_deal_go_to_the_top(engine, column, read, make_deal):
     a, b, c, x = column()
     with transaction(engine) as conn:
-        rules.update_deal(conn, x, {"stage": "proposal"})
+        rules.update_deal(conn, x, {"stage": "proposal"}, by=as_robin(conn))
     assert read.column("proposal") == [x, a, b, c]
     y = make_deal(name="y", stage="proposal")
     assert read.column("proposal")[0] == y
@@ -109,7 +110,7 @@ def test_hidden_won_deals_dont_upset_the_order_of_the_ones_on_the_board(engine, 
     h = make_deal(name="H, won 40 days ago", stage="won", close_date=date(2026, 10, 22))
     a = make_deal(name="A", stage="won", close_date=date(2026, 11, 28))
     with transaction(engine) as conn:
-        rules.move_deal(conn, h, "won", a)  # H now sits between A and B
+        rules.move_deal(conn, h, "won", a, by=as_robin(conn))  # H now sits between A and B
     assert read.column("won") == [a, h, b]
 
     x = make_deal(name="X", stage="negotiation")

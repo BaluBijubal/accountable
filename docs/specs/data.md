@@ -9,7 +9,7 @@ One area of Accountable's spec. [`docs/spec.md`](../spec.md) has the summary, th
 The same tables live in SQLite in local mode and the tests, and in Postgres on Supabase in the built app, through SQLAlchemy Core. Alembic's migrations, in `backend/accountable/migrations/`, make and change them on both (RN10, concern 14). Only `db.py` holds what applies to one database:
 
 - **SQLite:** every connection switches on foreign keys, WAL mode and a 5-second busy timeout, so a reset can run while the app is open. Writes start with `BEGIN IMMEDIATE`. Python's `lower()` takes the place of SQLite's own, which only knows A to Z, so search ignores case the way Postgres's does (concern 15).
-- **Postgres:** each write takes one transaction-level lock first (`pg_advisory_xact_lock`), so writes run one at a time, as they do on SQLite, and the rules see the data the way the tests do. For a small team, the wait is a few milliseconds at most.
+- **Postgres:** each write takes one transaction-level lock first (`pg_advisory_xact_lock`), so writes run one at a time, as they do on SQLite, and the rules see the data the way the tests do. For a small team, the wait is a few milliseconds at most. Every table has row level security switched on with no policies, so Supabase's Data API finds nothing in them (concern 29); the backend owns the tables, so it isn't restricted.
 
 Dates and times are stored without a time zone, in the backend's (concern 23): as ISO text on SQLite, and as `date` and `timestamp` on Postgres. CHECK constraints hold the allowed values below.
 
@@ -92,6 +92,7 @@ Errors:
 - A missing record is 404: `{"detail": "Deal not found"}`.
 - A failed check, or a broken rule such as a won deal closing after today, is 422: `{"detail": [{"field": "value", "message": "Enter a value"}]}`. The messages are the same plain English as the frontend's Zod schemas.
 - If the database can't be reached, 503: `{"detail": "Accountable can't reach its database. Try again in a minute."}`.
+- If Supabase's signing keys can't be fetched to check a token, 503: `{"detail": "Accountable can't reach its sign-in service. Try again in a minute."}`.
 
 A record read on its own carries `added_by` and `changed_by`, and each timeline and Recent activity entry carries `added_by`: the person's name (PE1), or null for the sample data.
 

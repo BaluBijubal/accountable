@@ -8,6 +8,7 @@ import { Chip, LateChip, StageChip, StatusChip } from '../components/Chip';
 import { useConfirmDelete } from '../components/ConfirmDelete';
 import { EmptyState } from '../components/EmptyState';
 import { Website } from '../components/Links';
+import { AddedAndChanged } from '../components/AddedAndChanged';
 import { Panel } from '../components/Panel';
 import { RecordMissing } from '../components/RecordMissing';
 import { Timeline } from '../components/Timeline';
@@ -112,6 +113,7 @@ export function OrganizationPage() {
               <dd>{o.industry ?? <span className={s.none}>None</span>}</dd>
               <dt>Notes</dt>
               <dd className={s.notes}>{o.notes ?? <span className={s.none}>None</span>}</dd>
+              <AddedAndChanged record={o} />
             </dl>
           </Panel>
           <Panel title="Contacts" aside={plural(o.contacts.length, 'contact', 'contacts')}>

@@ -8,6 +8,7 @@ import { StatusChip } from '../components/Chip';
 import { useConfirmDelete } from '../components/ConfirmDelete';
 import { EmptyState } from '../components/EmptyState';
 import { RecordLink } from '../components/Links';
+import { AddedAndChanged } from '../components/AddedAndChanged';
 import { Panel } from '../components/Panel';
 import { RecordMissing } from '../components/RecordMissing';
 import { Timeline } from '../components/Timeline';
@@ -105,6 +106,7 @@ export function ContactPage() {
               <dd>
                 <StatusChip status={c.status} />
               </dd>
+              <AddedAndChanged record={c} />
             </dl>
           </Panel>
           <Panel title="Deals" aside={`${plural(c.deals.length, 'deal', 'deals')} as main contact`}>

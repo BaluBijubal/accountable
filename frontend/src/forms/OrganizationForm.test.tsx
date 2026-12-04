@@ -27,7 +27,7 @@ const saved = (requests: FakeRequest[], method: string) =>
 
 describe('the organization form (FM1, FM2)', () => {
   it('adds an organization with what was typed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations/industries': industries,
       'POST /api/organizations': { ...halden, id: 9, name: 'Northwind Health' },
@@ -53,7 +53,7 @@ describe('the organization form (FM1, FM2)', () => {
   });
 
   it('needs a name', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/organizations/industries': industries });
     const onOpenChange = vi.fn();
     renderWithApp(<OrganizationForm open onOpenChange={onOpenChange} />);
@@ -74,7 +74,7 @@ describe('the organization form (FM1, FM2)', () => {
   });
 
   it('edits an organization, starting with what it has', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations/industries': industries,
       'PATCH /api/organizations/4': { ...halden, name: 'Halden Freight Group' },

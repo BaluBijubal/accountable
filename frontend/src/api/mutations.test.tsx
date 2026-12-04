@@ -4,7 +4,7 @@ import { QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sayError } from '../components/Messages';
 import { fakeApi } from '../test/fakeApi';
-import { api, ApiError, BackendDownError } from './client';
+import { api, ApiError, BackendDownError, SignedOutError } from './client';
 import {
   failureMessage,
   patchInPages,
@@ -122,6 +122,17 @@ describe('a change', () => {
     const { result } = renderHook(() => useInstantMutation(renameOptions(server)), { wrapper });
 
     act(() => result.current.mutate({ id: 2, name: 'Pier 10' }));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(client.getQueryData(FIRST_PAGE)).toEqual(firstPage);
+    expect(sayError).not.toHaveBeenCalled();
+  });
+
+  it('goes back as it was and leaves the message to the sign-in screen when the session has ended (SI5)', async () => {
+    const { client, wrapper } = setup();
+    const server = vi.fn().mockRejectedValue(new SignedOutError());
+    const { result } = renderHook(() => useInstantMutation(renameOptions(server)), { wrapper });
+
+    act(() => result.current.mutate({ id: 1, name: 'Harbor renewal 2027' }));
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(client.getQueryData(FIRST_PAGE)).toEqual(firstPage);
     expect(sayError).not.toHaveBeenCalled();

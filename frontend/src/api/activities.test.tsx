@@ -26,6 +26,7 @@ function activity(id: number, changes: Partial<Activity>): Activity {
     contact_id: 5,
     deal_id: 3,
     record: harborRenewal,
+    added_by: 'Robin Voss',
     created_at: '2026-11-27T17:00:00Z',
     updated_at: '2026-11-27T17:00:00Z',
     ...changes,
@@ -56,6 +57,7 @@ const recent = (a: Activity): RecentActivity => ({
   description: a.description,
   occurred_at: a.occurred_at,
   record: a.record,
+  added_by: a.added_by,
 });
 
 const won = { count: 0, revenue: 0 };
@@ -134,7 +136,7 @@ describe('logging an activity', () => {
     expect(requests[0]).toMatchObject({ method: 'POST', path: '/api/activities', body });
     const logged = entries(client, 'deals', 3)![0];
     expect(logged.id).toBeLessThan(0);
-    expect(logged).toMatchObject({ ...body, kind: 'logged', record: harborRenewal });
+    expect(logged).toMatchObject({ ...body, kind: 'logged', record: harborRenewal, added_by: null });
     expect(entries(client, 'deals', 3)).toHaveLength(2);
     expect(client.getQueryData(keys.timeline('contacts', 5))).toEqual(contactTimeline);
     expect(say).toHaveBeenCalledWith({ title: 'Activity logged.' });
@@ -164,6 +166,22 @@ describe('logging an activity', () => {
       deal_id: null,
       record: mayaChen,
     });
+  });
+
+  it('names the signed-in person as who added it, at once (PE3)', async () => {
+    fakeApi({ 'POST /api/activities': activity(20, {}) });
+    const { client, wrapper } = setup();
+    client.setQueryData(keys.me, { name: 'Tess Marsh', email: 'tess@example.com' });
+    const { result } = renderHook(() => useLogActivity(), { wrapper });
+
+    act(() =>
+      result.current.mutate({
+        body: { type: 'email', description: 'Sent a quote', done: false },
+        record: harborRenewal,
+      }),
+    );
+    await succeeds(result);
+    expect(entries(client, 'deals', 3)![0].added_by).toBe('Tess Marsh');
   });
 
   it("leaves a timeline that isn't loaded alone", async () => {

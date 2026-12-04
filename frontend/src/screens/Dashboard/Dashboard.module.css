@@ -316,11 +316,26 @@
   line-height: 1.4;
 }
 
+/* When, then who added it (PE3). */
 .actWhen {
-  font: 12px var(--mono);
+  font-size: 12px;
   color: var(--ink-muted);
-  white-space: nowrap;
   margin-top: 2px;
+  max-width: 240px;
+  text-align: right;
+}
+
+.actWhen time {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+/* Who added it keeps to one line, and moves under the time as a whole when there's no room beside
+   it. A name or email too long for the column still breaks, inside its own box. */
+.actBy {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* Narrower windows: the four headline panels go two by two, so the figures keep their size. */

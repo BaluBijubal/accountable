@@ -8,6 +8,16 @@ def errors(reply) -> dict[str, str]:
     return {e["field"]: e["message"] for e in reply.json()["detail"]}
 
 
+# ------------------------------------------------------------------ signed out
+
+
+def test_signed_out_is_a_401_asking_to_sign_in(client):
+    reply = client.post("/api/organizations", json={}, headers={"Authorization": ""})
+    assert reply.status_code == 401
+    assert reply.json() == {"detail": "Sign in to continue"}
+    assert reply.headers["www-authenticate"] == "Bearer"
+
+
 # ------------------------------------------------------------------ required
 
 

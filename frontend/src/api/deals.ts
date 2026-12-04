@@ -8,6 +8,7 @@ import { keys, type TableParams } from './keys';
 import { patchInPages, prependToPages, removeFromPages, temporaryId, useInstantMutation } from './mutations';
 import type {
   Deal,
+  DealDetail,
   DealCreate,
   DealImpact,
   DealPage,
@@ -29,7 +30,7 @@ export function useDealList(params: TableParams) {
 }
 
 export function useDeal(id: number, enabled = true) {
-  return useQuery({ queryKey: keys.deal(id), queryFn: () => api.get<Deal>(`/deals/${id}`), enabled });
+  return useQuery({ queryKey: keys.deal(id), queryFn: () => api.get<DealDetail>(`/deals/${id}`), enabled });
 }
 
 export const dealImpact = (id: number) => api.get<DealImpact>(`/deals/${id}/delete-impact`);
@@ -71,7 +72,7 @@ function onBoard(stage: Stage, closeDate: string | null): boolean {
 
 function patchDealEverywhere(qc: QueryClient, id: number, patch: Partial<Deal>) {
   patchInPages<Deal>(qc, ['deals', 'list'], id, patch);
-  qc.setQueryData<Deal>(keys.deal(id), (d) => (d ? { ...d, ...patch } : d));
+  qc.setQueryData<DealDetail>(keys.deal(id), (d) => (d ? { ...d, ...patch } : d));
 }
 
 type DealVars = { body: DealCreate; organization: Ref | null; contact: Ref | null };
@@ -152,7 +153,7 @@ export function useMoveDeal() {
       qc.setQueryData<Pipeline>(keys.pipeline, (p) => (p ? applyMove(p, id, stage, afterId, today) : p));
       if (stage !== from) {
         const probability = STAGE[stage].probability;
-        qc.setQueryData<Deal>(keys.deal(id), (d) => {
+        qc.setQueryData<DealDetail>(keys.deal(id), (d) => {
           if (!d) return d;
           const close = isClosed(stage) ? today : d.close_date;
           return {

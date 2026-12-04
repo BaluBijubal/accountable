@@ -85,6 +85,7 @@ export const RECENT: RecentActivity[] = [
     description: 'Talked through pricing',
     occurred_at: '2026-12-01T15:20:00',
     record: MAYA,
+    added_by: 'Robin Voss',
   },
   {
     id: 32,
@@ -93,6 +94,7 @@ export const RECENT: RecentActivity[] = [
     description: 'Moved from Proposal to Negotiation',
     occurred_at: '2026-11-30T09:05:00',
     record: BRIGHTWATER,
+    added_by: 'Tess Marsh',
   },
   {
     id: 33,
@@ -101,6 +103,7 @@ export const RECENT: RecentActivity[] = [
     description: 'Maya Chen is now a customer',
     occurred_at: '2026-11-28T11:45:00',
     record: MAYA,
+    added_by: null,
   },
 ];
 
@@ -159,7 +162,7 @@ type Routes = Parameters<typeof fakeApi>[0];
  */
 export async function showDashboard(reply: DashboardReply = dashboardReply(), routes: Routes = {}) {
   const requests = fakeApi({ 'GET /api/dashboard': reply, ...routes });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const { client } = renderWithApp(
     <>
       <Dashboard />

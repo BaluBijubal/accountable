@@ -6,7 +6,7 @@ import { Tooltip } from './Tooltip';
 
 describe('Tooltip', () => {
   it('shows its label when its button has focus', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(
       <Tooltip label="Add a deal at this stage" side="bottom">
         <button type="button">+</button>
@@ -17,7 +17,7 @@ describe('Tooltip', () => {
   });
 
   it('shows nothing when turned off', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(
       <Tooltip label="Deals" enabled={false}>
         <button type="button">Deals</button>

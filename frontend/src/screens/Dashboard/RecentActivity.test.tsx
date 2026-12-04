@@ -7,14 +7,14 @@ import { RECENT } from '../../test/dashboard';
 const recent = () => screen.getByRole('region', { name: 'Recent activity' });
 
 describe('the recent activity (DB6)', () => {
-  it('lists the entries newest first, each with what it was and when it happened', () => {
+  it('lists the entries newest first, each with what it was, when it happened and who added it (PE3)', () => {
     renderWithApp(<RecentActivity entries={RECENT} />);
     expect(within(recent()).getByText('Newest first')).toBeInTheDocument();
     const entries = within(recent()).getAllByRole('listitem');
     expect(entries.map((entry) => entry.textContent)).toEqual([
-      'CallTalked through pricingwith Maya ChenDec 1, 2026 at 3:20 PM',
-      'Stage changeMoved from Proposal to Negotiationon Brightwater annual subscriptionNov 30, 2026 at 9:05 AM',
-      'Became a customerMaya Chen is now a customerwith Maya ChenNov 28, 2026 at 11:45 AM',
+      'CallTalked through pricingwith Maya ChenDec 1, 2026 at 3:20 PM · Robin Voss',
+      'Stage changeMoved from Proposal to Negotiationon Brightwater annual subscriptionNov 30, 2026 at 9:05 AM · Tess Marsh',
+      'Became a customerMaya Chen is now a customerwith Maya ChenNov 28, 2026 at 11:45 AM · Sample data',
     ]);
   });
 

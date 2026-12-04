@@ -6,7 +6,7 @@ import { RecordMissing } from './RecordMissing';
 
 describe('RecordMissing (SH4)', () => {
   it('says the deal no longer exists, with a link back to Deals', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { router } = renderWithApp(<RecordMissing kind="deal" />, '/deals/404');
     expect(screen.getByRole('heading', { name: 'This deal no longer exists' })).toBeInTheDocument();
     expect(screen.getByText('It may have been deleted.')).toBeInTheDocument();

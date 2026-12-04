@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// `npm run dev`: installs whatever is missing, starts the backend and the frontend
-// together, and opens the dashboard in the browser. `--install-only` stops after
+// `npm run dev`: installs whatever is missing, starts the backend in local mode and the
+// frontend together, and opens the dashboard in the browser. Local mode keeps the data in
+// SQLite on this computer and signs in with the stand-in, never Supabase (RN1, SI6). `--install-only` stops after
 // installing, which is what `npm test` and the checks do first (scripts/parts.mjs).
 //
 // This runs before `npm install`, so it uses only Node's own modules.
@@ -174,7 +175,9 @@ process.on('exit', () => {
 });
 
 say('Starting Accountable...');
-start('api', 'uv', ['run', 'uvicorn', 'accountable.app:app', '--host', '127.0.0.1', '--port', String(API_PORT)]);
+start('api', 'uv', ['run', 'uvicorn', 'accountable.app:app', '--host', '127.0.0.1', '--port', String(API_PORT)], {
+  ACCOUNTABLE_MODE: 'local',
+});
 start('web', 'npm', ['run', 'dev', '--workspace', 'frontend', '--', '--port', String(WEB_PORT), '--strictPort'], {
   ACCOUNTABLE_API_PORT: String(API_PORT),
 });

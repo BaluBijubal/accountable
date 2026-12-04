@@ -24,7 +24,8 @@ type Answer = unknown | ((request: FakeRequest) => unknown);
 
 /**
  * Stands in for the backend. Each route is "METHOD /api/path", with or without its query
- * string, and answers with a body, a `reply(status, body)`, or a function of the request.
+ * string, and answers with a body, a `reply(status, body)`, or a function of the request, which
+ * can return a promise to hold its answer back.
  * The exact path with its query string wins over the bare path. A request with no route
  * gets a 404 that names it, so a missing route shows up in the test's failure.
  * Returns the requests made, in order.
@@ -42,7 +43,7 @@ export function fakeApi(routes: Record<string, Answer>) {
       const key = [`${method} ${path}`, `${method} ${path.split('?')[0]}`].find((k) => k in routes);
       if (key === undefined) return json(404, { detail: `No fake route for ${method} ${path}` });
       const route = routes[key];
-      const answer = typeof route === 'function' ? route(request) : route;
+      const answer = await (typeof route === 'function' ? route(request) : route);
       if (answer instanceof FakeReply) return json(answer.status, answer.body);
       return answer === undefined ? new Response(null, { status: 204 }) : json(200, answer);
     }),

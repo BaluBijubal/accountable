@@ -9,6 +9,7 @@ import { LateChip, StageChip } from '../components/Chip';
 import { useConfirmDelete } from '../components/ConfirmDelete';
 import { EmptyState } from '../components/EmptyState';
 import { RecordLink } from '../components/Links';
+import { AddedAndChanged } from '../components/AddedAndChanged';
 import { Panel } from '../components/Panel';
 import { RecordMissing } from '../components/RecordMissing';
 import { Timeline } from '../components/Timeline';
@@ -152,6 +153,7 @@ export function DealPage() {
               <dd>
                 <StageChip stage={d.stage} />
               </dd>
+              <AddedAndChanged record={d} />
             </dl>
           </Panel>
         </div>

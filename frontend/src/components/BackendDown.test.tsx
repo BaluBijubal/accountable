@@ -56,6 +56,21 @@ describe('BackendDown (SH5)', () => {
     );
   });
 
+  it("in the built app, says Accountable can't be reached and to check the internet connection", async () => {
+    fakeBackend();
+    renderWithApp(
+      <>
+        <BackendDown local={false} />
+        <Pipeline />
+      </>,
+    );
+    const dialog = await screen.findByRole('alertdialog', { name: "Accountable can't be reached" });
+    expect(dialog).toHaveAccessibleDescription(
+      'Your data is safe. Check your internet connection. This page reconnects by itself once Accountable answers.',
+    );
+    expect(screen.queryByText('npm run dev')).not.toBeInTheDocument();
+  });
+
   it("checks every 3 seconds, and stays while the backend still doesn't answer", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { healthChecks } = fakeBackend();

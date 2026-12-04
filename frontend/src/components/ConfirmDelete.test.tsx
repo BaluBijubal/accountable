@@ -72,7 +72,7 @@ function ActivityHarness() {
 
 describe('ConfirmDelete (DE1, DE2)', () => {
   it('opens with Cancel focused and wording from the impact counts', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<Harness onDelete={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Delete Brightwater' }));
     const dialog = await screen.findByRole('alertdialog');
@@ -83,7 +83,7 @@ describe('ConfirmDelete (DE1, DE2)', () => {
   });
 
   it('calls the delete when Delete is pressed, and not on Cancel', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onDelete = vi.fn();
     renderWithApp(<Harness onDelete={onDelete} />);
     await user.click(screen.getByRole('button', { name: 'Delete Brightwater' }));
@@ -98,7 +98,7 @@ describe('ConfirmDelete (DE1, DE2)', () => {
   });
 
   it('closes on Escape without deleting', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onDelete = vi.fn();
     renderWithApp(<Harness onDelete={onDelete} />);
     await user.click(screen.getByRole('button', { name: 'Delete Brightwater' }));
@@ -109,7 +109,7 @@ describe('ConfirmDelete (DE1, DE2)', () => {
   });
 
   it('asks at once when there are no linked records to count', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<ActivityHarness />);
     await user.click(screen.getByRole('button', { name: 'Delete activity' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete this activity?' });
@@ -117,7 +117,7 @@ describe('ConfirmDelete (DE1, DE2)', () => {
   });
 
   it("asks the backend for the counts, and says so if the record's already gone", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/organizations/12/delete-impact': reply(404, { detail: 'Not found' }) });
     renderWithApp(<AskingHarness onDelete={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Delete Brightwater' }));
@@ -127,7 +127,7 @@ describe('ConfirmDelete (DE1, DE2)', () => {
   });
 
   it("says when it couldn't count what would be deleted", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/organizations/12/delete-impact': reply(500, { detail: 'Database is locked' }) });
     renderWithApp(<AskingHarness onDelete={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Delete Brightwater' }));
@@ -140,7 +140,7 @@ describe('ConfirmDelete (DE1, DE2)', () => {
   });
 
   it('says nothing of its own when Accountable has stopped, as the full-page notice says it', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({
       'GET /api/organizations/12/delete-impact': () => {
         throw new TypeError('Failed to fetch');

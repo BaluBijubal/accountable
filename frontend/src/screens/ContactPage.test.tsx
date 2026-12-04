@@ -7,7 +7,7 @@ import { fakeApi, reply } from '../test/fakeApi';
 import { renderWithApp } from '../test/render';
 import { ContactPage } from './ContactPage';
 import { Contacts } from './Contacts';
-import { asked, callWithMaya, contactPage, mayaDetail, noTimeline, tom } from '../test/records';
+import { asked, callWithMaya, contactPage, mayaDetail, noTimeline, tom, who } from '../test/records';
 
 /** The page at its real address, with the Contacts table it goes back to. */
 function openAt(path: string) {
@@ -22,7 +22,7 @@ function openAt(path: string) {
 
 const mayaApi = { 'GET /api/contacts/5': mayaDetail, 'GET /api/contacts/5/timeline': callWithMaya };
 
-const tomDetail: ContactDetail = { ...tom, deals: [] };
+const tomDetail: ContactDetail = { ...tom, ...who, deals: [] };
 
 const region = (name: string) => screen.getByRole('region', { name });
 
@@ -44,6 +44,8 @@ describe("a contact's page (RP2)", () => {
       'mailto:maya@brightwater.example',
     );
     for (const text of ['Head of Operations', '+1 555 0100', 'Customer']) expect(details).toHaveTextContent(text);
+    expect(within(details).getByText('Added').nextSibling).toHaveTextContent('Robin Voss · Nov 1, 2026');
+    expect(within(details).getByText('Last changed').nextSibling).toHaveTextContent('Tess Marsh · Nov 1, 2026');
   });
 
   it('lists the deals where they are the main contact', async () => {
@@ -85,7 +87,7 @@ describe("a contact's page (RP2)", () => {
 
 describe('logging and editing from the page (RP2)', () => {
   it('Log activity opens the activity form, and Cancel closes it', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi(mayaApi);
     openAt('/contacts/5');
 
@@ -96,7 +98,7 @@ describe('logging and editing from the page (RP2)', () => {
   });
 
   it("Edit opens the contact's form with their details", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi(mayaApi);
     openAt('/contacts/5');
 
@@ -111,7 +113,7 @@ describe('logging and editing from the page (RP2)', () => {
 
 describe('deleting from the page (DE1, DE3)', () => {
   it('asks first, then deletes them and goes back to the Contacts table', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       ...mayaApi,
       'GET /api/contacts/5/delete-impact': { deals: 1, activities: 3 },

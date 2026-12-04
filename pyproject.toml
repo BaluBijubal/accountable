@@ -1,13 +1,16 @@
 [project]
 name = "accountable"
 version = "0.1.0"
-description = "Accountable: a sales CRM that runs on your own computer"
+description = "Accountable: a sales CRM for a small team, on the web"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.32",
     "sqlalchemy>=2.0,<3",
     "pydantic>=2.9,<3",
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.3.9",
+    "pyjwt[crypto]>=2.15.1",
 ]
 
 [dependency-groups]
@@ -50,7 +53,8 @@ max-complexity = 15
 include = ["backend"]
 
 [tool.coverage.run]
-source = ["accountable"]
+# By folder, not package: Alembic loads env.py and the migrations under names of its own.
+source = ["backend/accountable"]
 branch = true
 
 [tool.coverage.report]

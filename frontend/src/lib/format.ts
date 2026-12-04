@@ -54,6 +54,13 @@ export function plural(n: number, one: string, many: string): string {
   return `${count(n)} ${n === 1 ? one : many}`;
 }
 
+// ------------------------------------------------------------------ people
+
+/** Who added or changed something: their name, or "Sample data" for the sample data, which no one added (PE3, SD8). */
+export function personName(name: string | null): string {
+  return name ?? 'Sample data';
+}
+
 // ------------------------------------------------------------------ dates and times
 
 /** "Dec 1, 2026". */

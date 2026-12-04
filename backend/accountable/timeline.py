@@ -4,14 +4,15 @@
 - A contact: the entries logged on them, plus those on deals where they're now the main contact.
 - An organization: the entries on its current contacts and on its current deals.
 
-Each entry appears once, and names the record it was logged on.
+Each entry appears once, and names the record it was logged on and who added it (AC2, PE3).
 """
 
 from typing import Any
 
 from sqlalchemy import ColumnElement, Connection, Select, or_, select
 
-from .db import activities, contacts, deals
+from .auth import name_of
+from .db import activities, contacts, deals, people
 
 PAGE = 50
 
@@ -19,13 +20,17 @@ PAGE = 50
 def activity_select() -> Select:
     on_contact = contacts.alias("on_contact")
     on_deal = deals.alias("on_deal")
-    joined = activities.outerjoin(on_contact, activities.c.contact_id == on_contact.c.id).outerjoin(
-        on_deal, activities.c.deal_id == on_deal.c.id
+    adder = people.alias("adder")
+    joined = (
+        activities.outerjoin(on_contact, activities.c.contact_id == on_contact.c.id)
+        .outerjoin(on_deal, activities.c.deal_id == on_deal.c.id)
+        .outerjoin(adder, activities.c.created_by == adder.c.id)
     )
     return select(
         activities,
         on_contact.c.name.label("contact_name"),
         on_deal.c.name.label("deal_name"),
+        name_of(adder).label("added_by"),
     ).select_from(joined)
 
 
@@ -48,6 +53,7 @@ def to_activity(row: Any) -> dict[str, Any]:
             "done",
             "contact_id",
             "deal_id",
+            "added_by",
             "created_at",
             "updated_at",
         )

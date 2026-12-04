@@ -25,7 +25,7 @@ describe('the deal form (FM6)', () => {
   });
 
   it('sets the probability when the stage changes', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { stage, probability, closeDate } = open();
     await user.selectOptions(stage, 'proposal');
     expect(probability.value).toBe('50');
@@ -35,7 +35,7 @@ describe('the deal form (FM6)', () => {
   });
 
   it('fills in today for Won and Lost', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { stage, probability, closeDate } = open();
     await user.selectOptions(stage, 'won');
     expect(probability.value).toBe('100');
@@ -46,7 +46,7 @@ describe('the deal form (FM6)', () => {
   });
 
   it('lets both be changed again before saving', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { stage, probability, closeDate } = open();
     await user.selectOptions(stage, 'won');
     await user.clear(probability);
@@ -58,7 +58,7 @@ describe('the deal form (FM6)', () => {
   });
 
   it('says what a new deal needs', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     open();
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Enter a name')).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('changing the organization (FM4)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   async function chooseHalden() {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<DealForm open onOpenChange={vi.fn()} deal={deal} />);
     expect(screen.getByLabelText('Main contact')).toHaveTextContent('Maya Chen');
     await user.click(screen.getByLabelText(/^Organization/));
@@ -168,13 +168,13 @@ describe('saving a deal (FM4, FM5)', () => {
   const contactField = () => screen.getByLabelText('Main contact');
 
   async function choose(field: HTMLElement, option: string) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(field);
     await user.click(await screen.findByRole('option', { name: option }));
   }
 
   it('adds a deal with what was typed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/organizations/options': [brightwater, halden],
       'GET /api/contacts/options': [maya],
@@ -216,7 +216,7 @@ describe('saving a deal (FM4, FM5)', () => {
   });
 
   it('marks a missing organization beside its field', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<DealForm open onOpenChange={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(organizationField()).toHaveAttribute('aria-invalid', 'true'));
@@ -233,7 +233,7 @@ describe('saving a deal (FM4, FM5)', () => {
   });
 
   it('saves an edited deal', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'PATCH /api/deals/3': { ...deal, value: 20_000 } });
     renderWithApp(<DealForm open onOpenChange={vi.fn()} deal={deal} />);
     expect(screen.getByRole('dialog', { name: 'Edit deal' })).toBeInTheDocument();
@@ -257,7 +257,7 @@ describe('saving a deal (FM4, FM5)', () => {
   });
 
   it('saves a deal that has lost its organization without one', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'PATCH /api/deals/3': deal });
     const orphan: Deal = { ...deal, organization_id: null, organization: null, contact_id: null, contact: null };
     renderWithApp(<DealForm open onOpenChange={vi.fn()} deal={orphan} />);
@@ -288,7 +288,7 @@ describe('saving a deal (FM4, FM5)', () => {
   });
 
   it("checks a won deal's close date again when the stage changes after a failed save (FM6)", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<DealForm open onOpenChange={vi.fn()} stage="won" />);
     await user.clear(screen.getByLabelText('Close date'));
     await user.type(screen.getByLabelText('Close date'), '2099-01-01');

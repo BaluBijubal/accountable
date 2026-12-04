@@ -13,7 +13,7 @@ const gone = (text: string) => waitFor(() => expect(screen.queryByText(text)).no
 
 describe('Messages (FM8, AC5)', () => {
   it('confirms a save, with a link that opens the new record and closes the message', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { router } = renderWithApp(<Messages />, '/deals');
     act(() => void say({ title: 'Deal added.' }, { link: { to: '/deals/7', label: 'Open deal' } }));
 
@@ -48,7 +48,7 @@ describe('Messages (FM8, AC5)', () => {
   });
 
   it('offers Undo, which undoes the change and closes the message', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const undo = vi.fn();
     renderWithApp(<Messages />);
     act(() => void say({ title: 'Follow-up done.', detail: 'Call Maya' }, { undo }));
@@ -60,7 +60,7 @@ describe('Messages (FM8, AC5)', () => {
   });
 
   it('can close a message with Undo without undoing', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const undo = vi.fn();
     renderWithApp(<Messages />);
     act(() => void say({ title: 'Follow-up done.' }, { undo }));
@@ -72,7 +72,7 @@ describe('Messages (FM8, AC5)', () => {
   });
 
   it('says what went wrong, and can be closed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<Messages />);
     act(() => void sayError("Couldn't save the deal. Check that Accountable is still running, then try again."));
 

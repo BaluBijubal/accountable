@@ -4,6 +4,7 @@ from fastapi import APIRouter, Query, Response
 from sqlalchemy import delete, func, insert, select, update
 
 from .. import clock
+from ..auth import who
 from ..db import contacts, deals, organizations
 from ..listing import deal_summary, in_order, nocase, options, organization_page
 from ..rules import NotFound
@@ -19,7 +20,7 @@ from ..schemas import (
 )
 from ..stages import OPEN_STAGES, STAGES
 from ..timeline import on_organization, timeline
-from . import Conn, must_exist
+from . import By, Conn, must_exist
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
@@ -56,17 +57,19 @@ def industries(conn: Conn) -> list[str]:
 
 
 @router.post("", response_model=Organization, status_code=201)
-def create_organization(body: OrganizationCreate, conn: Conn) -> dict[str, Any]:
+def create_organization(body: OrganizationCreate, conn: Conn, by: By) -> dict[str, Any]:
     now = clock.now()
     new_id = conn.execute(
-        insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now).returning(organizations.c.id)
+        insert(organizations)
+        .values(**body.model_dump(), created_at=now, updated_at=now, created_by=by, updated_by=by)
+        .returning(organizations.c.id)
     ).scalar_one()
     return read_organization(conn, new_id)
 
 
 @router.get("/{organization_id}", response_model=OrganizationDetail)
 def get_organization(organization_id: int, conn: Conn) -> dict[str, Any]:
-    org = read_organization(conn, organization_id)
+    org = read_organization(conn, organization_id) | who(conn, organizations, organization_id)
     today = clock.today()
     figures = conn.execute(
         select(
@@ -96,12 +99,14 @@ def get_organization(organization_id: int, conn: Conn) -> dict[str, Any]:
 
 
 @router.patch("/{organization_id}", response_model=Organization)
-def update_organization(organization_id: int, body: OrganizationUpdate, conn: Conn) -> dict[str, Any]:
+def update_organization(organization_id: int, body: OrganizationUpdate, conn: Conn, by: By) -> dict[str, Any]:
     read_organization(conn, organization_id)
     values = body.model_dump(exclude_unset=True)
     if values:
         conn.execute(
-            update(organizations).where(organizations.c.id == organization_id).values(**values, updated_at=clock.now())
+            update(organizations)
+            .where(organizations.c.id == organization_id)
+            .values(**values, updated_at=clock.now(), updated_by=by)
         )
     return read_organization(conn, organization_id)
 

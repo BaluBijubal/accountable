@@ -39,7 +39,7 @@ function redrawable(draw: (n: number) => React.ReactElement) {
 
 describe('an open form keeps what was typed', () => {
   it('when the page draws again with a new copy of the organization (Add contact on its page)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const redraw = redrawable(() => (
       <ContactForm open onOpenChange={vi.fn()} organization={{ id: 1, name: 'Brightwater Clinics' }} />
     ));
@@ -51,7 +51,7 @@ describe('an open form keeps what was typed', () => {
   });
 
   it('when the record is fetched again with new data (Edit deal)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const redraw = redrawable((n) => <DealForm open onOpenChange={vi.fn()} deal={{ ...deal, value: 18_500 + n }} />);
     const name = screen.getByLabelText(/^Name/) as HTMLInputElement;
     expect(name.value).toBe('Brightwater annual subscription');
@@ -62,7 +62,7 @@ describe('an open form keeps what was typed', () => {
   });
 
   it('and fills in afresh each time it opens', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let setOpen: (open: boolean) => void = () => {};
     function Harness() {
       const [open, set] = useState(true);

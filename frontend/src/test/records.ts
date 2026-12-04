@@ -6,6 +6,7 @@ import type {
   ContactDetail,
   ContactPage,
   Deal,
+  DealDetail,
   DealSummary,
   OrganizationDetail,
   OrganizationRow,
@@ -15,6 +16,9 @@ import type {
 import type { FakeRequest } from './fakeApi';
 
 const stamp = { created_at: '2026-11-01T10:00:00', updated_at: '2026-11-01T10:00:00' };
+
+/** Who added a record and who last changed it, on its page (RP5). */
+export const who = { added_by: 'Robin Voss', changed_by: 'Tess Marsh' };
 
 export const brightwater: OrganizationRow = {
   id: 1,
@@ -110,6 +114,7 @@ export const brightwaterDetail: OrganizationDetail = {
   industry: 'Healthcare',
   notes: 'Renews every January.',
   ...stamp,
+  ...who,
   open_count: 3,
   open_value: 42_000,
   won_value: 120_000,
@@ -120,7 +125,9 @@ export const brightwaterDetail: OrganizationDetail = {
   deals: [summary(subscription), summary({ ...tracking, stage: 'won', close_date: '2026-10-02' })],
 };
 
-export const mayaDetail: ContactDetail = { ...maya, deals: [summary(subscription)] };
+export const mayaDetail: ContactDetail = { ...maya, ...who, deals: [summary(subscription)] };
+
+export const subscriptionDetail: DealDetail = { ...subscription, ...who };
 
 /** One page of a table, as the API sends it. */
 export function tablePage<T>(items: T[], total: number, page: number) {
@@ -147,6 +154,7 @@ export const callWithMaya: TimelinePage = {
       contact_id: 5,
       deal_id: null,
       record: { kind: 'contact', id: 5, name: 'Maya Chen' },
+      added_by: 'Tess Marsh',
       ...stamp,
     },
   ],

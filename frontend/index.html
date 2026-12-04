@@ -6,12 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
     <script>
-      // The remembered mode, set before the first paint so a dark choice never flashes light (SH7).
-      // src/lib/theme.ts keeps the choice under the same key, as 'light' or 'dark'.
-      try {
-        if (localStorage.getItem('accountable-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-      } catch {
-        // No storage: light mode.
+      // The theme, set before the first paint so a dark page never flashes light (SH7).
+      // src/lib/theme.ts keeps the choice under the same key, as 'light', 'dark' or 'system'. Anything
+      // else, or nothing, means System, which follows the device's setting.
+      {
+        let theme = null;
+        try {
+          theme = localStorage.getItem('accountable-theme');
+        } catch {
+          // No storage: System.
+        }
+        const deviceIsDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        if (theme === 'dark' || (theme !== 'light' && deviceIsDark)) document.documentElement.dataset.theme = 'dark';
       }
     </script>
     <!-- The colors and the page's own styles load before the first paint, not with the app, so the

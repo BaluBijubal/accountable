@@ -1,0 +1,34 @@
+# Accountable on Render (RN9, and the Render section of docs/specs/running.md): one web service on
+# the free plan, deployed from main once CI has passed on it. FastAPI serves the built frontend and
+# the API, and runs the migrations as it starts (RN10).
+#
+# The three settings marked `sync: false` are entered in Render's dashboard when the Blueprint is
+# first applied, so this file holds no secret (RN8). docs/STATUS.md has the steps.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    # Exactly as locked. uv uses Render's own Python (UV_PYTHON_DOWNLOADS), which is still there when
+    # the service starts; a Python uv downloaded during the build might not be.
+    buildCommand: pip install uv && uv sync --locked --no-dev && npm ci && npm run build
+    startCommand: .venv/bin/uvicorn accountable.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.12'
+      - key: NODE_VERSION
+        value: '24'
+      - key: UV_PYTHON_DOWNLOADS
+        value: never
+      # The team's time zone, for "today" in late deals, follow-ups and the dashboard (concern 23).
+      - key: TZ
+        value: Europe/London
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

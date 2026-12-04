@@ -49,7 +49,7 @@ describe('FormDialog (FM1, FM9)', () => {
   });
 
   it('sends the form with its submit button, named as asked', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSubmit = vi.fn();
     renderWithApp(<Harness onSubmit={onSubmit} submitLabel="Log activity" />);
     await user.click(screen.getByRole('button', { name: 'Log activity' }));
@@ -57,7 +57,7 @@ describe('FormDialog (FM1, FM9)', () => {
   });
 
   it('closes at once on Cancel when nothing was typed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<Harness />);
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await formClosed();
@@ -66,7 +66,7 @@ describe('FormDialog (FM1, FM9)', () => {
   });
 
   it('closes at once on Escape when nothing was typed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<Harness />);
     await user.keyboard('{Escape}');
     await formClosed();
@@ -74,7 +74,7 @@ describe('FormDialog (FM1, FM9)', () => {
   });
 
   it('asks "Discard changes?" on Cancel once something was typed, and Keep editing keeps what was typed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<Harness />);
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Northwind');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -89,7 +89,7 @@ describe('FormDialog (FM1, FM9)', () => {
   });
 
   it('asks "Discard changes?" on Escape once something was typed, and Discard closes the form', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithApp(<Harness />);
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Northwind');
     await user.keyboard('{Escape}');

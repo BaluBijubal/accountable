@@ -40,7 +40,7 @@ function contact(id: number, changes: Partial<Contact> = {}): Contact {
 
 const maya = contact(5, { name: 'Maya Chen', email: 'maya@harborfoods.com', status: 'customer' });
 const omar = contact(6, { name: 'Omar Haddad' });
-const mayaDetail: ContactDetail = { ...maya, deals: [] };
+const mayaDetail: ContactDetail = { ...maya, added_by: 'Robin Voss', changed_by: 'Robin Voss', deals: [] };
 
 const PARAMS: TableParams = { q: '', sort: 'name', dir: 'asc', page: 1, status: '' };
 const firstPage: ContactPage = {
@@ -86,7 +86,7 @@ describe('reading contacts', () => {
   });
 
   it('reads one contact, but only once it is enabled', async () => {
-    const omarDetail: ContactDetail = { ...omar, deals: [] };
+    const omarDetail: ContactDetail = { ...omar, added_by: null, changed_by: null, deals: [] };
     const requests = fakeApi({ 'GET /api/contacts/6': omarDetail });
     const { wrapper } = setup();
     const { result, rerender } = renderHook(({ enabled }) => useContact(6, enabled), {

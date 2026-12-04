@@ -65,8 +65,10 @@ test("an organization's page lists its contacts, deals and figures", async ({ pa
   await page.goto(`/organizations/${org.id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(org.name);
   const money = (n: number) => `$${n.toLocaleString('en-US')}`;
-  await expect(page.getByText(money(org.open_value), { exact: true })).toBeVisible();
-  await expect(page.getByText(money(org.won_value), { exact: true })).toBeVisible();
+  // Each figure read beside its label: a deal in the list can have the same value as a figure.
+  const figure = (label: string) => page.getByText(label, { exact: true }).locator('..');
+  await expect(figure('Open pipeline')).toContainText(money(org.open_value));
+  await expect(figure('Revenue won')).toContainText(money(org.won_value));
 
   const contacts = page.getByRole('region', { name: 'Contacts' });
   for (const c of org.contacts) await expect(contacts.getByRole('link', { name: c.name })).toBeVisible();
@@ -129,7 +131,7 @@ test('the picker adds an organization from the contact form', async ({ page }) =
   const form = page.getByRole('dialog', { name: 'Add contact' });
   await form.getByLabel(/^Name/).fill(person);
   await form.getByLabel('Organization').click();
-  await page.getByPlaceholder('Search organizations').fill(orgName);
+  await page.getByPlaceholder('Search organizations', { exact: true }).fill(orgName);
   await page.getByRole('option', { name: `Add "${orgName}"` }).click();
   await expect(form.getByLabel('Organization')).toHaveText(orgName);
   await form.getByRole('button', { name: 'Save' }).click();

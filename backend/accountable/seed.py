@@ -1,10 +1,14 @@
-"""The sample data (SD1 to SD7), and `python -m accountable.seed`, which resets the database to it.
+"""The sample data (SD1 to SD8), and `python -m accountable.seed`, which resets the local database to it.
 
 A fixed skeleton keeps the promises: how many deals are won each month, how many are won and
 lost in the last 30 days, how many open deals are late, and how many follow-ups are overdue
 and upcoming. Randomness only picks names, values and days within it. The random generator
 is seeded with today's date, and every date is relative to today, so seeding twice on the
-same day gives the same data (SD6).
+same day gives the same data (SD6). Nobody added the sample data, so its `created_by` and
+`updated_by` stay empty (SD8).
+
+`npm run seed` only ever resets the local file, never Supabase (RN4). The built app's first
+start loads the sample data into Supabase through `load` (RN10).
 """
 
 import argparse
@@ -18,9 +22,18 @@ from typing import Any
 
 from sqlalchemy import Connection, Engine, delete, func, insert, select
 
-from . import clock, config
+from . import clock, config, migrations
 from .clock import month_end, month_start
-from .db import activities, contacts, create_tables, deals, make_engine, organizations, transaction
+from .db import (
+    activities,
+    contacts,
+    deals,
+    make_engine,
+    organizations,
+    people,
+    reset_id_sequences,
+    transaction,
+)
 from .sample_names import (
     AREA_CODES,
     CALLS,
@@ -511,19 +524,22 @@ def _insert(conn: Connection, table, rows: list[dict[str, Any]], chunk: int = 20
 
 
 def load(engine: Engine, large: bool = False) -> dict[str, int]:
-    """Replace every row with the sample data, in one transaction.
+    """Replace every row with the sample data, people included, in one transaction.
 
     It deletes rows rather than the file, because Windows won't delete a file the running app
-    has open, and so the running app sees the reset at its next request.
+    has open, and so the running app sees the reset at its next request. The rows carry their
+    own ids, so on Postgres the id sequences then move past them, or the next record anyone
+    adds would collide with the first sample one.
     """
     data = generate(clock.today(), large=large)
     with transaction(engine, write=True) as conn:
-        for table in (activities, deals, contacts, organizations):
+        for table in (activities, deals, contacts, organizations, people):
             conn.execute(delete(table))
         _insert(conn, organizations, clean(data.orgs))
         _insert(conn, contacts, clean(data.contacts))
         _insert(conn, deals, clean(data.deals))
         _insert(conn, activities, clean(data.activities))
+        reset_id_sequences(conn)
         return counts(conn)
 
 
@@ -549,15 +565,15 @@ def main(
 ) -> int:
     parser = argparse.ArgumentParser(
         prog="npm run seed --",
-        description="Reset Accountable's data to the sample data.",
+        description="Reset Accountable's local data to the sample data. It never touches Supabase.",
     )
     parser.add_argument("--yes", action="store_true", help="don't ask first")
     parser.add_argument("--large", action="store_true", help="load a few thousand of each record, for speed checks")
     args = parser.parse_args(argv)
 
-    engine = make_engine(config.db_path())
+    engine = make_engine(config.local_db_path())
     try:
-        create_tables(engine)
+        migrations.upgrade(engine)
         with transaction(engine, write=False) as conn:
             before = counts(conn)
 

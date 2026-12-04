@@ -84,7 +84,7 @@ describe('searching, sorting and paging (TB2 to TB4, SH2)', () => {
   });
 
   it('sorts by a heading when it is clicked, and reverses the order on a second click', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/deals': tablePage([subscription], 30, 1) });
     const { router } = renderWithApp(<Deals />, '/deals?page=2');
     await rowOf('Brightwater annual subscription');
@@ -99,7 +99,7 @@ describe('searching, sorting and paging (TB2 to TB4, SH2)', () => {
   });
 
   it('searches shortly after typing stops, from the first page', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({ 'GET /api/deals': tablePage([subscription], 1, 1) });
     renderWithApp(<Deals />, '/deals?page=3');
     await rowOf('Brightwater annual subscription');
@@ -109,7 +109,7 @@ describe('searching, sorting and paging (TB2 to TB4, SH2)', () => {
   });
 
   it('moves to the next page and back', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       'GET /api/deals?sort=close_date&dir=asc&page=1': tablePage([subscription], 60, 1),
       'GET /api/deals?sort=close_date&dir=asc&page=2': tablePage([tracking], 60, 2),
@@ -130,7 +130,7 @@ describe('searching, sorting and paging (TB2 to TB4, SH2)', () => {
 
 describe('when there are no deals to show (TB8)', () => {
   it('says there are no deals yet, and offers Add deal', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/deals': tablePage([], 0, 1) });
     renderWithApp(<Deals />, '/deals');
 
@@ -140,7 +140,7 @@ describe('when there are no deals to show (TB8)', () => {
   });
 
   it('says no deals match the search, and Clear search shows them all again', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({
       'GET /api/deals?q=acme&sort=close_date&dir=asc&page=1': tablePage([], 0, 1),
       'GET /api/deals': tablePage([subscription, tracking], 2, 1),
@@ -157,7 +157,7 @@ describe('when there are no deals to show (TB8)', () => {
 
 describe('adding, editing and deleting a deal (TB5, DE1, FM8)', () => {
   it("Edit opens the deal's form with its details filled in", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi({ 'GET /api/deals': tablePage([subscription, tracking], 2, 1) });
     renderWithApp(<Deals />, '/deals');
 
@@ -168,7 +168,7 @@ describe('adding, editing and deleting a deal (TB5, DE1, FM8)', () => {
   });
 
   it('Delete asks first, says what goes with the deal, then takes it off the table', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let rows: Deal[] = [subscription, tracking];
     const requests = fakeApi({
       'GET /api/deals': () => tablePage(rows, rows.length, 1),
@@ -192,7 +192,7 @@ describe('adding, editing and deleting a deal (TB5, DE1, FM8)', () => {
   });
 
   it('shows a new deal at the top of the table at once, and links to it once it is saved', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let rows: Deal[] = [subscription];
     fakeApi({
       'GET /api/deals': () => tablePage(rows, rows.length, 1),

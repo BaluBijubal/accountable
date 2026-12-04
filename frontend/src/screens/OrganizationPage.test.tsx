@@ -65,6 +65,8 @@ describe("an organization's page (RP1)", () => {
     expect(website).toHaveAttribute('target', '_blank');
     expect(details).toHaveTextContent('Healthcare');
     expect(details).toHaveTextContent('Renews every January.');
+    expect(within(details).getByText('Added').nextSibling).toHaveTextContent('Robin Voss · Nov 1, 2026');
+    expect(within(details).getByText('Last changed').nextSibling).toHaveTextContent('Tess Marsh · Nov 1, 2026');
   });
 
   it('shows its open pipeline and its revenue won over all time', async () => {
@@ -138,7 +140,7 @@ describe("an organization's page (RP1)", () => {
 
 describe('adding and editing from the page (RP1)', () => {
   it('Add contact starts with this organization filled in', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi(brightwaterApi);
     openAt('/organizations/1');
 
@@ -150,7 +152,7 @@ describe('adding and editing from the page (RP1)', () => {
   });
 
   it('Add deal starts with this organization filled in', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi(brightwaterApi);
     openAt('/organizations/1');
 
@@ -162,7 +164,7 @@ describe('adding and editing from the page (RP1)', () => {
   });
 
   it("Edit opens the organization's form with its details", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     fakeApi(brightwaterApi);
     openAt('/organizations/1');
 
@@ -177,7 +179,7 @@ describe('adding and editing from the page (RP1)', () => {
 
 describe('deleting from the page (DE1, DE3)', () => {
   it('asks first, then deletes it and goes back to the Organizations table', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const requests = fakeApi({
       ...brightwaterApi,
       'GET /api/organizations/1/delete-impact': { contacts: 2, deals: 1 },
