@@ -9,7 +9,7 @@ import { fakeApi, reply } from '../test/fakeApi';
 import { LOCAL_SESSION_KEY, localSession } from './localSession';
 import type { SessionSource } from './session';
 import { builtSession, chooseSession, SESSION_ENDED, SessionProvider, useSession } from './SessionProvider';
-import type { AuthClient } from './supabaseSession';
+import { supabaseSession, type AuthClient } from './supabaseSession';
 
 const CONFIG = { supabase_url: 'https://project.supabase.example', supabase_publishable_key: 'sb_publishable_example' };
 
@@ -40,11 +40,18 @@ function standIn() {
   return { source, choose: () => Promise.resolve(source) };
 }
 
-/** A stand-in for Supabase's auth client that signs anyone in. */
-function fakeAuth(): AuthClient {
+/**
+ * A stand-in for Supabase's auth client that signs anyone in. `end` does what Supabase's does when
+ * renewing the token is refused: it ends the session itself.
+ */
+function fakeAuth(): AuthClient & { end(): void } {
   let session: { access_token: string } | null = null;
   const listeners = new Set<(event: string, s: typeof session) => void>();
   return {
+    end: () => {
+      session = null;
+      listeners.forEach((listener) => listener('SIGNED_OUT', session));
+    },
     getSession: async () => ({ data: { session }, error: null }),
     signInWithPassword: async () => {
       session = { access_token: 'supabase-token' };
@@ -147,6 +154,25 @@ describe('a session that ends some other way (SI5)', () => {
     expect(localStorage.getItem(LOCAL_SESSION_KEY)).toBeNull();
 
     await act(() => result.current.signIn('robin@example.com', 'stand-in'));
+    expect(result.current.message).toBeNull();
+  });
+
+  it("ends with its message when Supabase's client ends it, as for a person removed there, and drops the data", async () => {
+    const auth = fakeAuth();
+    const source = supabaseSession(auth);
+    const { result, client, cached } = renderSession(() => Promise.resolve(source));
+    await waitFor(() => expect(result.current.status).toBe('signed-out'));
+    await act(() => result.current.signIn('maya@example.com', 'secret'));
+    client.setQueryData(['deals', 'detail', 7], { id: 7, name: 'Harbor renewal' });
+
+    act(() => auth.end());
+    expect(result.current.status).toBe('signed-out');
+    expect(result.current.message).toBe(SESSION_ENDED);
+    expect(cached()).toBeUndefined();
+
+    await act(() => result.current.signIn('maya@example.com', 'secret'));
+    expect(result.current.message).toBeNull();
+    await act(() => result.current.signOut());
     expect(result.current.message).toBeNull();
   });
 

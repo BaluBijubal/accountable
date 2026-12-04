@@ -71,7 +71,7 @@ The intent allows a new dependency only if the plan makes the case for it. There
 
 ### Part B: sign-in, people, who added it and search (backend API)
 
-- `backend/accountable/auth.py` (1, new, finish): the token check, the stand-in people and the `people` table's writes. At the finish, after the final review, it allows 30 seconds of difference between Supabase's clock and the backend's, and answers 503 rather than 401 when Supabase's keys can't be fetched.
+- `backend/accountable/auth.py` (1, new, finish): the token check, the stand-in people and the `people` table's writes. At the finish, after the final review, it allows 30 seconds of difference between Supabase's clock and the backend's, and answers 503 rather than 401 when Supabase's keys can't be fetched. After the finish, a later review found that tokens naming made-up keys could make it fetch the keys on every request. PyJWT 2.15's own 30-second wait between such fetches already prevented that, so `KEYS_COOLDOWN` now sets the wait explicitly, and `test_auth.py` fakes the network rather than PyJWT's fetch, so the wait is tested.
 - `backend/accountable/routers/__init__.py` (1, 2): `include_routers`, and the dependencies below. Phase 2 adds the search router to it.
 - `backend/accountable/routers/session.py` (1, new): `GET /api/config` with no token, and `GET /api/me`.
 - `backend/accountable/routers/organizations.py`, `contacts.py`, `deals.py`, `activities.py` (1): every write records the person. Each record read on its own names who added it and who last changed it. `GET /api/deals/{id}` now replies with `DealDetail`.
@@ -104,10 +104,10 @@ The intent allows a new dependency only if the plan makes the case for it. There
 
 - `frontend/package.json`, `package-lock.json` (1): `@supabase/supabase-js`.
 - `frontend/vite.config.ts` (1, 2): Supabase's client in `optimizeDeps`. A Vitest `testTimeout` of 1,000ms, or 5,000ms where `CI` is set. A small plugin that fails a production build if any file in it contains `accountable-local-session`, so the stand-in can't reach the build unnoticed. In phase 2, Vitest's workers went from half the cores to 30%: with other programs open, half of this computer's 20 cores pushed the dashboard's first tests over a second, and fewer workers made the whole run faster too.
-- `frontend/src/auth/session.ts` (1, new): the one interface both kinds of session share.
+- `frontend/src/auth/session.ts` (1, new, after the finish): the one interface both kinds of session share. After the finish, its listener also hears whether a session ended without the person signing out.
 - `frontend/src/auth/localSession.ts` (1, new): the stand-in. It keeps the email under `accountable-local-session` and follows other tabs through the `storage` event. It's imported only inside `import.meta.env.DEV`.
-- `frontend/src/auth/supabaseSession.ts` (1, new, finish): the built app's session. It's built around an auth client passed in, so the tests can pass a stand-in for Supabase's. At the finish, after the final review, a token Supabase couldn't renew for want of a connection fails the request with a message, rather than giving no token and so signing out.
-- `frontend/src/auth/SessionProvider.tsx` (1, new): picks the kind. In the built app it loads `GET /api/config` first. It clears TanStack Query's cache on sign-out and holds SI5's message.
+- `frontend/src/auth/supabaseSession.ts` (1, new, finish): the built app's session. It's built around an auth client passed in, so the tests can pass a stand-in for Supabase's. At the finish, after the final review, a token Supabase couldn't renew for want of a connection fails the request with a message, rather than giving no token and so signing out. After the finish, a later review found that a renewal Supabase refused, as for a person removed there, failed the same way, and the sign-in screen came without SI5's message. Now only a renewal with no answer fails the request. When Supabase's client ends the session itself, listeners are told that it ended, even a listener that comes later. A local storage marker, `accountable-signed-out`, tells that apart from the person signing out in any tab.
+- `frontend/src/auth/SessionProvider.tsx` (1, new, after the finish): picks the kind. In the built app it loads `GET /api/config` first. It clears TanStack Query's cache on sign-out and holds SI5's message. After the finish, it also shows that message when the session tells it a session ended without the person signing out.
 - `frontend/src/auth/SignIn.tsx`, `SignIn.module.css` (1, new): the sign-in screen (SI2, SI3, SI6, [Screens](../../specs/people.md#screens)).
 - `frontend/src/api/client.ts` (1): the token on every request, and a 401 becomes `SignedOutError`.
 - `frontend/src/api/me.ts` (1, new): `useMe()`.
@@ -301,6 +301,7 @@ Every test below runs in `npm run check`, which proves success criterion 1. None
   - A good token signs in, with its id, email and display name.
   - These tokens get 401 `{"detail": "Sign in to continue"}`: expired, another audience, another issuer, signed with another key, malformed, missing, and `local:` outside local mode.
   - A token naming a new key fetches the keys again.
+  - Tokens naming made-up keys fetch the keys no more than once in the wait (after the finish).
   - In local mode, the stand-in's emails get their names and any other email signs in with none.
 - **`test_signed_in_routes.py` (B):** walking the app's own routes, every route but `/api/health` and `/api/config` answers 401 without a token (criterion 2).
 - **`test_people.py` (B):**
@@ -328,6 +329,7 @@ Every test below runs in `npm run check`, which proves success criterion 1. None
 - **The session (C):**
   - The stand-in signs in with any email and stores it, and follows another tab signing in and out.
   - The built app's session, against a stand-in for Supabase's client, gives `'ok'`, `'wrong'` and `'unreachable'` and keeps the session.
+  - A session Supabase's client ends itself shows SI5's message, and signing out, in this tab or another, shows none (after the finish).
   - Sign-out clears the query cache.
 - **The sign-in screen (C):**
   - It shows "Enter your email" and "Enter your password" beside the fields.

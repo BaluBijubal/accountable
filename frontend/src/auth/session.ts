@@ -19,8 +19,9 @@ export interface SessionSource {
   signOut(): Promise<void>;
   /**
    * Calls `listener` with whether there's a session: once soon after subscribing, then whenever
-   * it changes, in this tab or another. Returns the way to stop.
+   * it changes, in this tab or another. `ended` is true when the session ended without the person
+   * signing out, such as when Supabase refused to renew it (SI5). Returns the way to stop.
    */
-  subscribe(listener: (signedIn: boolean) => void): () => void;
+  subscribe(listener: (signedIn: boolean, ended?: boolean) => void): () => void;
   prefill?: Prefill;
 }

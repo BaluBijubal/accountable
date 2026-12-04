@@ -33,7 +33,11 @@ function fakeAuth(answer: (email: string, password: string) => { status?: number
       return { data: { subscription: { unsubscribe: () => listeners.delete(callback) } } };
     }),
   } satisfies AuthClient;
-  return { auth, otherTab: (next: Session) => ((session = next), tell(next ? 'SIGNED_IN' : 'SIGNED_OUT')) };
+  const otherTab = (next: Session) => ((session = next), tell(next ? 'SIGNED_IN' : 'SIGNED_OUT'));
+  // As Supabase's client does when renewing the token is refused, such as for a person removed
+  // there: it ends the session itself, without anyone signing out.
+  const ends = () => otherTab(null);
+  return { auth, otherTab, ends };
 }
 
 describe("the built app's session (SI2, SI4)", () => {
@@ -82,6 +86,16 @@ describe("the built app's session (SI2, SI4)", () => {
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 
+  it('gives no token when Supabase refuses to renew it, as for a person removed there (SI5)', async () => {
+    const { auth } = fakeAuth();
+    // As Supabase's client answers when it has ended the session because renewing it was refused.
+    auth.getSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { name: 'AuthApiError', message: 'Invalid Refresh Token: Refresh Token Not Found' },
+    });
+    expect(await supabaseSession(auth).token()).toBeNull();
+  });
+
   it("gives no token when the session can't be read", async () => {
     const { auth } = fakeAuth();
     auth.getSession.mockRejectedValueOnce(new Error('storage refused'));
@@ -108,6 +122,48 @@ describe("the built app's session (SI2, SI4)", () => {
     stop();
     otherTab({ access_token: 'later' });
     expect(heard).toEqual([false, true, false]);
+  });
+
+  it("says when Supabase's client ends the session itself, but not when the person signs out (SI4, SI5)", async () => {
+    const { auth, ends } = fakeAuth();
+    const session = supabaseSession(auth);
+    const heard: [boolean, boolean][] = [];
+    session.subscribe((signedIn, ended = false) => heard.push([signedIn, ended]));
+    await session.signIn('maya@example.com', 'secret');
+    await session.signOut();
+    await session.signIn('maya@example.com', 'secret');
+    ends();
+    expect(heard).toEqual([
+      [false, false],
+      [true, false],
+      [false, false],
+      [true, false],
+      [false, true],
+    ]);
+  });
+
+  it('says nothing more when the person signs out in another tab (SI4)', async () => {
+    const here = fakeAuth();
+    const session = supabaseSession(here.auth);
+    await session.signIn('maya@example.com', 'secret');
+    const heard: [boolean, boolean][] = [];
+    session.subscribe((signedIn, ended = false) => heard.push([signedIn, ended]));
+    // The other tab has its own client, over the same local storage.
+    await supabaseSession(fakeAuth().auth).signOut();
+    here.otherTab(null);
+    expect(heard).toEqual([
+      [true, false],
+      [false, false],
+    ]);
+  });
+
+  it('tells a listener that comes later of a session Supabase ended as its client started (SI5)', () => {
+    const { auth, ends } = fakeAuth();
+    const session = supabaseSession(auth);
+    ends();
+    const heard: [boolean, boolean][] = [];
+    session.subscribe((signedIn, ended = false) => heard.push([signedIn, ended]));
+    expect(heard).toEqual([[false, true]]);
   });
 
   it("makes Supabase's client for the project without reaching it", () => {

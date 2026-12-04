@@ -5,9 +5,10 @@ token, never from the request's body (PE2).
 
 - The built app takes Supabase's access token, a JWT. Its signature must check against the
   project's public signing keys, which Supabase lists at its keys address and which are fetched
-  again when a token names a key that isn't there. Its expiry, audience and issuer are checked too,
-  allowing 30 seconds either way between Supabase's clock and this one. If the keys can't be
-  fetched, the request is a 503, not a sign-out (concern 20).
+  again when a token names a key that isn't there, but no more than once in 30 seconds, so tokens
+  naming made-up keys can't make it ask Supabase on every request. Its expiry, audience and
+  issuer are checked too, allowing 30 seconds either way between Supabase's clock and this one.
+  If the keys can't be fetched, the request is a 503, not a sign-out (concern 20).
 - Local mode takes the stand-in's token, `local:` and an email, and checks no password (SI6). It
   works only in local mode, which answers only this computer (concern 26).
 """
@@ -35,6 +36,9 @@ AUDIENCE = "authenticated"
 # Seconds either way that Supabase's clock and this one may differ by.
 CLOCK_LEEWAY = 30
 KEYS_UNREACHABLE = "Accountable can't reach its sign-in service. Try again in a minute."
+# Seconds to wait after fetching the keys before a token naming a key that isn't there can fetch
+# them again. Anyone can send such a token, and each mustn't send a request to Supabase.
+KEYS_COOLDOWN = 30
 
 
 @dataclass(frozen=True)
@@ -75,11 +79,14 @@ def stand_in(token: str) -> Person:
 
 
 def signing_keys(app: FastAPI) -> jwt.PyJWKClient:
-    """Supabase's public signing keys, kept in memory and fetched again for a key it doesn't know."""
+    """Supabase's public signing keys, kept in memory and fetched again for a key it doesn't know,
+    once the wait since the last fetch is over."""
     client = getattr(app.state, "signing_keys", None)
     if client is None:
         address = f"{app.state.settings.supabase_url}/auth/v1/.well-known/jwks.json"
-        client = app.state.signing_keys = jwt.PyJWKClient(address, cache_keys=True, timeout=10)
+        client = app.state.signing_keys = jwt.PyJWKClient(
+            address, cache_keys=True, timeout=10, cooldown_duration=KEYS_COOLDOWN
+        )
     return client
 
 

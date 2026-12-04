@@ -1,7 +1,8 @@
 /**
  * The built app's session, through Supabase's JavaScript client, for Auth only (SI2, SI4). The
  * client keeps the session in local storage, renews the token before it runs out and tells the
- * other tabs when it changes.
+ * other tabs when it changes. If Supabase refuses to renew it, such as for a person removed there,
+ * the client ends the session itself, and listeners hear that it ended (SI5).
  *
  * It's built around an auth client passed in, so the tests pass a stand-in for Supabase's and
  * never reach it.
@@ -13,6 +14,15 @@ import type { SessionSource, SignInResult } from './session';
 type Session = { access_token: string } | null;
 
 const UNREACHABLE = "Accountable can't reach its sign-in service. Try again in a minute.";
+
+/** The error Supabase's client gives when Supabase didn't answer, or answered that it's down for now. */
+const NO_ANSWER = 'AuthRetryableFetchError';
+
+/**
+ * Set in local storage when the person signs out, in any tab, and cleared when they sign in, so
+ * every tab can tell their signing out from Supabase's client ending the session itself.
+ */
+const SIGNED_OUT_KEY = 'accountable-signed-out';
 
 /** The part of Supabase's auth client this file uses. */
 export interface AuthClient {
@@ -43,7 +53,26 @@ function resultOf(error: { status?: number } | null): SignInResult {
   return status >= 400 && status < 500 && status !== 429 ? 'wrong' : 'unreachable';
 }
 
-export function supabaseSession(auth: AuthClient): SessionSource {
+export function supabaseSession(auth: AuthClient, storage: Storage = window.localStorage): SessionSource {
+  const listeners = new Set<(signedIn: boolean, ended: boolean) => void>();
+  let latest: { signedIn: boolean; ended: boolean } | null = null;
+
+  // Whether the session ended without the person signing out, in this tab or another. It stays
+  // so until there's a session again.
+  const ended = (event: string, session: Session) => {
+    if (session !== null) return false;
+    if (event === 'SIGNED_OUT') return storage.getItem(SIGNED_OUT_KEY) === null;
+    return latest?.ended ?? false;
+  };
+
+  // Heard from the start, so a session the client ends as it starts, renewing a token that ran
+  // out while the browser was closed, isn't missed by a listener that comes later.
+  auth.onAuthStateChange((event, session) => {
+    const now = { signedIn: session !== null, ended: ended(event, session) };
+    latest = now;
+    listeners.forEach((listener) => listener(now.signedIn, now.ended));
+  });
+
   return {
     token: async () => {
       let answer: Awaited<ReturnType<AuthClient['getSession']>>;
@@ -52,27 +81,32 @@ export function supabaseSession(auth: AuthClient): SessionSource {
       } catch {
         return null;
       }
-      // The token ran out and renewing it failed, such as with Supabase out of reach. Supabase's
-      // client keeps the session to try again, so this isn't signing out: the request fails with a
-      // message instead (concern 20). If Supabase refused the renewal, its client signs out itself.
-      if (answer.data.session === null && answer.error) throw new ApiError(503, UNREACHABLE);
+      // The token ran out and renewing it failed for want of an answer from Supabase. Its client
+      // keeps the session to try again, so this isn't signing out: the request fails with a
+      // message instead (concern 20). If Supabase refused to renew it, the session has ended and
+      // the client has said so (SI5), so the request goes without a token.
+      if (answer.data.session === null && answer.error?.name === NO_ANSWER) throw new ApiError(503, UNREACHABLE);
       return answer.data.session?.access_token ?? null;
     },
     signIn: async (email, password) => {
       try {
         const { error } = await auth.signInWithPassword({ email: email.trim(), password });
-        return resultOf(error);
+        const result = resultOf(error);
+        if (result === 'ok') storage.removeItem(SIGNED_OUT_KEY);
+        return result;
       } catch {
         return 'unreachable';
       }
     },
     signOut: async () => {
+      storage.setItem(SIGNED_OUT_KEY, 'yes');
       // "local" ends this browser's session only, not the person's sessions on other devices.
       await auth.signOut({ scope: 'local' }).catch(() => undefined);
     },
     subscribe: (listener) => {
-      const { data } = auth.onAuthStateChange((_event, session) => listener(session !== null));
-      return () => data.subscription.unsubscribe();
+      listeners.add(listener);
+      if (latest !== null) listener(latest.signedIn, latest.ended);
+      return () => listeners.delete(listener);
     },
   };
 }

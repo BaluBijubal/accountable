@@ -1,8 +1,9 @@
 /**
  * Holds the session for the whole app (SI1, SI4, SI5). It picks the kind: the stand-in under the
  * dev server, Supabase's in the built app, which loads `GET /api/config` first. It hands every
- * request its token, ends the session on a 401, and drops TanStack Query's cache whenever the
- * session ends, here or in another tab.
+ * request its token, ends the session on a 401, shows SI5's message when a session ends without
+ * the person signing out, and drops TanStack Query's cache whenever the session ends, here or in
+ * another tab.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -88,11 +89,13 @@ export function SessionProvider({ children, choose = chooseSession, retryEvery =
     };
   }, [choose, retryEvery]);
 
-  // Follow the session, in this tab and the others (SI4).
+  // Follow the session, in this tab and the others (SI4). One that ended without the person
+  // signing out shows SI5's message.
   useEffect(() => {
     if (source === null) return;
-    return source.subscribe((now) => {
+    return source.subscribe((now, ended) => {
       signedInNow.current = now;
+      if (ended) setMessage(SESSION_ENDED);
       setSignedIn(now);
     });
   }, [source]);

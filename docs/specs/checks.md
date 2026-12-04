@@ -54,7 +54,7 @@ The end-to-end tests run only on your own computer, in `npm run check`, so a run
 
 The tests run in local mode and use their own database, in a temporary folder, chosen through `ACCOUNTABLE_DB`. The end-to-end tests start their own servers on other ports (8001 and 5174), so they never touch your data and can run while `npm run dev` is running. Playwright uses the installed Chrome (`channel: "chrome"`), one worker, and a 1520×1000 window.
 
-No test reads `.env` or reaches Supabase, so they pass the same with or without the settings in `.env`, and CI needs no secrets. The tests of the built app's sign-in give the backend its settings themselves, and sign their tokens with a key pair made for the test. The frontend's tests put a stand-in in place of Supabase's client.
+No test reads `.env` or reaches Supabase, so they pass the same with or without the settings in `.env`, and CI needs no secrets. The tests of the built app's sign-in give the backend its settings themselves, and sign their tokens with a key pair made for the test. They fake the network where Supabase's keys list would come from, so PyJWT's own client keeps and fetches the keys as it would. The frontend's tests put a stand-in in place of Supabase's client.
 
 Every unit test runs in under a second on the development computer, since CI's machine is much slower. Vitest's `testTimeout` and a hook in `backend/tests/conftest.py` fail a unit test that takes a second or more. On CI, where `CI` is set, pytest leaves the limit out and Vitest allows 5 seconds.
 
@@ -69,7 +69,7 @@ Every unit test runs in under a second on the development computer, since CI's m
   - validation and the error shapes, 401 and 503 included;
   - the host check, in local mode and the built app;
   - that every route but health and config refuses without a token, found by walking the app's own routes, so a new route can't be left open;
-  - the token check: a good token, and ones that are expired, for another audience or issuer, signed with another key, malformed or missing; a token from a clock a little ahead accepted; a key fetched again when a token names a new one; keys out of reach a 503, not a sign-out; the stand-in's tokens refused outside local mode;
+  - the token check: a good token, and ones that are expired, for another audience or issuer, signed with another key, malformed or missing; a token from a clock a little ahead accepted; a key fetched again when a token names a new one, but tokens naming made-up keys fetching the keys no more than once in the 30 seconds' wait; keys out of reach a 503, not a sign-out; the stand-in's tokens refused outside local mode;
   - the mode: the built app won't start without its three settings, and names the missing one;
   - people: written on `GET /api/me` and on a change, a name or email updated, a missing display name falling back to the email;
   - who added and changed every kind of record, through each route and each rule, automatic entries and the contact made a customer included, and nothing in a request able to set them;
@@ -82,7 +82,7 @@ Every unit test runs in under a second on the development computer, since CI's m
   - the API client's errors, each query and change, and the instant updates and their undoing when a save fails;
   - the shared components, the four forms (checks, what's sent, keeping what's typed) and the pickers;
   - the theme: Light, Dark and System in the menu, the tick, switching, what's stored, System following the device and its changes, and that switching still works when the browser won't store the choice;
-  - signing in: the sign-in screen's messages, the built app's sign-in against a stand-in for Supabase's client, the stand-in sign-in, the token on every request, a 401 showing the sign-in screen, a token Supabase can't renew failing the request with a message rather than signing out, and signing out clearing the cached data;
+  - signing in: the sign-in screen's messages, the built app's sign-in against a stand-in for Supabase's client, the stand-in sign-in, the token on every request, a 401 showing the sign-in screen, a token Supabase can't renew for want of a connection failing the request with a message rather than signing out, a session Supabase's client ends itself, as when Supabase refuses to renew the token, showing SI5's message, even to a listener that comes later, while signing out, in this tab or another, shows none, and signing out clearing the cached data;
   - the top bar: the search's groups, details, order and keys, and the menu's initials, name, email and Sign out;
   - who added a record or an entry, and "Sample data";
   - the color tokens (`styles/tokens.test.ts`): no raw color outside `tokens.css`, every `var(--…)` defined there, dark mode setting only tokens light mode has, the select's arrow matching `--ink-muted`, and the text and background pairs of QA3 at 4.5:1 or more in both modes;

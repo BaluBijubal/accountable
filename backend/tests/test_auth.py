@@ -1,12 +1,17 @@
 """The token check (SI1, SI6, concern 26): Supabase's tokens in the built app, the stand-in's in
-local mode. The built app's tokens are signed with keys made for the test, and Supabase's keys
-list is faked, so nothing reaches Supabase."""
+local mode. The built app's tokens are signed with keys made for the test, and the network is
+faked where Supabase's keys list would come from, so nothing reaches Supabase."""
 
+import io
+import json
 import time
+import urllib.request
 from typing import Any
+from urllib.error import URLError
 
 import jwt
 import pytest
+from accountable import auth
 from accountable.app import create_app
 from accountable.db import people, transaction
 from conftest import ROBIN, SAM, TESS, bearer
@@ -67,13 +72,15 @@ class Published(list):
 
 @pytest.fixture
 def published(monkeypatch: pytest.MonkeyPatch, key: SigningKey) -> Published:
+    """Only the network is faked, so PyJWT's own client keeps and fetches the keys as it would."""
     keys = Published([key.public])
 
-    def fetch(_client) -> dict[str, Any]:
+    def answer(_opener, request: urllib.request.Request, **_: Any) -> io.BytesIO:
+        assert request.full_url == f"{ISSUER}/.well-known/jwks.json"
         keys.fetches += 1
-        return {"keys": list(keys)}
+        return io.BytesIO(json.dumps({"keys": list(keys)}).encode())
 
-    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", fetch)
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", answer)
     return keys
 
 
@@ -164,16 +171,18 @@ def test_a_token_from_a_clock_a_little_ahead_still_signs_in(built, key):
 
 
 def test_keys_out_of_reach_are_a_503_not_a_sign_out(built, key, monkeypatch: pytest.MonkeyPatch):
-    def unreachable(_client) -> dict[str, Any]:
-        raise jwt.PyJWKClientConnectionError("Fail to fetch data from the url, err: timed out")
+    def unreachable(_opener, _request, **_: Any) -> io.BytesIO:
+        raise URLError("timed out")
 
-    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", unreachable)
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", unreachable)
     reply = me(built, key.sign())
     assert reply.status_code == 503
     assert reply.json() == {"detail": "Accountable can't reach its sign-in service. Try again in a minute."}
 
 
-def test_a_token_naming_a_new_key_fetches_the_keys_again(built, key, published):
+def test_a_token_naming_a_new_key_fetches_the_keys_again(built, key, published, monkeypatch: pytest.MonkeyPatch):
+    # As if the wait between fetches were over by the time the new key is used.
+    monkeypatch.setattr(auth, "KEYS_COOLDOWN", 0)
     assert me(built, key.sign()).status_code == 200
     assert me(built, key.sign()).status_code == 200
     assert published.fetches == 1
@@ -182,6 +191,15 @@ def test_a_token_naming_a_new_key_fetches_the_keys_again(built, key, published):
     published.append(rotated.public)
     assert me(built, rotated.sign()).status_code == 200
     assert published.fetches == 2
+
+
+def test_tokens_naming_made_up_keys_fetch_the_keys_no_more_than_once_in_the_wait(built, key, published):
+    # Anyone can send a token naming a key that isn't there. Each mustn't make the backend ask
+    # Supabase for its keys again, or a stream of them would.
+    assert me(built, key.sign()).status_code == 200
+    for kid in ("made-up-1", "made-up-2", "made-up-3"):
+        assert me(built, SigningKey(kid).sign()).json() == SIGNED_OUT
+    assert published.fetches == 1
 
 
 def test_a_name_with_spaces_only_counts_as_none(built, key):
