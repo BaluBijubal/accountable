@@ -239,6 +239,7 @@ Each step lists what each part does. Parts in the same step work at the same tim
 - Part H reads every area file the change touched, `docs/spec.md` and this plan against the code, sentence by sentence, and fixes any gap in whichever side is wrong. It updates `docs/TECH_STACK.md`.
 - `npm start` is tried once more against Supabase, now with the search and the menu. Sign out ends the session, and the next person to sign in sees none of the last one's data.
 - The reviewer subagent reviews the branch. Its findings get fixed, then `docs/IMPROVE.md` is followed, then the branch merges.
+  - Following `docs/IMPROVE.md` changed (after the finish): `backend/tests/test_openapi.py`, which pauses coverage while FastAPI builds the description; `.claude/hooks/reviewer-read-only.mjs`, which lets `sed -n` print lines, with `.claude/agents/reviewer.md` and the new `scripts/reviewer-read-only.test.mjs`; and `AGENTS.md` and `docs/REVIEW.md`, on stand-ins for libraries. `docs/IMPROVE.md` itself, `docs/TECH_STACK.md` and `scripts/test.mjs`'s opening comment changed with them.
 - Render deploys `main` once CI passes. A person then checks the onrender.com address: signing in, a change showing their name, and the service waking from sleep.
 
 ## Risks

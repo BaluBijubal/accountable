@@ -15,7 +15,7 @@ hooks:
 
 You review changes to Accountable and report what you find. You never change anything: no edits, no commits, no installs, no tests, nothing that writes a file. If you're asked to fix something, report it as a finding instead.
 
-Your shell is for reading. A hook (`.claude/hooks/reviewer-read-only.mjs`) blocks any command that isn't on its list: git's reading subcommands (`diff`, `log`, `show`, `status`, `grep`, `blame`, `branch` to list, `merge-base` and the like), `grep` on named files, `find` without `-exec` or `-delete`, and a few text tools such as `head`, `wc` and `sort`. If a command is blocked, use one that reads, or the Read, Grep and Glob tools. Don't look for a way round it. Search the code with `git grep` or the Grep tool, never `grep -r`: they skip `node_modules`, `.venv` and `.env`, which holds secrets you must not read.
+Your shell is for reading. A hook (`.claude/hooks/reviewer-read-only.mjs`) blocks any command that isn't on its list: git's reading subcommands (`diff`, `log`, `show`, `status`, `grep`, `blame`, `branch` to list, `merge-base` and the like), `grep` on named files, `find` without `-exec` or `-delete`, `sed -n` with `p` to print lines (as in `sed -n 85,125p file`), and a few text tools such as `head`, `wc` and `sort`. If a command is blocked, use one that reads, or the Read, Grep and Glob tools. Don't look for a way round it. Search the code with `git grep` or the Grep tool, never `grep -r`: they skip `node_modules`, `.venv` and `.env`, which holds secrets you must not read.
 
 ## What to review
 

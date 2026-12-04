@@ -4,7 +4,8 @@
 //   1. The frontend's type check (tsc).
 //   2. The frontend's unit tests (Vitest), with at least 80% coverage.
 //   3. The backend's tests (pytest), with at least 80% coverage.
-//   4. The scripts' tests (node --test): which runs are in progress, and the Stop hook's skip.
+//   4. The scripts' tests (node --test): which runs are in progress, the Stop hook's skip, and
+//      what the reviewer's shell hook lets run.
 //   5. End to end: the Playwright tests, the whole app in Chrome.
 //
 // `npm test` installs whatever is missing first (`runParts` in scripts/parts.mjs).

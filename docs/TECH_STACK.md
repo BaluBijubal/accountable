@@ -35,7 +35,7 @@ Testing will cover:
 
 1. Unit tests for the frontend, using Vitest, with coverage measured by `@vitest/coverage-v8`
 2. Unit tests for the backend, using pytest, with coverage measured by `pytest-cov`
-3. Tests of the scripts behind the checks, in `scripts/*.test.mjs`, using Node's own test runner (`node --test`), which needs no package
+3. Tests of the scripts and hooks behind the checks, in `scripts/*.test.mjs`, using Node's own test runner (`node --test`), which needs no package
 4. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
 
 Every unit test must run in under a second: pytest fails a slower one, and Vitest's `testTimeout` is 1,000ms. On CI's slower machine (with `CI` set) pytest doesn't time them and Vitest allows 5 seconds.

@@ -2,8 +2,9 @@
 // The reviewer subagent's PreToolUse hook (.claude/agents/reviewer.md): lets its shell commands only
 // read. Claude Code can't limit a subagent's Bash to some commands through its tool list, so this
 // hook reads each command line before it runs and blocks it unless every command in it is on the
-// list below: git's reading subcommands, grep, find without its actions, and a few text tools.
-// It also blocks a redirect into a file, a command run inside the line, and reading .env.
+// list below: git's reading subcommands, grep, find without its actions, sed that only prints lines,
+// and a few text tools. It also blocks a redirect into a file, a command run inside the line, and
+// reading .env.
 //
 // It splits the line into commands and words the way a shell does, quotes included, but it's a
 // guard against mistakes, not a sandbox: anything it doesn't recognise is blocked.
@@ -13,7 +14,7 @@ import { readFileSync } from 'node:fs';
 const READERS = new Set([
   ...['git', 'grep', 'egrep', 'fgrep', 'find', 'ls', 'cat', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut'],
   ...['tr', 'nl', 'diff', 'cmp', 'stat', 'cd', 'pwd', 'echo', 'printf', 'true', 'basename', 'dirname'],
-  'realpath',
+  ...['realpath', 'sed'],
 ]);
 const GIT_READERS = new Set([
   ...['diff', 'log', 'show', 'status', 'grep', 'blame', 'branch', 'merge-base', 'rev-parse', 'rev-list'],
@@ -31,6 +32,15 @@ const BRANCH_FILTERS = /^(?:--list|-l|--(?:no-)?contains|--(?:no-)?merged|--poin
 const FIND_ACTIONS = /^-(?:delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/;
 const GREP_RECURSIVE = /^(?:-[^-]*[rRd].*|--recursive|--dereference-recursive|--directories.*)$/;
 const SORT_WRITES = /^(?:-[^-]*o.*|--output.*|--compress-program.*)$/;
+// sed may only print lines: its p and q commands, at line numbers, $ or /patterns/, as in
+// sed -n '85,125p' or sed -n '/^## /p'. Its other commands can write a file (w, s///w), read
+// another one (r) or run a program (e, s///e); -i edits in place, and -f reads its script from a file.
+const SED_OPTIONS = /^(?:-[nErsuz]+|--(?:quiet|silent|regexp-extended|separate|unbuffered|null-data|posix))$/;
+// -e, alone or after other options as in -ne, takes the script from the next word.
+const SED_SCRIPT_NEXT = /^(?:-[nErsuz]*e|--expression)$/;
+const SED_ADDRESS = String.raw`(?:\d+(?:~\d+)?|\$|/(?:[^/\\\n]|\\.)*/I?)`;
+const SED_PRINT = String.raw`\s*(?:${SED_ADDRESS}(?:,(?:${SED_ADDRESS}|[+~]\d+))?)?\s*!?\s*[pq]\s*`;
+const SED_PRINTS_ONLY = new RegExp(String.raw`^${SED_PRINT}(?:[;\n]${SED_PRINT})*;?$`);
 
 // .env as a path of its own, not .env.example or process.env, as in protect-env.mjs.
 const NAMES_ENV = /(?<![\w.$-])\.env(?![\w.-])/i;
@@ -41,7 +51,8 @@ const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
 const ALLOWED =
   'The reviewer only reads. Its shell runs git diff, log, show, status, grep, blame, branch (to list), ' +
   'merge-base, rev-parse, rev-list, ls-files, ls-tree, cat-file, shortlog and describe; grep on named files; ' +
-  'find without -exec or -delete; and ls, cat, head, tail, wc, sort, uniq, cut, tr, nl, diff, cmp, stat, ' +
+  'find without -exec or -delete; sed -n with p, to print lines; and ls, cat, head, tail, wc, sort, uniq, ' +
+  'cut, tr, nl, diff, cmp, stat, ' +
   'cd, pwd and echo, joined by pipes, && or ;. Use the Read, Grep and Glob tools for anything else ' +
   '(.claude/hooks/reviewer-read-only.mjs).';
 
@@ -139,6 +150,22 @@ function gitRisk(args) {
   return subcommand === 'branch' ? branchRisk(options) : null;
 }
 
+/** Why this sed could do more than print lines, or null if it only prints them. */
+function sedRisk(args) {
+  const scripts = [];
+  const operands = [];
+  for (let i = 0; i < args.length; i++) {
+    const word = args[i];
+    if (SED_SCRIPT_NEXT.test(word)) scripts.push(args[++i] ?? '');
+    else if (word.startsWith('--expression=')) scripts.push(word.slice('--expression='.length));
+    else if (word.startsWith('-') && !SED_OPTIONS.test(word)) return `sed ${word} isn't one of its reading options`;
+    else if (!word.startsWith('-')) operands.push(word);
+  }
+  if (scripts.length === 0) scripts.push(operands[0] ?? '');
+  if (scripts.every((script) => SED_PRINTS_ONLY.test(script))) return null;
+  return 'sed may only print lines, with p, as in sed -n 85,125p file';
+}
+
 /** Why this command could change something or read .env, or null if it only reads. */
 function commandRisk([program, ...args]) {
   if (!READERS.has(program)) return `${program} isn't on the reviewer's list`;
@@ -147,6 +174,7 @@ function commandRisk([program, ...args]) {
   if (program.endsWith('grep') && args.some((word) => GREP_RECURSIVE.test(word))) {
     return 'grep searches a folder; use git grep or the Grep tool, which skip node_modules, .venv and the git-ignored .env';
   }
+  if (program === 'sed') return sedRisk(args);
   if (program === 'find' && args.some((word) => FIND_ACTIONS.test(word))) return 'find with -exec or -delete';
   if (program === 'sort' && args.some((word) => SORT_WRITES.test(word))) return 'sort -o writes a file';
   if (program === 'uniq' && args.filter((word) => !word.startsWith('-')).length > 1) return 'uniq writes its 2nd file';

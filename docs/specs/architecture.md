@@ -48,6 +48,7 @@ scripts/dev.mjs         npm run dev: installs what's missing, starts both server
 scripts/start.mjs       npm start: installs what's missing, builds the frontend, starts the built app with the settings in .env
 scripts/parts.mjs       the parts of npm test and npm run check, run in turn and summed up, and which runs are in progress
 scripts/parts.test.mjs  node --test: which runs are in progress, and the Stop hook's skip
+scripts/reviewer-read-only.test.mjs  node --test: what the reviewer's shell hook lets run
 scripts/test.mjs        npm test: the five parts of the tests
 scripts/check.mjs       npm run check: formatting, lint rules, types, secrets and the tests
 scripts/gitleaks.mjs    downloads the pinned gitleaks once, then scans the history and the files, or the staged changes
